@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../dominio/resumo_da_tela.dart';
 import '../servicos/backup.dart';
 import '../servicos/bloqueio.dart';
 import '../servicos/compartilhados.dart';
 import '../servicos/nuvem.dart';
+import '../servicos/widget_da_tela.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 
@@ -33,6 +35,23 @@ class Preferencia extends AsyncNotifier<bool> {
     state = AsyncData(valor);
   }
 }
+
+final widgetDaTelaProvider = Provider<WidgetDaTela>((ref) => WidgetDoAndroid());
+
+final resumoDaTelaProvider = Provider<({String titulo, String detalhe})?>((
+  ref,
+) {
+  final boletos = ref.watch(boletosProvider).value;
+  final cobrancas = ref.watch(cobrancasProvider).value;
+  final bloqueio = ref.watch(bloqueioLigadoProvider).value;
+  if (boletos == null || cobrancas == null || bloqueio == null) return null;
+  return resumoDaTela(
+    boletos: boletos,
+    cobrancas: cobrancas,
+    hoje: ref.watch(hojeProvider),
+    ocultarValores: bloqueio,
+  );
+});
 
 final bloqueioLigadoProvider = AsyncNotifierProvider<Preferencia, bool>(
   () => Preferencia('bloqueio'),

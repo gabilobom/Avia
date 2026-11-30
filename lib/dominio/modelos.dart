@@ -53,3 +53,17 @@ class GrupoComMembros {
 
   int get totalDePessoas => membros.fold(0, (soma, m) => soma + m.cotas);
 }
+
+class ReservaComSaldo {
+  const ReservaComSaldo({required this.reserva, required this.saldo});
+
+  final Reserva reserva;
+  final int saldo;
+}
+
+class PagamentoComPartes {
+  const PagamentoComPartes({required this.pagamento, required this.partes});
+
+  final PagamentoDeGrupo pagamento;
+  final Map<int, int> partes;
+}

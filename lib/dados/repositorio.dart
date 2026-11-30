@@ -102,6 +102,11 @@ class Repositorio {
               ..where((c) => c.pessoaId.equals(id))
               ..limit(1))
             .getSingleOrNull();
+    final pagamento =
+        await (banco.select(banco.partesDePagamento)
+              ..where((p) => p.pessoaId.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
     final membro =
         await (banco.select(banco.membrosDoGrupo)
               ..where((m) => m.pessoaId.equals(id))
@@ -116,7 +121,8 @@ class Repositorio {
     if (boleto == null &&
         cobranca == null &&
         recorrencia == null &&
-        membro == null) {
+        membro == null &&
+        pagamento == null) {
       await (banco.delete(
         alvo,
       )..where((p) => p.id.equals(id) & p.ehEu.equals(false))).go();
@@ -255,6 +261,7 @@ class Repositorio {
   Future<void> gerarRecorrencias(DateTime hoje) => banco.transaction(() async {
     await _gerarBoletos(hoje);
     await _gerarCobrancas(hoje);
+    await _gerarEntradas(hoje);
   });
 
   Future<void> _gerarBoletos(DateTime hoje) async {
@@ -729,11 +736,18 @@ class Repositorio {
     required String descricao,
     required int valor,
     required DateTime data,
+    TipoDeEntrada tipo = TipoDeEntrada.outro,
+    bool? repetir,
   }) async {
     final dados = EntradasCompanion(
       descricao: Value(descricao),
       valor: Value(valor),
       data: Value(data),
+      tipo: Value(tipo),
+      repetir: repetir == null ? const Value.absent() : Value(repetir),
+      ultimaCompetencia: id == null || repetir == true
+          ? Value(competenciaDe(data))
+          : const Value.absent(),
     );
     if (id == null) {
       await banco.into(banco.entradas).insert(dados);
@@ -743,6 +757,178 @@ class Repositorio {
       )..where((e) => e.id.equals(id))).write(dados);
     }
   }
+
+  Future<void> _gerarEntradas(DateTime hoje) async {
+    final series = await (banco.select(
+      banco.entradas,
+    )..where((e) => e.repetir.equals(true))).get();
+    for (final modelo in series) {
+      final pendentes = competenciasPendentes(
+        modelo.ultimaCompetencia ?? competenciaDe(modelo.data),
+        hoje,
+      );
+      if (pendentes.isEmpty) continue;
+      for (final competencia in pendentes) {
+        await banco
+            .into(banco.entradas)
+            .insert(
+              EntradasCompanion.insert(
+                descricao: modelo.descricao,
+                valor: modelo.valor,
+                data: dataNaCompetencia(competencia, modelo.data.day),
+                tipo: Value(modelo.tipo),
+                serieId: Value(modelo.id),
+              ),
+            );
+      }
+      await (banco.update(banco.entradas)..where((e) => e.id.equals(modelo.id)))
+          .write(EntradasCompanion(ultimaCompetencia: Value(pendentes.last)));
+    }
+  }
+
+  Stream<List<ReservaComSaldo>> observarReservas() {
+    final soma = banco.movimentosDeReserva.valor.sum();
+    final consulta =
+        banco.select(banco.reservas).join([
+            leftOuterJoin(
+              banco.movimentosDeReserva,
+              banco.movimentosDeReserva.reservaId.equalsExp(banco.reservas.id),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([soma])
+          ..groupBy([banco.reservas.id])
+          ..orderBy([OrderingTerm.asc(banco.reservas.nome.lower())]);
+    return consulta.watch().map(
+      (linhas) => [
+        for (final linha in linhas)
+          ReservaComSaldo(
+            reserva: linha.readTable(banco.reservas),
+            saldo: linha.read(soma) ?? 0,
+          ),
+      ],
+    );
+  }
+
+  Stream<List<MovimentoDeReserva>> observarMovimentos(int reservaId) =>
+      (banco.select(banco.movimentosDeReserva)
+            ..where((m) => m.reservaId.equals(reservaId))
+            ..orderBy([
+              (m) => OrderingTerm.desc(m.data),
+              (m) => OrderingTerm.desc(m.id),
+            ]))
+          .watch();
+
+  Future<int> salvarReserva({int? id, required String nome, int? meta}) async {
+    final dados = ReservasCompanion(nome: Value(nome), meta: Value(meta));
+    if (id == null) return banco.into(banco.reservas).insert(dados);
+    await (banco.update(
+      banco.reservas,
+    )..where((r) => r.id.equals(id))).write(dados);
+    return id;
+  }
+
+  Future<void> excluirReserva(int id) =>
+      (banco.delete(banco.reservas)..where((r) => r.id.equals(id))).go();
+
+  Future<void> movimentarReserva(int reservaId, int valor, DateTime data) =>
+      banco.transaction(() async {
+        if (valor == 0) {
+          throw const AlteracaoNaoPermitida('Informe um valor.');
+        }
+        if (valor < 0) {
+          final soma = banco.movimentosDeReserva.valor.sum();
+          final linha =
+              await (banco.selectOnly(banco.movimentosDeReserva)
+                    ..addColumns([soma])
+                    ..where(
+                      banco.movimentosDeReserva.reservaId.equals(reservaId),
+                    ))
+                  .getSingle();
+          if ((linha.read(soma) ?? 0) + valor < 0) {
+            throw const AlteracaoNaoPermitida(
+              'Não dá para retirar mais do que está guardado.',
+            );
+          }
+        }
+        await banco
+            .into(banco.movimentosDeReserva)
+            .insert(
+              MovimentosDeReservaCompanion.insert(
+                reservaId: reservaId,
+                valor: valor,
+                data: data,
+              ),
+            );
+      });
+
+  Future<void> definirLimite(int categoriaId, int? limite) =>
+      (banco.update(banco.categorias)..where((c) => c.id.equals(categoriaId)))
+          .write(CategoriasCompanion(limiteMensal: Value(limite)));
+
+  Stream<List<PagamentoComPartes>> observarPagamentosDeGrupo() {
+    final consulta = banco.select(banco.pagamentosDeGrupo).join([
+      leftOuterJoin(
+        banco.partesDePagamento,
+        banco.partesDePagamento.pagamentoId.equalsExp(
+          banco.pagamentosDeGrupo.id,
+        ),
+      ),
+    ])..orderBy([OrderingTerm.desc(banco.pagamentosDeGrupo.data)]);
+    return consulta.watch().map((linhas) {
+      final mapa = <int, PagamentoComPartes>{};
+      for (final linha in linhas) {
+        final pagamento = linha.readTable(banco.pagamentosDeGrupo);
+        final atual = mapa.putIfAbsent(
+          pagamento.id,
+          () => PagamentoComPartes(pagamento: pagamento, partes: {}),
+        );
+        final parte = linha.readTableOrNull(banco.partesDePagamento);
+        if (parte != null) atual.partes[parte.pessoaId] = parte.valor;
+      }
+      return mapa.values.toList();
+    });
+  }
+
+  Future<void> registrarPagamentoDeGrupo({
+    required int grupoId,
+    required int pagadorId,
+    required String descricao,
+    required int valor,
+    required DateTime data,
+    required Map<int, int> partes,
+  }) => banco.transaction(() async {
+    final soma = partes.values.fold(0, (a, b) => a + b);
+    if (valor <= 0 || soma != valor || partes.values.any((v) => v < 0)) {
+      throw const AlteracaoNaoPermitida('A divisão não fecha com o valor.');
+    }
+    final id = await banco
+        .into(banco.pagamentosDeGrupo)
+        .insert(
+          PagamentosDeGrupoCompanion.insert(
+            grupoId: grupoId,
+            pagadorId: pagadorId,
+            descricao: descricao,
+            valor: valor,
+            data: data,
+          ),
+        );
+    for (final parte in partes.entries) {
+      await banco
+          .into(banco.partesDePagamento)
+          .insert(
+            PartesDePagamentoCompanion.insert(
+              pagamentoId: id,
+              pessoaId: parte.key,
+              valor: parte.value,
+            ),
+          );
+    }
+  });
+
+  Future<void> excluirPagamentoDeGrupo(int id) => (banco.delete(
+    banco.pagamentosDeGrupo,
+  )..where((p) => p.id.equals(id))).go();
 
   Future<void> excluirEntrada(int id) =>
       (banco.delete(banco.entradas)..where((e) => e.id.equals(id))).go();

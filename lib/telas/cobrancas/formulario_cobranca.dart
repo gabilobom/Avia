@@ -9,6 +9,7 @@ import '../../dominio/modelos.dart';
 import '../captura/secao_de_anexos.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
+import 'formulario_compra.dart';
 
 enum _Exclusao { cobranca, compra }
 
@@ -218,6 +219,11 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
               'Receber uma parte (falta ${formatarCentavos(_atual.saldo)})',
             ),
           ),
+        OutlinedButton.icon(
+          onPressed: () => abrirTela(context, FormularioCompra(modelo: _atual)),
+          icon: const Icon(Icons.copy_all),
+          label: const Text('Duplicar compra'),
+        ),
         SecaoDeAnexos(cobrancaId: _atual.cobranca.id),
         if (_atual.compra.mensal)
           OutlinedButton.icon(

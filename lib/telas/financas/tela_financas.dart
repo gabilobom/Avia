@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/financas.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
@@ -13,20 +14,19 @@ import '../../dominio/mensagens.dart';
 import '../comum/componentes.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_entrada.dart';
+import 'graficos.dart';
+import 'reservas.dart';
 
 const _mesesNaComparacao = 6;
 
-class TelaFinancas extends ConsumerStatefulWidget {
+class TelaFinancas extends ConsumerWidget {
   const TelaFinancas({super.key});
 
-  @override
-  ConsumerState<TelaFinancas> createState() => _TelaFinancasState();
-}
-
-class _TelaFinancasState extends ConsumerState<TelaFinancas> {
-  Future<void> _exportar(DadosFinanceiros dados) async {
-    final mes = ref.read(mesProvider);
-    final nome = 'avia-${competenciaDe(mes)}.csv';
+  Future<void> _exportar(
+    BuildContext context,
+    DadosFinanceiros dados,
+    DateTime mes,
+  ) async {
     final mensageiro = ScaffoldMessenger.of(context);
     try {
       await SharePlus.instance.share(
@@ -37,7 +37,7 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
               mimeType: 'text/csv',
             ),
           ],
-          fileNameOverrides: [nome],
+          fileNameOverrides: ['avia-${competenciaDe(mes)}.csv'],
         ),
       );
     } on Exception {
@@ -48,30 +48,8 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final boletos = ref.watch(boletosProvider).value;
-    final cobrancas = ref.watch(cobrancasProvider).value;
-    final parcelas = ref.watch(parcelasProvider).value;
-    final recebimentos = ref.watch(recebimentosProvider).value;
-    final entradas = ref.watch(entradasProvider).value;
-    final categorias = ref.watch(categoriasProvider).value;
-    final dados =
-        boletos == null ||
-            cobrancas == null ||
-            parcelas == null ||
-            recebimentos == null ||
-            entradas == null ||
-            categorias == null
-        ? null
-        : DadosFinanceiros(
-            boletos: boletos,
-            cobrancas: cobrancas,
-            parcelas: parcelas,
-            recebimentos: recebimentos,
-            entradas: entradas,
-            categorias: categorias,
-          );
-
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dados = ref.watch(dadosFinanceirosProvider);
     return Scaffold(
       appBar: const Cabecalho(
         titulo: 'Finanças',
@@ -84,25 +62,45 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
       ),
       body: dados == null
           ? const Center(child: CircularProgressIndicator())
-          : _conteudo(context, dados),
+          : _conteudo(context, ref, dados),
     );
   }
 
-  Widget _conteudo(BuildContext context, DadosFinanceiros dados) {
-    final mesEscolhido = ref.watch(mesProvider);
-    final f = financasDoMes(dados, mesEscolhido);
+  Widget _conteudo(
+    BuildContext context,
+    WidgetRef ref,
+    DadosFinanceiros dados,
+  ) {
+    final textos = Theme.of(context).textTheme;
+    final mes = ref.watch(mesProvider);
+    final f = financasDoMes(dados, mes);
     final historico = [
       for (var i = _mesesNaComparacao - 1; i >= 0; i--)
-        DateTime(mesEscolhido.year, mesEscolhido.month - i),
+        DateTime(mes.year, mes.month - i),
     ];
-    final gastos = [
-      for (final mes in historico) financasDoMes(dados, mes).meusGastos,
-    ];
+    final porMes = [for (final m in historico) financasDoMes(dados, m)];
+    String rotulo(DateTime m) => nomeDoMes(m).substring(0, 3);
     final categorias = f.porCategoria.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
+    final orcamento = usoDoOrcamento(dados, mes);
     final doMes = dados.entradas
-        .where((e) => competenciaDe(e.data) == competenciaDe(mesEscolhido))
+        .where((e) => competenciaDe(e.data) == competenciaDe(mes))
         .toList();
+
+    Widget cartao(String titulo, Widget conteudo) => Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(titulo, style: textos.titleLarge),
+            conteudo,
+          ],
+        ),
+      ),
+    );
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
@@ -115,6 +113,65 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
           ('Fatura do cartão', -f.fatura),
           ('Saldo', f.saldoPrevisto),
         ]),
+        cartao(
+          'Para onde foi o dinheiro',
+          GraficoPizza(fatias: [for (final c in categorias) (c.key, c.value)]),
+        ),
+        if (orcamento.isNotEmpty)
+          cartao(
+            'Orçamento do mês',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                for (final uso in orcamento)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 4,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(child: Text(uso.categoria)),
+                          Text(
+                            '${formatarCentavos(uso.gasto)} de '
+                            '${formatarCentavos(uso.limite)}',
+                          ),
+                        ],
+                      ),
+                      LinearProgressIndicator(
+                        value: uso.proporcao.clamp(0, 1),
+                        minHeight: 10,
+                        borderRadius: BorderRadius.circular(5),
+                        color: uso.proporcao >= 1
+                            ? Theme.of(context).colorScheme.error
+                            : uso.proporcao >= 0.8
+                            ? ouroDoOrcamento
+                            : Theme.of(context).colorScheme.tertiary,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        cartao(
+          'Entradas e saídas',
+          GraficoEntradasSaidas(
+            meses: [
+              for (final (i, m) in historico.indexed)
+                (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
+            ],
+          ),
+        ),
+        cartao(
+          'Saldo ao longo dos meses',
+          GraficoLinha(
+            pontos: [
+              for (final (i, m) in historico.indexed)
+                (rotulo(m), porMes[i].saldoPrevisto),
+            ],
+          ),
+        ),
+        const CartaoDeReservas(),
         _Quadro('Cartão', [
           ('Total da fatura', f.fatura),
           ('Minha parte', f.minhaParteNoCartao),
@@ -127,21 +184,19 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
           ('Meus, pendentes', f.boletosPendentes),
           ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
         ]),
-        _Barras('Meus gastos por categoria', [
-          for (final c in categorias) (c.key, c.value),
-        ]),
-        _Barras('Meus gastos nos últimos meses', [
-          for (final (i, mes) in historico.indexed)
-            ('${nomeDoMes(mes)} ${mes.year}', gastos[i]),
-        ]),
         if (doMes.isNotEmpty)
-          Card(
-            child: Column(
+          cartao(
+            'Entradas do mês',
+            Column(
               children: [
                 for (final Entrada entrada in doMes)
                   ListTile(
+                    contentPadding: EdgeInsets.zero,
                     title: Text(entrada.descricao),
-                    subtitle: Text(formatarData(entrada.data)),
+                    subtitle: Text(
+                      '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
+                      '${entrada.repetir || entrada.serieId != null ? ' · todo mês' : ''}',
+                    ),
                     trailing: Text(formatarCentavos(entrada.valor)),
                     onTap: () =>
                         abrirTela(context, FormularioEntrada(entrada: entrada)),
@@ -151,7 +206,7 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
           ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
-          onPressed: () => _exportar(dados),
+          onPressed: () => _exportar(context, dados, mes),
           icon: const Icon(Icons.table_view),
           label: const Text('Exportar planilha do mês'),
         ),
@@ -159,6 +214,8 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
     );
   }
 }
+
+const ouroDoOrcamento = Color(0xFFEFA831);
 
 class _Quadro extends StatelessWidget {
   const _Quadro(this.titulo, this.linhas);
@@ -186,55 +243,6 @@ class _Quadro extends StatelessWidget {
                   Text(formatarCentavos(valor), style: textos.titleSmall),
                 ],
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Barras extends StatelessWidget {
-  const _Barras(this.titulo, this.itens);
-
-  final String titulo;
-  final List<(String, int)> itens;
-
-  @override
-  Widget build(BuildContext context) {
-    final maior = itens.fold(0, (m, i) => i.$2 > m ? i.$2 : m);
-    final cores = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 10,
-          children: [
-            Text(titulo, style: Theme.of(context).textTheme.titleLarge),
-            if (maior <= 0) const Text('Sem gastos para mostrar.'),
-            if (maior > 0)
-              for (final (nome, valor) in itens)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 4,
-                  children: [
-                    Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(child: Text(nome)),
-                        Text(formatarCentavos(valor)),
-                      ],
-                    ),
-                    LinearProgressIndicator(
-                      value: valor / maior,
-                      minHeight: 10,
-                      borderRadius: BorderRadius.circular(5),
-                      color: cores.tertiary,
-                      backgroundColor: cores.secondaryContainer,
-                    ),
-                  ],
-                ),
           ],
         ),
       ),

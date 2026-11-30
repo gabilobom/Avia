@@ -9,6 +9,7 @@ import '../../dados/banco.dart';
 import '../../dominio/boleto.dart';
 import '../../dominio/codigo.dart';
 import '../../dominio/modelos.dart';
+import '../../dominio/parcelamento.dart';
 import '../captura/secao_de_anexos.dart';
 import '../captura/tela_codigo_de_barras.dart';
 import '../captura/tela_leitor.dart';
@@ -32,7 +33,9 @@ class BoletoInicial {
 }
 
 class FormularioBoleto extends ConsumerStatefulWidget {
-  const FormularioBoleto({super.key, this.item, this.inicial});
+  const FormularioBoleto({super.key, this.item, this.inicial, this.modelo});
+
+  final BoletoDetalhado? modelo;
 
   final BoletoInicial? inicial;
 
@@ -46,20 +49,32 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   final _chave = GlobalKey<FormState>();
   late final Boleto? _boleto = widget.item?.boleto;
   late final _descricao = TextEditingController(
-    text: _boleto?.descricao ?? widget.inicial?.descricao,
+    text:
+        _boleto?.descricao ??
+        widget.modelo?.boleto.descricao ??
+        widget.inicial?.descricao,
   );
   late final _valor = TextEditingController(
-    text: switch (_boleto?.valorCentavos) {
+    text: switch (_boleto?.valorCentavos ??
+        widget.modelo?.boleto.valorCentavos) {
       final int centavos => centavosParaCampo(centavos),
       null => '',
     },
   );
   late final _codigo = TextEditingController(text: widget.item?.codigo);
-  late DateTime? _vencimento = _boleto?.vencimento;
+  late DateTime? _vencimento =
+      _boleto?.vencimento ??
+      switch (widget.modelo?.boleto.vencimento) {
+        final DateTime data => mesesDepois(data, 1),
+        null => null,
+      };
   late String _digitosLidos = apenasDigitos(widget.item?.codigo ?? '');
-  late int? _responsavelId = _boleto?.responsavelId;
-  late bool _meuDinheiro = _boleto?.quemArca == QuemArca.eu;
-  late int? _categoriaId = _boleto?.categoriaId;
+  late int? _responsavelId =
+      _boleto?.responsavelId ?? widget.modelo?.boleto.responsavelId;
+  late bool _meuDinheiro =
+      (_boleto ?? widget.modelo?.boleto)?.quemArca == QuemArca.eu;
+  late int? _categoriaId =
+      _boleto?.categoriaId ?? widget.modelo?.boleto.categoriaId;
   late bool _repassado = _boleto?.repasseEm != null;
 
   @override
@@ -352,6 +367,12 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             title: const Text('Já passei o dinheiro'),
             value: _repassado,
             onChanged: (valor) => setState(() => _repassado = valor),
+          ),
+        if (widget.item case final item?)
+          OutlinedButton.icon(
+            onPressed: () => abrirTela(context, FormularioBoleto(modelo: item)),
+            icon: const Icon(Icons.copy_all),
+            label: const Text('Duplicar para o próximo mês'),
           ),
         if (_boleto != null) SecaoDeAnexos(boletoId: _boleto.id),
       ],

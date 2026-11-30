@@ -6,10 +6,37 @@ enum QuemArca { familia, eu }
 
 enum TipoDeAnexo { documento, comprovante }
 
+enum TipoDeEntrada {
+  salario('Salário'),
+  extra('Renda extra'),
+  reembolso('Reembolso'),
+  rendimento('Rendimento'),
+  outro('Outro');
+
+  const TipoDeEntrada(this.rotulo);
+  final String rotulo;
+}
+
+class Reservas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+  IntColumn get meta => integer().nullable()();
+}
+
+@DataClassName('MovimentoDeReserva')
+class MovimentosDeReserva extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get reservaId =>
+      integer().references(Reservas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get valor => integer()();
+  TextColumn get data => text().map(const ConversorDia())();
+}
+
 @DataClassName('Categoria')
 class Categorias extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text().withLength(min: 1, max: 40).unique()();
+  IntColumn get limiteMensal => integer().nullable()();
 }
 
 class Entradas extends Table {
@@ -17,6 +44,11 @@ class Entradas extends Table {
   TextColumn get descricao => text().withLength(min: 1, max: 120)();
   IntColumn get valor => integer()();
   TextColumn get data => text().map(const ConversorDia())();
+  TextColumn get tipo =>
+      textEnum<TipoDeEntrada>().withDefault(const Constant('outro'))();
+  BoolColumn get repetir => boolean().withDefault(const Constant(false))();
+  TextColumn get ultimaCompetencia => text().nullable()();
+  IntColumn get serieId => integer().nullable()();
 }
 
 class Anexos extends Table {
@@ -174,4 +206,27 @@ class ChavesPix extends Table {
   BoolColumn get padrao => boolean().withDefault(const Constant(false))();
   TextColumn get titular => text().nullable()();
   TextColumn get cidade => text().nullable()();
+}
+
+@DataClassName('PagamentoDeGrupo')
+class PagamentosDeGrupo extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get grupoId =>
+      integer().references(Grupos, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pagadorId => integer().references(Pessoas, #id)();
+  TextColumn get descricao => text().withLength(min: 1, max: 120)();
+  IntColumn get valor => integer()();
+  TextColumn get data => text().map(const ConversorDia())();
+}
+
+@DataClassName('ParteDePagamento')
+class PartesDePagamento extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get pagamentoId => integer().references(
+    PagamentosDeGrupo,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get pessoaId => integer().references(Pessoas, #id)();
+  IntColumn get valor => integer()();
 }

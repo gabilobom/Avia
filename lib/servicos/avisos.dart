@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as dados_de_fuso;
@@ -13,14 +15,33 @@ abstract interface class Avisos {
   Future<void> cancelar();
 
   Future<void> testar();
+
+  Stream<String> get acoes;
 }
 
 const _idDeTeste = 1000;
+const _acaoDePagar = 'pagar';
 
 class AvisosDoAparelho implements Avisos {
   final _plugin = FlutterLocalNotificationsPlugin();
   late final Future<void> _preparo = _preparar();
   Future<void> _fila = Future.value();
+  final _acoes = StreamController<String>.broadcast();
+  String? _pendente;
+
+  @override
+  Stream<String> get acoes async* {
+    await _preparo;
+    final pendente = _pendente;
+    _pendente = null;
+    if (pendente != null) yield pendente;
+    yield* _acoes.stream;
+  }
+
+  void _responder(NotificationResponse resposta) {
+    final item = resposta.payload;
+    if (resposta.actionId == _acaoDePagar && item != null) _acoes.add(item);
+  }
 
   Future<void> _preparar() async {
     dados_de_fuso.initializeTimeZones();
@@ -30,20 +51,36 @@ class AvisosDoAparelho implements Avisos {
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_aviso'),
       ),
+      onDidReceiveNotificationResponse: _responder,
     );
+    final abertura = await _plugin.getNotificationAppLaunchDetails();
+    final resposta = abertura?.notificationResponse;
+    if ((abertura?.didNotificationLaunchApp ?? false) &&
+        resposta?.actionId == _acaoDePagar) {
+      _pendente = resposta?.payload;
+    }
   }
 
-  NotificationDetails _detalhes(String corpo) => NotificationDetails(
-    android: AndroidNotificationDetails(
-      'vencimentos',
-      'Vencimentos e cobranças',
-      channelDescription: 'Lembretes de boletos e cobranças',
-      importance: Importance.high,
-      priority: Priority.high,
-      visibility: NotificationVisibility.private,
-      styleInformation: BigTextStyleInformation(corpo),
-    ),
-  );
+  NotificationDetails _detalhes(String corpo, {String? acao}) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'vencimentos',
+          'Vencimentos e cobranças',
+          channelDescription: 'Lembretes de boletos e cobranças',
+          importance: Importance.high,
+          priority: Priority.high,
+          visibility: NotificationVisibility.private,
+          styleInformation: BigTextStyleInformation(corpo),
+          actions: [
+            if (acao != null)
+              AndroidNotificationAction(
+                _acaoDePagar,
+                acao.startsWith('cobranca') ? 'Recebido' : 'Marcar como pago',
+                showsUserInterface: true,
+              ),
+          ],
+        ),
+      );
 
   Future<void> _emOrdem(Future<void> Function() tarefa) {
     final proxima = _fila.catchError((_) {}).then((_) async {
@@ -82,7 +119,8 @@ class AvisosDoAparelho implements Avisos {
         title: aviso.titulo,
         body: aviso.corpo,
         scheduledDate: quando,
-        notificationDetails: _detalhes(aviso.corpo),
+        notificationDetails: _detalhes(aviso.corpo, acao: aviso.acao),
+        payload: aviso.acao,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );
     }

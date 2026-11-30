@@ -9,6 +9,7 @@ import '../../dominio/parcelamento.dart';
 import '../../dominio/rateio.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
+import '../comum/sugestao_de_fatura.dart';
 import 'contador_de_cotas.dart';
 
 class FormularioGasto extends ConsumerStatefulWidget {
@@ -32,6 +33,13 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
   late DateTime? _data = ref.read(hojeProvider);
   DateTime? _vencimento;
   int? _categoriaId;
+  int? _pagadorId;
+
+  bool get _euPaguei =>
+      _pagadorId == null ||
+      widget.grupo.membros.any(
+        (m) => m.pessoa.id == _pagadorId && m.pessoa.ehEu,
+      );
 
   @override
   void dispose() {
@@ -63,6 +71,17 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
 
   Future<void> _salvar() async {
     final repositorio = ref.read(repositorioProvider);
+    if (!_euPaguei) {
+      await repositorio.registrarPagamentoDeGrupo(
+        grupoId: widget.grupo.grupo.id,
+        pagadorId: _pagadorId!,
+        descricao: _descricao.text.trim(),
+        valor: lerCentavos(_valor.text)!,
+        data: _data!,
+        partes: _partes(),
+      );
+      return;
+    }
     final eu = widget.grupo.membros
         .where((m) => m.pessoa.ehEu)
         .map((m) => m.pessoa.id)
@@ -116,27 +135,48 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
           validator: (texto) =>
               (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
         ),
-        TextFormField(
-          controller: _parcelas,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Parcelas'),
-          validator: (_) =>
-              _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+        DropdownButtonFormField<int?>(
+          initialValue: _pagadorId,
+          decoration: const InputDecoration(labelText: 'Quem pagou'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Eu')),
+            for (final membro in widget.grupo.membros)
+              if (!membro.pessoa.ehEu)
+                DropdownMenuItem(
+                  value: membro.pessoa.id,
+                  child: Text(membro.pessoa.nome),
+                ),
+          ],
+          onChanged: (id) => setState(() => _pagadorId = id),
         ),
+        if (_euPaguei)
+          TextFormField(
+            controller: _parcelas,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Parcelas'),
+            validator: (_) =>
+                _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+          ),
         CampoData(
           rotulo: 'Data do gasto',
           data: _data,
           aoMudar: (data) => setState(() => _data = data),
         ),
-        CampoData(
-          rotulo: 'Receber até',
-          data: _vencimento,
-          aoMudar: (data) => setState(() => _vencimento = data),
-        ),
-        CampoCategoria(
-          id: _categoriaId,
-          aoMudar: (id) => setState(() => _categoriaId = id),
-        ),
+        if (_euPaguei) ...[
+          CampoData(
+            rotulo: 'Receber até',
+            data: _vencimento,
+            aoMudar: (data) => setState(() => _vencimento = data),
+          ),
+          SugestaoDeFatura(
+            dataDaCompra: _data,
+            aoUsar: (data) => setState(() => _vencimento = data),
+          ),
+          CampoCategoria(
+            id: _categoriaId,
+            aoMudar: (id) => setState(() => _categoriaId = id),
+          ),
+        ],
         FormField<void>(
           validator: (_) =>
               _participam.any(
@@ -182,7 +222,9 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
                   setState(() => _cotas[membro.pessoa.id] = valor),
             ),
         Text(
-          'Dividido por $total pessoa(s). Salvar já cria as cobranças.',
+          _euPaguei
+              ? 'Dividido por $total pessoa(s). Salvar já cria as cobranças.'
+              : 'Dividido por $total pessoa(s). O acerto aparece no grupo.',
           style: Theme.of(context).textTheme.titleMedium,
         ),
       ],

@@ -13,6 +13,7 @@ import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
+import 'alertas.dart';
 import '../comum/seletor_de_mes.dart';
 import '../contas/nova_conta.dart';
 
@@ -91,6 +92,7 @@ class TelaInicio extends ConsumerWidget {
               const SeletorDeMes(),
               _Totais(resumo),
               const LembreteDeBackup(),
+              if (ehMesAtual) const AlertasDoPainel(),
               if (!ehMesAtual)
                 ..._doMes(
                   boletos.value ?? const [],

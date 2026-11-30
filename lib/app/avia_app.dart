@@ -77,6 +77,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   late final AppLifecycleListener _cicloDeVida;
   int _aba = 0;
   StreamSubscription<ItemRecebido>? _recebidos;
+  StreamSubscription<String>? _acoes;
   bool _enviandoAoDrive = false;
 
   @override
@@ -103,6 +104,50 @@ class _PrincipalState extends ConsumerState<Principal> {
       if (mounted) unawaited(abrirRecebido(context, ref, item));
     }, onError: (Object erro) => _registrar(erro));
     unawaited(_backupAutomatico());
+    _acoes = ref
+        .read(avisosProvider)
+        .acoes
+        .listen(
+          (item) => unawaited(_quitarPeloAviso(item)),
+          onError: (Object erro) => _registrar(erro),
+        );
+    ref.listenManual(resumoDaTelaProvider, (_, resumo) {
+      if (resumo == null) return;
+      unawaited(
+        ref
+            .read(widgetDaTelaProvider)
+            .atualizar(titulo: resumo.titulo, detalhe: resumo.detalhe)
+            .catchError(_registrar),
+      );
+    }, fireImmediately: true);
+  }
+
+  Future<void> _quitarPeloAviso(String item) async {
+    final partes = item.split(':');
+    final id = partes.length == 2 ? int.tryParse(partes[1]) : null;
+    if (id == null) return;
+    final repositorio = ref.read(repositorioProvider);
+    final hoje = ref.read(hojeProvider);
+    final mensageiro = ScaffoldMessenger.of(context);
+    final String mensagem;
+    final Future<void> Function() desfazer;
+    if (partes[0] == 'boleto') {
+      final boletos = await ref.read(boletosProvider.future);
+      final boleto = boletos.where((b) => b.boleto.id == id).firstOrNull;
+      if (boleto == null || boleto.boleto.pagoEm != null) return;
+      await repositorio.definirPagamento(id, hoje);
+      mensagem = '${boleto.boleto.descricao} marcado como pago';
+      desfazer = () => repositorio.definirPagamento(id, null);
+    } else {
+      final cobrancas = await ref.read(cobrancasProvider.future);
+      final cobranca = cobrancas.where((c) => c.cobranca.id == id).firstOrNull;
+      if (cobranca == null || cobranca.saldo == 0) return;
+      await repositorio.receberSaldo(id, hoje);
+      mensagem = '${cobranca.titulo} marcado como recebido';
+      desfazer = () => repositorio.desfazerRecebimentos(id);
+    }
+    if (!mounted) return;
+    avisarComDesfazer(mensageiro, mensagem, () => unawaited(desfazer()));
   }
 
   Future<void> _backupAutomatico() async {
@@ -148,6 +193,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   void dispose() {
     _cicloDeVida.dispose();
     unawaited(_recebidos?.cancel());
+    unawaited(_acoes?.cancel());
     super.dispose();
   }
 

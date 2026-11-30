@@ -9,6 +9,7 @@ import '../../dominio/modelos.dart';
 import '../cobrancas/envio_cobranca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
+import 'acerto.dart';
 import 'formulario_gasto.dart';
 import 'formulario_grupo.dart';
 
@@ -86,6 +87,7 @@ class TelaGrupo extends ConsumerWidget {
             ),
             for (final membro in grupo.membros)
               _linhaDoMembro(context, membro, grupo.grupo, cobrancas),
+            SecaoDeAcerto(grupo: grupo, gastos: gastos, cobrancas: cobrancas),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: Text('Gastos', style: textos.titleLarge),

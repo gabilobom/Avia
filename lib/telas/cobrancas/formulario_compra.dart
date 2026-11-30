@@ -5,12 +5,16 @@ import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
+import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
+import '../comum/sugestao_de_fatura.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
-  const FormularioCompra({super.key});
+  const FormularioCompra({super.key, this.modelo});
+
+  final CobrancaDetalhada? modelo;
 
   @override
   ConsumerState<FormularioCompra> createState() => _FormularioCompraState();
@@ -29,6 +33,35 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   int? _categoriaId;
   late DateTime? _dataCompra = ref.read(hojeProvider);
   DateTime? _vencimento;
+
+  @override
+  void initState() {
+    super.initState();
+    final modelo = widget.modelo;
+    if (modelo == null) return;
+    final compra = modelo.compra;
+    _descricao.text = compra.descricao;
+    _valor.text = centavosParaCampo(compra.valorTotal);
+    _parcelas.text = '${compra.qtdParcelas}';
+    _categoriaId = compra.categoriaId;
+    final porPessoa = <int, int>{};
+    for (final CobrancaDetalhada item
+        in ref.read(cobrancasProvider).value ?? const []) {
+      if (item.compra.id != compra.id) continue;
+      porPessoa.update(
+        item.pessoa.id,
+        (s) => s + item.cobranca.valor,
+        ifAbsent: () => item.cobranca.valor,
+      );
+    }
+    _partesIguais = false;
+    for (final parte in porPessoa.entries) {
+      _escolhidas.add(parte.key);
+      _valores[parte.key] = TextEditingController(
+        text: centavosParaCampo(parte.value),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -118,7 +151,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     final resumo = _resumo(pessoas);
 
     return Formulario(
-      titulo: 'Nova cobrança',
+      titulo: widget.modelo == null ? 'Nova cobrança' : 'Duplicar compra',
       chave: _chave,
       aoSalvar: _salvar,
       campos: [
@@ -172,6 +205,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
               : 'Receber a 1ª parcela até',
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
+        ),
+        SugestaoDeFatura(
+          dataDaCompra: _dataCompra,
+          aoUsar: (data) => setState(() => _vencimento = data),
         ),
         FormField<void>(
           validator: (_) {

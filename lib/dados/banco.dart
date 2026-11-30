@@ -3,7 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tabelas.dart';
 
-export 'tabelas.dart' show QuemArca, TipoDeAnexo;
+export 'tabelas.dart' show QuemArca, TipoDeAnexo, TipoDeEntrada;
 
 part 'banco.g.dart';
 
@@ -22,6 +22,10 @@ part 'banco.g.dart';
     Anexos,
     Grupos,
     MembrosDoGrupo,
+    Reservas,
+    MovimentosDeReserva,
+    PagamentosDeGrupo,
+    PartesDePagamento,
   ],
 )
 class Banco extends _$Banco {
@@ -30,7 +34,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +60,19 @@ class Banco extends _$Banco {
         await m.createTable(grupos);
         await m.createTable(membrosDoGrupo);
         await m.addColumn(compras, compras.grupoId);
+      }
+      if (de >= 4 && de < 6) {
+        await m.addColumn(entradas, entradas.tipo);
+        await m.addColumn(entradas, entradas.repetir);
+        await m.addColumn(entradas, entradas.ultimaCompetencia);
+        await m.addColumn(entradas, entradas.serieId);
+        await m.addColumn(categorias, categorias.limiteMensal);
+      }
+      if (de < 6) {
+        await m.createTable(reservas);
+        await m.createTable(movimentosDeReserva);
+        await m.createTable(pagamentosDeGrupo);
+        await m.createTable(partesDePagamento);
       }
       if (de < 3) {
         await m.createTable(recorrencias);

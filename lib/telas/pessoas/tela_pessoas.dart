@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../core/dinheiro.dart';
 import '../comum/componentes.dart';
 import 'formulario_pessoa.dart';
 import 'tela_extrato.dart';
@@ -32,6 +33,17 @@ class TelaPessoas extends ConsumerWidget {
         valor: ref.watch(pessoasProvider),
         construir: (todas) {
           final pessoas = todas.where((p) => p.ativo && !p.ehEu).toList();
+          final hoje = ref.watch(hojeProvider);
+          final cobrancas = ref.watch(cobrancasProvider).value ?? const [];
+          int devendo(int id) => cobrancas
+              .where((c) => c.pessoa.id == id)
+              .fold(0, (s, c) => s + c.saldo);
+          bool atrasada(int id) => cobrancas.any(
+            (c) =>
+                c.pessoa.id == id &&
+                c.saldo > 0 &&
+                c.cobranca.vencimento.isBefore(hoje),
+          );
           if (pessoas.isEmpty) {
             return const Vazio('Cadastre quem paga ou deve para você.');
           }
@@ -50,7 +62,17 @@ class TelaPessoas extends ConsumerWidget {
                       child: Text(pessoa.nome.characters.first.toUpperCase()),
                     ),
                     title: Text(pessoa.nome),
-                    subtitle: Text(pessoa.telefone ?? 'Sem telefone'),
+                    subtitle: Text(
+                      devendo(pessoa.id) == 0
+                          ? pessoa.telefone ?? 'Sem telefone'
+                          : 'Te deve ${formatarCentavos(devendo(pessoa.id))}'
+                                '${atrasada(pessoa.id) ? ' · em atraso' : ''}',
+                      style: atrasada(pessoa.id)
+                          ? TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            )
+                          : null,
+                    ),
                     onTap: () =>
                         abrirTela(context, TelaExtrato(pessoa: pessoa)),
                   ),

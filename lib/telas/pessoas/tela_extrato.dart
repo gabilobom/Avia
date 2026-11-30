@@ -5,6 +5,7 @@ import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../boletos/item_boleto.dart';
+import '../cobrancas/envio_cobranca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import 'formulario_pessoa.dart';
@@ -76,6 +77,15 @@ class TelaExtrato extends ConsumerWidget {
                 ],
               ),
             ),
+            if (devendo > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FilledButton.icon(
+                  onPressed: () => abrirCobrancaDaPessoa(context, atual),
+                  icon: const Icon(Icons.send),
+                  label: const Text('Cobrar no WhatsApp'),
+                ),
+              ),
             if (itens.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),

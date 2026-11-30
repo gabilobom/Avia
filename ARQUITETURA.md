@@ -292,6 +292,22 @@ Daqui em diante, apenas correções.
 - Painel, Contas e Finanças compartilham o mês escolhido. No mês atual, as atrasadas continuam aparecendo.
 - Banco na versão 5; backups da versão 4 continuam podendo ser restaurados.
 
+### Dia a dia (2.2.0)
+
+- Entradas com tipo (salário, renda extra, reembolso, rendimento, outro) e repetição mensal; aviso no dia do salário.
+- Finanças: pizza por categoria, entradas e saídas em 6 meses, saldo previsto ao longo dos meses (gráficos próprios, sem biblioteca externa).
+- Notificação com um único item mostra "Marcar como pago" ou "Recebido". O botão abre o app, marca e oferece desfazer.
+- Busca em Contas por nome, pessoa ou valor, em todos os meses. Calendário do mês com os dias de vencimento.
+- Reservas e investimentos: saldo por movimentos (guardar e retirar) e meta opcional. Ficam fora do saldo previsto.
+- Orçamento mensal por categoria, com alerta no Painel a partir de 80%.
+- Cartão: dia de fechamento e vencimento em Ajustes; os formulários sugerem a data da fatura.
+- Painel lista quem está devendo com atraso, com botão para cobrar.
+- Grupos: gasto pago por outra pessoa e acerto com o menor número de transferências.
+- Widget na tela inicial com o que vence hoje; com o bloqueio ligado, mostra só quantidades.
+- Duplicar boleto (para o mês seguinte) e compra.
+- No dia 1, o aviso traz o resumo do mês.
+- Banco na versão 6; backups das versões 4 e 5 continuam aceitos.
+
 ## 13. Testes
 
 | O que | Como |

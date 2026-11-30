@@ -7,6 +7,16 @@ import '../dados/banco.dart';
 const _identificacao = 'avia';
 const _versaoMinima = 4;
 const _novasNaVersao5 = {'grupos', 'membrosDoGrupo'};
+bool _ausentePermitida(int versao, String nome) =>
+    (versao < 5 && _novasNaVersao5.contains(nome)) ||
+    (versao < 6 && _novasNaVersao6.contains(nome));
+
+const _novasNaVersao6 = {
+  'reservas',
+  'movimentosDeReserva',
+  'pagamentosDeGrupo',
+  'partesDePagamento',
+};
 
 class BackupInvalido implements Exception {
   const BackupInvalido(this.motivo);
@@ -33,7 +43,16 @@ class ConteudoDoBackup {
     required this.anexos,
     required this.grupos,
     required this.membros,
+    required this.reservas,
+    required this.movimentos,
+    required this.pagamentos,
+    required this.partes,
   });
+
+  final List<Reserva> reservas;
+  final List<MovimentoDeReserva> movimentos;
+  final List<PagamentoDeGrupo> pagamentos;
+  final List<ParteDePagamento> partes;
 
   final List<Grupo> grupos;
   final List<MembroDoGrupo> membros;
@@ -77,6 +96,10 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'categorias': await linhas(banco.categorias),
         'grupos': await linhas(banco.grupos),
         'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
+        'reservas': await linhas(banco.reservas),
+        'movimentosDeReserva': await linhas(banco.movimentosDeReserva),
+        'pagamentosDeGrupo': await linhas(banco.pagamentosDeGrupo),
+        'partesDePagamento': await linhas(banco.partesDePagamento),
         'entradas': await linhas(banco.entradas),
         'anexos': [
           for (final anexo in await banco.select(banco.anexos).get())
@@ -101,8 +124,7 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
     List<D> ler<D>(String nome, D Function(Map<String, dynamic>) criar) => [
       for (final linha
           in (dados[nome] ??
-                  ((dados['versao'] as int) < 5 &&
-                          _novasNaVersao5.contains(nome)
+                  (_ausentePermitida(dados['versao'] as int, nome)
                       ? const <Object>[]
                       : null))
               as List)
@@ -121,7 +143,15 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       categorias: ler('categorias', Categoria.fromJson),
       grupos: ler('grupos', Grupo.fromJson),
       membros: ler('membrosDoGrupo', MembroDoGrupo.fromJson),
-      entradas: ler('entradas', Entrada.fromJson),
+      reservas: ler('reservas', Reserva.fromJson),
+      movimentos: ler('movimentosDeReserva', MovimentoDeReserva.fromJson),
+      pagamentos: ler('pagamentosDeGrupo', PagamentoDeGrupo.fromJson),
+      partes: ler('partesDePagamento', ParteDePagamento.fromJson),
+      entradas: ler(
+        'entradas',
+        (linha) =>
+            Entrada.fromJson({'tipo': 'outro', 'repetir': false, ...linha}),
+      ),
       anexos: ler(
         'anexos',
         (linha) => Anexo.fromJson({
@@ -153,7 +183,11 @@ void _conferir(ConteudoDoBackup c) {
       c.cobrancas.every((x) => x.valor > 0) &&
       c.recebimentos.every((x) => x.valor > 0) &&
       c.entradas.every((x) => x.valor > 0) &&
-      c.membros.every((x) => x.cotas > 0);
+      c.membros.every((x) => x.cotas > 0) &&
+      c.categorias.every((x) => (x.limiteMensal ?? 1) > 0) &&
+      c.movimentos.every((x) => x.valor != 0) &&
+      c.pagamentos.every((x) => x.valor > 0) &&
+      c.partes.every((x) => x.valor >= 0);
   if (!valoresValidos || c.pessoas.where((p) => p.ehEu).length != 1) {
     throw const BackupInvalido('O arquivo tem dados inválidos.');
   }
@@ -163,6 +197,10 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
   try {
     await banco.transaction(() async {
       for (final tabela in <TableInfo>[
+        banco.partesDePagamento,
+        banco.pagamentosDeGrupo,
+        banco.movimentosDeReserva,
+        banco.reservas,
         banco.anexos,
         banco.entradas,
         banco.recebimentos,
@@ -193,7 +231,11 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
           ..insertAll(banco.recebimentos, c.recebimentos)
           ..insertAll(banco.chavesPix, c.chaves)
           ..insertAll(banco.entradas, c.entradas)
-          ..insertAll(banco.anexos, c.anexos);
+          ..insertAll(banco.anexos, c.anexos)
+          ..insertAll(banco.reservas, c.reservas)
+          ..insertAll(banco.movimentosDeReserva, c.movimentos)
+          ..insertAll(banco.pagamentosDeGrupo, c.pagamentos)
+          ..insertAll(banco.partesDePagamento, c.partes);
       });
     });
   } catch (_) {

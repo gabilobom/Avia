@@ -7,6 +7,7 @@ import 'package:avia/servicos/aparelho.dart';
 import 'package:avia/servicos/bloqueio.dart';
 import 'package:avia/servicos/compartilhados.dart';
 import 'package:avia/servicos/nuvem.dart';
+import 'package:avia/servicos/widget_da_tela.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/app/rotina.dart';
 import 'package:avia/core/datas.dart';
@@ -18,7 +19,7 @@ import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/parcelamento.dart';
 import 'package:avia/servicos/autenticacao.dart';
 import 'package:avia/telas/comum/componentes.dart';
-import 'package:drift/drift.dart' show DatabaseConnection;
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,6 +69,21 @@ class AvisosFalsos implements Avisos {
 
   @override
   Future<void> testar() async => testes++;
+
+  final acoesDoAviso = StreamController<String>.broadcast();
+
+  @override
+  Stream<String> get acoes => acoesDoAviso.stream;
+}
+
+class WidgetFalso implements WidgetDaTela {
+  String? titulo;
+
+  @override
+  Future<void> atualizar({
+    required String titulo,
+    required String detalhe,
+  }) async => this.titulo = titulo;
 }
 
 class ArquivosFalsos implements ArquivosDeBackup {
@@ -145,8 +161,10 @@ void main() {
   late BloqueioFalso bloqueio;
   late CompartilhadosFalsos compartilhados;
   late AparelhoFalso aparelho;
+  late WidgetFalso widgetFalso;
 
   setUp(() {
+    widgetFalso = WidgetFalso();
     nuvem = NuvemFalsa();
     bloqueio = BloqueioFalso();
     compartilhados = CompartilhadosFalsos();
@@ -177,6 +195,7 @@ void main() {
           bloqueioProvider.overrideWithValue(bloqueio),
           compartilhadosProvider.overrideWithValue(compartilhados),
           aparelhoProvider.overrideWithValue(aparelho),
+          widgetDaTelaProvider.overrideWithValue(widgetFalso),
           bancoProvider.overrideWithValue(banco),
           abrirLinkProvider.overrideWithValue((link) async {
             links?.add(link);
@@ -528,6 +547,93 @@ void main() {
     await tester.tap(find.text('Voltar para o mês atual'));
     await tester.pumpAndSettle();
     expect(find.text('março de 2030'), findsNothing);
+
+    await fechar(tester);
+  });
+
+  testWidgets('botão do aviso marca como pago e atualiza o widget', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Luz',
+        valorCentavos: const Value(5000),
+        vencimento: somenteDia(DateTime.now()),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(widgetFalso.titulo, contains('1 hoje'));
+
+    final id = (await banco.select(banco.boletos).getSingle()).id;
+    avisos.acoesDoAviso.add('boleto:$id');
+    await tester.pumpAndSettle();
+
+    expect((await banco.select(banco.boletos).getSingle()).pagoEm, isNotNull);
+    expect(find.text('Luz marcado como pago'), findsOneWidget);
+    expect(widgetFalso.titulo, 'Nada vence hoje');
+
+    await fechar(tester);
+  });
+
+  testWidgets('busca contas de qualquer mês pelo nome', (tester) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Condomínio',
+        vencimento: DateTime(2031, 6, 1),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.tap(find.text('Contas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Condomínio'), findsNothing);
+
+    await tester.tap(find.byTooltip('Buscar'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'condominio');
+    await tester.pumpAndSettle();
+    expect(find.text('Condomínio'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Calendário'));
+    await tester.pumpAndSettle();
+    expect(find.text('Toque em um dia para ver as contas.'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('gasto pago por outra pessoa entra no acerto', (tester) async {
+    await abrir(tester);
+    final repositorio = Repositorio(banco);
+    await repositorio.salvarPessoa(nome: 'Bia');
+    final pessoas = await banco.select(banco.pessoas).get();
+    final grupo = await repositorio.salvarGrupo(
+      nome: 'Serra',
+      cotasPorPessoa: {pessoas[0].id: 1, pessoas[1].id: 1},
+    );
+    await repositorio.registrarPagamentoDeGrupo(
+      grupoId: grupo,
+      pagadorId: pessoas[1].id,
+      descricao: 'Jantar',
+      valor: 10000,
+      data: DateTime.now(),
+      partes: {pessoas[0].id: 5000, pessoas[1].id: 5000},
+    );
+    await tester.tap(find.text('Contas'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Grupos e viagens'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Serra'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.textContaining('Você paga'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+
+    expect(find.textContaining('para Bia'), findsOneWidget);
+    expect(find.textContaining('50,00'), findsWidgets);
 
     await fechar(tester);
   });

@@ -10,6 +10,16 @@ import '../ajustes/formulario_chave.dart';
 import '../comum/componentes.dart';
 import '../comum/whatsapp.dart';
 
+void abrirCobrancaDaPessoa(BuildContext context, Pessoa pessoa) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => _EnvioCobranca(pessoa: pessoa, mes: DateTime.now()),
+  );
+}
+
 void abrirEnvioDoGrupo(BuildContext context, Pessoa pessoa, Grupo grupo) {
   showModalBottomSheet<void>(
     context: context,

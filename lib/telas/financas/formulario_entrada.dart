@@ -27,6 +27,8 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
     },
   );
   late DateTime? _data = widget.entrada?.data ?? ref.read(hojeProvider);
+  late TipoDeEntrada _tipo = widget.entrada?.tipo ?? TipoDeEntrada.salario;
+  late bool _repetir = widget.entrada?.repetir ?? false;
 
   @override
   void dispose() {
@@ -35,20 +37,31 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
     super.dispose();
   }
 
+  Future<void> _salvar() async {
+    final repositorio = ref.read(repositorioProvider);
+    final hoje = ref.read(hojeProvider);
+    final entrada = widget.entrada;
+    await repositorio.salvarEntrada(
+      id: entrada?.id,
+      descricao: _descricao.text.trim(),
+      valor: lerCentavos(_valor.text)!,
+      data: _data!,
+      tipo: _tipo,
+      repetir: entrada?.serieId != null || entrada?.repetir == _repetir
+          ? null
+          : _repetir,
+    );
+    await repositorio.gerarRecorrencias(hoje);
+  }
+
   @override
   Widget build(BuildContext context) {
     final entrada = widget.entrada;
+    final copiaDeSerie = entrada?.serieId != null;
     return Formulario(
       titulo: entrada == null ? 'Nova entrada' : 'Entrada',
       chave: _chave,
-      aoSalvar: () => ref
-          .read(repositorioProvider)
-          .salvarEntrada(
-            id: entrada?.id,
-            descricao: _descricao.text.trim(),
-            valor: lerCentavos(_valor.text)!,
-            data: _data!,
-          ),
+      aoSalvar: _salvar,
       aoExcluir: entrada == null
           ? null
           : () async {
@@ -64,12 +77,21 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
               navegador.pop();
             },
       campos: [
+        DropdownButtonFormField<TipoDeEntrada>(
+          initialValue: _tipo,
+          decoration: const InputDecoration(labelText: 'Tipo'),
+          items: [
+            for (final tipo in TipoDeEntrada.values)
+              DropdownMenuItem(value: tipo, child: Text(tipo.rotulo)),
+          ],
+          onChanged: (tipo) => setState(() => _tipo = tipo!),
+        ),
         TextFormField(
           controller: _descricao,
           maxLength: 120,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
-            labelText: 'De onde vem (ex.: Salário)',
+            labelText: 'De onde vem (ex.: Salário da empresa)',
           ),
           validator: (texto) =>
               texto!.trim().isEmpty ? 'Informe a descrição' : null,
@@ -89,6 +111,20 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
           data: _data,
           aoMudar: (data) => setState(() => _data = data),
         ),
+        if (copiaDeSerie)
+          const Text('Esta entrada faz parte de uma repetição mensal.')
+        else
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Repetir todo mês'),
+            subtitle: Text(
+              _tipo == TipoDeEntrada.salario
+                  ? 'Avisa no dia em que o salário cai'
+                  : 'Cria a entrada do próximo mês sozinha',
+            ),
+            value: _repetir,
+            onChanged: (valor) => setState(() => _repetir = valor),
+          ),
       ],
     );
   }

@@ -127,6 +127,14 @@ final gastosDeGrupoProvider = StreamProvider<List<Compra>>(
   (ref) => ref.watch(repositorioProvider).observarGastosDeGrupo(),
 );
 
+final reservasProvider = StreamProvider<List<ReservaComSaldo>>(
+  (ref) => ref.watch(repositorioProvider).observarReservas(),
+);
+
+final pagamentosDeGrupoProvider = StreamProvider<List<PagamentoComPartes>>(
+  (ref) => ref.watch(repositorioProvider).observarPagamentosDeGrupo(),
+);
+
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(repositorioProvider).observarCategorias(),
 );

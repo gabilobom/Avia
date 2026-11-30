@@ -2,7 +2,15 @@ import '../core/datas.dart';
 import 'modelos.dart';
 
 class ConfigAvisos {
-  const ConfigAvisos({this.ativos = true, this.hora = 9, this.minuto = 0});
+  const ConfigAvisos({
+    this.ativos = true,
+    this.hora = 9,
+    this.minuto = 0,
+    this.diasAntes = 2,
+  });
+
+  final int diasAntes;
+  static const opcoesDeDiasAntes = [0, 1, 2, 3, 5, 7];
 
   final bool ativos;
   final int hora;
@@ -12,11 +20,13 @@ class ConfigAvisos {
   static const diasParaEnviar = 5;
   static const diasParaCobrar = 5;
 
-  ConfigAvisos copiar({bool? ativos, int? hora, int? minuto}) => ConfigAvisos(
-    ativos: ativos ?? this.ativos,
-    hora: hora ?? this.hora,
-    minuto: minuto ?? this.minuto,
-  );
+  ConfigAvisos copiar({bool? ativos, int? hora, int? minuto, int? diasAntes}) =>
+      ConfigAvisos(
+        ativos: ativos ?? this.ativos,
+        hora: hora ?? this.hora,
+        minuto: minuto ?? this.minuto,
+        diasAntes: diasAntes ?? this.diasAntes,
+      );
 }
 
 class Aviso {
@@ -42,7 +52,11 @@ int _diasEntre(DateTime de, DateTime ate) => DateTime.utc(
   ate.day,
 ).difference(DateTime.utc(de.year, de.month, de.day)).inDays;
 
-(int, String)? _linhaDoBoleto(BoletoDetalhado item, DateTime dia) {
+(int, String)? _linhaDoBoleto(
+  BoletoDetalhado item,
+  DateTime dia,
+  int diasAntes,
+) {
   final boleto = item.boleto;
   if (boleto.pagoEm != null) return null;
   final conta = boleto.descricao;
@@ -55,6 +69,11 @@ int _diasEntre(DateTime de, DateTime ate) => DateTime.utc(
     return boleto.enviadoEm != null && outra != null
         ? (1, 'Avia! Confira se ${outra.nome} pagou: $conta.')
         : (1, 'Avia! $conta vence hoje.');
+  }
+  if (faltam <= diasAntes) {
+    final prazo = faltam == 1 ? 'amanhã' : 'em $faltam dias';
+    final pendencia = item.codigo == null ? ' Falta o código.' : '';
+    return (2, 'Avia! $conta vence $prazo.$pendencia');
   }
   if (item.codigo == null) {
     return faltam <= ConfigAvisos.diasParaPedirCodigo
@@ -105,7 +124,7 @@ List<Aviso> planejarAvisos({
     );
     if (!quando.isAfter(agora)) continue;
     final linhas = [
-      for (final item in boletos) ?_linhaDoBoleto(item, dia),
+      for (final item in boletos) ?_linhaDoBoleto(item, dia, config.diasAntes),
       for (final item in cobrancas) ?_linhaDaCobranca(item, dia),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     if (linhas.isEmpty) continue;

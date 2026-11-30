@@ -212,6 +212,31 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
                 ),
                 onTap: () => _escolherHorario(config),
               ),
+              DropdownButtonFormField<int>(
+                key: ValueKey(config.diasAntes),
+                initialValue: config.diasAntes,
+                decoration: const InputDecoration(
+                  labelText: 'Avisar antes de vencer',
+                  helperText: 'Repete todo dia até marcar como pago',
+                ),
+                items: [
+                  for (final dias in ConfigAvisos.opcoesDeDiasAntes)
+                    DropdownMenuItem(
+                      value: dias,
+                      child: Text(switch (dias) {
+                        0 => 'Só no dia',
+                        1 => '1 dia antes',
+                        _ => '$dias dias antes',
+                      }),
+                    ),
+                ],
+                onChanged: config.ativos
+                    ? (dias) => ref
+                          .read(configAvisosProvider.notifier)
+                          .salvar(config.copiar(diasAntes: dias))
+                    : null,
+              ),
+              const SizedBox(height: 12),
             ],
             OutlinedButton.icon(
               onPressed: _ocupado

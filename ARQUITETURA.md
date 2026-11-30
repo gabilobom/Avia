@@ -204,6 +204,7 @@ No máximo **um aviso por dia**, no horário escolhido (padrão 9h), reunindo as
 | Motivo | Quando |
 |---|---|
 | Venceu ou atrasou | Todo dia até resolver |
+| Vai vencer | 2 dias antes (ajustável: só no dia, 1, 2, 3, 5 ou 7), todo dia até pagar |
 | Vence hoje, ou confirmar se a pessoa pagou | No vencimento |
 | Falta o código | 7 dias antes, diário até informar |
 | Enviar o boleto | 5 dias antes, se há responsável e não foi enviado |

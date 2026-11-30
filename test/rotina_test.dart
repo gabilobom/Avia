@@ -1,6 +1,7 @@
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/avisos.dart';
+import 'package:avia/dominio/modelos.dart';
 import 'package:avia/dominio/parcelamento.dart';
 import 'package:avia/dominio/recorrencia.dart';
 import 'package:avia/servicos/backup.dart';
@@ -158,6 +159,44 @@ void main() {
       planejar(const ConfigAvisos(ativos: false), DateTime(2027, 1, 10)),
       isEmpty,
     );
+  });
+
+  test('avisa 2 dias antes e repete todo dia até pagar', () async {
+    await repositorio.salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Luz',
+        vencimento: DateTime(2027, 1, 20),
+        linhaDigitavel: const Value('123'),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    List<Aviso> planejar(List<BoletoDetalhado> itens, int diasAntes) =>
+        planejarAvisos(
+          boletos: itens,
+          cobrancas: const [],
+          agora: DateTime(2027, 1, 10),
+          config: ConfigAvisos(diasAntes: diasAntes),
+        );
+    var itens = await repositorio.observarBoletos().first;
+
+    final avisos = planejar(itens, 2);
+
+    expect(avisos.first.quando, DateTime(2027, 1, 18, 9));
+    expect(avisos.take(4).map((a) => a.corpo), [
+      'Avia! Luz vence em 2 dias.',
+      'Avia! Luz vence amanhã.',
+      'Avia! Luz vence hoje.',
+      'Vixe, venceu: Luz.',
+    ]);
+    expect(avisos.map((a) => a.quando.day).toList(), [
+      for (var dia = 18; dia <= 31; dia++) dia,
+      for (var dia = 1; dia <= 8; dia++) dia,
+    ]);
+    expect(planejar(itens, 0).first.quando, DateTime(2027, 1, 20, 9));
+
+    await repositorio.definirPagamento(itens.single.boleto.id, hoje);
+    itens = await repositorio.observarBoletos().first;
+    expect(planejar(itens, 2), isEmpty);
   });
 
   Future<void> popular() async {

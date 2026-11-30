@@ -18,6 +18,7 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
   static const _ativos = 'avisos_ativos';
   static const _hora = 'avisos_hora';
   static const _minuto = 'avisos_minuto';
+  static const _diasAntes = 'avisos_dias_antes';
 
   @override
   Future<ConfigAvisos> build() async {
@@ -27,6 +28,7 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
       ativos: preferencias.getBool(_ativos) ?? padrao.ativos,
       hora: preferencias.getInt(_hora) ?? padrao.hora,
       minuto: preferencias.getInt(_minuto) ?? padrao.minuto,
+      diasAntes: preferencias.getInt(_diasAntes) ?? padrao.diasAntes,
     );
   }
 
@@ -36,6 +38,7 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
     await preferencias.setBool(_ativos, config.ativos);
     await preferencias.setInt(_hora, config.hora);
     await preferencias.setInt(_minuto, config.minuto);
+    await preferencias.setInt(_diasAntes, config.diasAntes);
   }
 }
 

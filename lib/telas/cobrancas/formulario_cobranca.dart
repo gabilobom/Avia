@@ -37,6 +37,15 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     super.dispose();
   }
 
+  String? _validarValor(String texto) {
+    final valor = lerCentavos(texto) ?? 0;
+    if (valor <= 0) return 'Informe um valor';
+    if (valor < _atual.recebido) {
+      return 'Já foi recebido ${formatarCentavos(_atual.recebido)}';
+    }
+    return null;
+  }
+
   Future<void> _salvar() => ref
       .read(repositorioProvider)
       .atualizarCobranca(
@@ -111,15 +120,17 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
               : null,
           decoration: InputDecoration(
             labelText: 'Quem vai me pagar',
-            helperText: pessoas.isEmpty
-                ? 'Cadastre alguém na aba Pessoas'
+            helperText: _atual.recebido > 0
+                ? 'Desfaça o recebimento para trocar a pessoa'
                 : null,
           ),
           items: [
             for (final pessoa in pessoas)
               DropdownMenuItem(value: pessoa.id, child: Text(pessoa.nome)),
           ],
-          onChanged: (id) => setState(() => _pessoaId = id),
+          onChanged: _atual.recebido > 0
+              ? null
+              : (id) => setState(() => _pessoaId = id),
           validator: (id) => id == null ? 'Escolha a pessoa' : null,
         ),
         TextFormField(
@@ -137,8 +148,7 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
             labelText: 'Valor',
             prefixText: 'R\$ ',
           ),
-          validator: (texto) =>
-              (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
+          validator: (texto) => _validarValor(texto!),
         ),
         CampoData(
           rotulo: 'Data da compra',

@@ -45,6 +45,15 @@ void main() {
     );
     expect(
       situacaoDoBoleto(boleto(vencimento: hoje, linha: '1')),
+      SituacaoBoleto.naoConferido,
+    );
+    expect(
+      situacaoDoBoleto(
+        boleto(
+          vencimento: hoje,
+          linha: '00190500954014481606906809350314337370000000100',
+        ),
+      ),
       SituacaoBoleto.pronta,
     );
     expect(

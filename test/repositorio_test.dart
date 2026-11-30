@@ -137,6 +137,31 @@ void main() {
     expect(await banco.select(banco.cobrancas).get(), isEmpty);
   });
 
+  test('não troca pessoa nem reduz valor abaixo do recebido', () async {
+    final ana = await criarPessoa();
+    await repositorio.salvarPessoa(nome: 'Beto');
+    final beto = (await repositorio.observarPessoas().first)
+        .singleWhere((p) => p.nome == 'Beto')
+        .id;
+    await repositorio.criarCompra(simples(ana, 5000));
+    var item = (await repositorio.observarCobrancas().first).single;
+    await repositorio.receberSaldo(item.cobranca.id, dia);
+
+    await expectLater(
+      repositorio.atualizarCobranca(item, edicao(beto, 5000)),
+      throwsA(isA<AlteracaoNaoPermitida>()),
+    );
+    await expectLater(
+      repositorio.atualizarCobranca(item, edicao(ana, 4999)),
+      throwsA(isA<AlteracaoNaoPermitida>()),
+    );
+    await repositorio.atualizarCobranca(item, edicao(ana, 6000));
+
+    item = (await repositorio.observarCobrancas().first).single;
+    expect(item.pessoa.id, ana);
+    expect(item.saldo, 1000);
+  });
+
   test('mantém uma única chave Pix padrão', () async {
     for (final apelido in ['A', 'B']) {
       await repositorio.salvarChave(

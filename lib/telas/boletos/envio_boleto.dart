@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
+import '../../dominio/situacao.dart';
 import '../comum/whatsapp.dart';
 
 void abrirEnvioDeBoleto(BuildContext context, BoletoDetalhado item) {
@@ -56,6 +57,12 @@ class _EnvioBoleto extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Text(mensagemDoBoleto(item)),
+            if (!codigoConferido(item.codigo!))
+              Text(
+                'Código não conferido: os dígitos verificadores não batem. '
+                'Compare com o boleto antes de enviar.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
             OutlinedButton.icon(
               onPressed: () => enviarNoWhatsApp(
                 context,

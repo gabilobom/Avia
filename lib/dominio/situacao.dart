@@ -1,10 +1,12 @@
 import '../core/datas.dart';
+import 'boleto.dart';
 import 'modelos.dart';
 
 const diasProximos = 7;
 
 enum SituacaoBoleto {
   faltaCodigo('Falta o código'),
+  naoConferido('Código não conferido'),
   pronta('Pronta'),
   repassada('Repassada'),
   paga('Paga');
@@ -23,10 +25,14 @@ enum SituacaoCobranca {
   final String rotulo;
 }
 
+bool codigoConferido(String codigo) =>
+    lerCodigoBoleto(codigo, DateTime(2000)) != null;
+
 SituacaoBoleto situacaoDoBoleto(BoletoDetalhado item) {
   if (item.boleto.pagoEm != null) return SituacaoBoleto.paga;
   if (item.codigo == null) return SituacaoBoleto.faltaCodigo;
   if (item.boleto.enviadoEm != null) return SituacaoBoleto.repassada;
+  if (!codigoConferido(item.codigo!)) return SituacaoBoleto.naoConferido;
   return SituacaoBoleto.pronta;
 }
 

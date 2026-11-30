@@ -39,6 +39,15 @@ class DadosCobranca {
   final DateTime vencimento;
 }
 
+class AlteracaoNaoPermitida implements Exception {
+  const AlteracaoNaoPermitida(this.motivo);
+
+  final String motivo;
+
+  @override
+  String toString() => motivo;
+}
+
 class Repositorio {
   const Repositorio(this.banco);
 
@@ -226,6 +235,23 @@ class Repositorio {
     final cobranca = await (banco.select(
       banco.cobrancas,
     )..where((c) => c.id.equals(atual.cobranca.id))).getSingle();
+    final soma = banco.recebimentos.valor.sum();
+    final linha =
+        await (banco.selectOnly(banco.recebimentos)
+              ..addColumns([soma])
+              ..where(banco.recebimentos.cobrancaId.equals(cobranca.id)))
+            .getSingle();
+    final recebido = (linha.read(soma) ?? 0).toInt();
+    if (recebido > 0 && dados.pessoaId != cobranca.pessoaId) {
+      throw const AlteracaoNaoPermitida(
+        'Desfaça o recebimento antes de trocar a pessoa.',
+      );
+    }
+    if (dados.valor < recebido) {
+      throw const AlteracaoNaoPermitida(
+        'O valor não pode ficar abaixo do que já foi recebido.',
+      );
+    }
     final diferenca = dados.valor - cobranca.valor;
 
     await (banco.update(

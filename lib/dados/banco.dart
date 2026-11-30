@@ -21,7 +21,7 @@ part 'banco.g.dart';
     Entradas,
     Anexos,
     Grupos,
-    MembrosDeGrupo,
+    MembrosDoGrupo,
   ],
 )
 class Banco extends _$Banco {
@@ -54,7 +54,7 @@ class Banco extends _$Banco {
       }
       if (de < 5) {
         await m.createTable(grupos);
-        await m.createTable(membrosDeGrupo);
+        await m.createTable(membrosDoGrupo);
         await m.addColumn(compras, compras.grupoId);
       }
       if (de < 3) {

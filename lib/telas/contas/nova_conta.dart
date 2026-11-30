@@ -3,12 +3,14 @@ import 'package:material_ui/material_ui.dart';
 import '../boletos/formulario_boleto.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
+import '../grupos/tela_grupos.dart';
 import '../importar/tela_gmail.dart';
 
 void abrirNovaConta(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (folha) {
       void escolher(Widget formulario) {
         Navigator.pop(folha);
@@ -32,6 +34,12 @@ void abrirNovaConta(BuildContext context) {
                   'Compra no meu cartão: à vista, parcelada ou dividida',
                 ),
                 onTap: () => escolher(const FormularioCompra()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.luggage),
+                title: const Text('Grupos e viagens'),
+                subtitle: const Text('Dividir gastos entre várias pessoas'),
+                onTap: () => escolher(const TelaGrupos()),
               ),
               ListTile(
                 leading: const Icon(Icons.mail),

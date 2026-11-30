@@ -1,39 +1,18 @@
-import 'parcelamento.dart';
-
-class Cota {
-  const Cota({required this.pessoaId, required this.pessoas});
-
-  final int pessoaId;
-  final int pessoas;
-}
-
-const maximoDeCotas = 99;
-
-List<Parte> ratearPorCotas({
-  required int total,
-  required List<Cota> cotas,
-  required int minhaId,
-}) {
-  final soma = cotas.fold(0, (s, c) => s + c.pessoas);
-  if (total <= 0 ||
-      soma <= 0 ||
-      cotas.any((c) => c.pessoas < 1 || c.pessoas > maximoDeCotas)) {
-    throw ArgumentError('Rateio inválido');
+List<int> dividirPorCotas(int total, List<int> cotas) {
+  final soma = cotas.fold(0, (a, b) => a + b);
+  if (soma <= 0 || cotas.any((c) => c < 0)) {
+    return List.filled(cotas.length, 0);
   }
-  final ordem = [
-    ...cotas.where((c) => c.pessoaId != minhaId),
-    ...cotas.where((c) => c.pessoaId == minhaId),
-  ];
-  final porCabeca = dividirEmPartes(total, soma);
-  var inicio = 0;
+  var acumulado = 0;
+  var distribuido = 0;
   return [
-    for (final cota in ordem)
-      Parte(
-        pessoaId: cota.pessoaId,
-        valor: porCabeca
-            .skip((inicio += cota.pessoas) - cota.pessoas)
-            .take(cota.pessoas)
-            .fold(0, (s, v) => s + v),
-      ),
+    for (final cota in cotas)
+      () {
+        acumulado += cota;
+        final ate = (total * acumulado + soma - 1) ~/ soma;
+        final parte = ate - distribuido;
+        distribuido = ate;
+        return parte;
+      }(),
   ];
 }

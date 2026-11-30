@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../dominio/periodo.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
+import '../comum/seletor_de_mes.dart';
+import '../grupos/tela_grupos.dart';
 import 'nova_conta.dart';
 
 enum FiltroDeContas {
@@ -27,22 +30,30 @@ class TelaContas extends ConsumerStatefulWidget {
 
 class _TelaContasState extends ConsumerState<TelaContas> {
   FiltroDeContas _filtro = FiltroDeContas.todas;
+  bool _todosOsMeses = false;
 
   List<(DateTime, Widget)> _itens() {
     final pagas = _filtro == FiltroDeContas.pagas;
     final boletos = ref.watch(boletosProvider).value ?? const [];
     final cobrancas = ref.watch(cobrancasProvider).value ?? const [];
+    final mes = ref.watch(mesProvider);
+    final hoje = ref.watch(hojeProvider);
+    bool visivel(DateTime vencimento, bool quitado) =>
+        _todosOsMeses ||
+        noPeriodo(vencimento, quitado: quitado, mes: mes, hoje: hoje);
     final itens = [
       if (_filtro != FiltroDeContas.cobrancas)
         for (final item in boletos)
-          if ((item.boleto.pagoEm != null) == pagas)
+          if ((item.boleto.pagoEm != null) == pagas &&
+              visivel(item.boleto.vencimento, pagas))
             (
               item.boleto.vencimento,
               ItemBoleto(item, key: ValueKey('boleto ${item.boleto.id}')),
             ),
       if (_filtro != FiltroDeContas.boletos)
         for (final item in cobrancas)
-          if ((item.saldo == 0) == pagas)
+          if ((item.saldo == 0) == pagas &&
+              visivel(item.cobranca.vencimento, pagas))
             (
               item.cobranca.vencimento,
               ItemCobranca(item, key: ValueKey('cobranca ${item.cobranca.id}')),
@@ -57,13 +68,21 @@ class _TelaContasState extends ConsumerState<TelaContas> {
     final cobrancas = ref.watch(cobrancasProvider);
     final itens = _itens();
     return Scaffold(
-      appBar: const Cabecalho(
+      appBar: Cabecalho(
         titulo: 'Contas',
         subtitulo: 'Boletos e cobranças por vencimento',
+        acoes: [
+          IconButton(
+            tooltip: 'Grupos e viagens',
+            onPressed: () => abrirTela(context, const TelaGrupos()),
+            icon: const Icon(Icons.luggage),
+          ),
+        ],
       ),
       floatingActionButton: const BotaoNovaConta(),
       body: Column(
         children: [
+          if (!_todosOsMeses) const SeletorDeMes(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Align(
@@ -77,6 +96,12 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                       selected: _filtro == filtro,
                       onSelected: (_) => setState(() => _filtro = filtro),
                     ),
+                  FilterChip(
+                    label: const Text('Todos os meses'),
+                    selected: _todosOsMeses,
+                    onSelected: (valor) =>
+                        setState(() => _todosOsMeses = valor),
+                  ),
                 ],
               ),
             ),

@@ -11,6 +11,7 @@ import '../../dados/banco.dart';
 import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
 import '../comum/componentes.dart';
+import '../comum/seletor_de_mes.dart';
 import 'formulario_entrada.dart';
 
 const _mesesNaComparacao = 6;
@@ -23,23 +24,16 @@ class TelaFinancas extends ConsumerStatefulWidget {
 }
 
 class _TelaFinancasState extends ConsumerState<TelaFinancas> {
-  late DateTime _mes = DateTime(
-    ref.read(hojeProvider).year,
-    ref.read(hojeProvider).month,
-  );
-
-  void _mudarMes(int passo) =>
-      setState(() => _mes = DateTime(_mes.year, _mes.month + passo));
-
   Future<void> _exportar(DadosFinanceiros dados) async {
-    final nome = 'avia-${competenciaDe(_mes)}.csv';
+    final mes = ref.read(mesProvider);
+    final nome = 'avia-${competenciaDe(mes)}.csv';
     final mensageiro = ScaffoldMessenger.of(context);
     try {
       await SharePlus.instance.share(
         ShareParams(
           files: [
             XFile.fromData(
-              utf8.encode(csvDoMes(dados, _mes)),
+              utf8.encode(csvDoMes(dados, mes)),
               mimeType: 'text/csv',
             ),
           ],
@@ -95,11 +89,11 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
   }
 
   Widget _conteudo(BuildContext context, DadosFinanceiros dados) {
-    final textos = Theme.of(context).textTheme;
-    final f = financasDoMes(dados, _mes);
+    final mesEscolhido = ref.watch(mesProvider);
+    final f = financasDoMes(dados, mesEscolhido);
     final historico = [
       for (var i = _mesesNaComparacao - 1; i >= 0; i--)
-        DateTime(_mes.year, _mes.month - i),
+        DateTime(mesEscolhido.year, mesEscolhido.month - i),
     ];
     final gastos = [
       for (final mes in historico) financasDoMes(dados, mes).meusGastos,
@@ -107,33 +101,13 @@ class _TelaFinancasState extends ConsumerState<TelaFinancas> {
     final categorias = f.porCategoria.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final doMes = dados.entradas
-        .where((e) => competenciaDe(e.data) == competenciaDe(_mes))
+        .where((e) => competenciaDe(e.data) == competenciaDe(mesEscolhido))
         .toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Mês anterior',
-              onPressed: () => _mudarMes(-1),
-              icon: const Icon(Icons.chevron_left),
-            ),
-            Expanded(
-              child: Text(
-                '${nomeDoMes(_mes)} de ${_mes.year}',
-                textAlign: TextAlign.center,
-                style: textos.titleLarge,
-              ),
-            ),
-            IconButton(
-              tooltip: 'Próximo mês',
-              onPressed: () => _mudarMes(1),
-              icon: const Icon(Icons.chevron_right),
-            ),
-          ],
-        ),
+        const SeletorDeMes(),
         _Quadro('Saldo previsto', [
           ('Entradas', f.entradas),
           ('A receber do cartão', f.reembolsavel),

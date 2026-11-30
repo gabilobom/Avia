@@ -6,7 +6,6 @@ import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/modelos.dart';
-import '../../dominio/rateio.dart';
 import '../cobrancas/envio_cobranca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
@@ -23,49 +22,33 @@ class TelaGrupo extends ConsumerWidget {
     final grupo = ref
         .watch(gruposProvider)
         .value
-        ?.where((g) => g.id == grupoId)
+        ?.where((g) => g.grupo.id == grupoId)
         .firstOrNull;
-    final membros = [
-      for (final m
-          in ref.watch(membrosProvider).value ?? const <MembroDoGrupo>[])
-        if (m.grupoId == grupoId)
-          Cota(pessoaId: m.pessoaId, pessoas: m.cotas),
-    ];
-    final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
-    final cobrancas =
-        (ref.watch(cobrancasProvider).value ?? const <CobrancaDetalhada>[])
-            .where((c) => c.compra.grupoId == grupoId)
-            .toList();
-    final gastos =
-        (ref.watch(parcelasProvider).value ?? const <ParcelaDaCompra>[])
-            .where((p) => p.compra.grupoId == grupoId)
-            .toList();
-    final total = gastos.fold(0, (s, p) => s + p.parcela.valor);
-    final aReceber = cobrancas.fold(0, (s, c) => s + c.saldo);
+    if (grupo == null) return const Scaffold();
+    final gastos = (ref.watch(gastosDeGrupoProvider).value ?? const <Compra>[])
+        .where((c) => c.grupoId == grupoId)
+        .toList();
+    final cobrancas = (ref.watch(cobrancasProvider).value ?? const [])
+        .where((c) => c.compra.grupoId == grupoId)
+        .toList();
+    final total = gastos.fold(0, (soma, c) => soma + c.valorTotal);
+    final cobrado = cobrancas.fold(0, (soma, c) => soma + c.cobranca.valor);
+    final aReceber = cobrancas.fold(0, (soma, c) => soma + c.saldo);
     final textos = Theme.of(context).textTheme;
 
-    if (grupo == null) {
-      return Scaffold(appBar: AppBar());
-    }
     return Scaffold(
       appBar: AppBar(
-        title: Text(grupo.nome),
+        title: Text(grupo.grupo.nome),
         actions: [
           IconButton(
             tooltip: 'Editar grupo',
-            onPressed: () => abrirTela(
-              context,
-              FormularioGrupo(grupo: grupo, membros: membros),
-            ),
+            onPressed: () => abrirTela(context, FormularioGrupo(grupo: grupo)),
             icon: const Icon(Icons.edit),
           ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirTela(
-          context,
-          FormularioGasto(grupoId: grupoId, membros: membros),
-        ),
+        onPressed: () => abrirTela(context, FormularioGasto(grupo: grupo)),
         icon: const Icon(Icons.add),
         label: const Text('Gasto'),
       ),
@@ -77,49 +60,69 @@ class TelaGrupo extends ConsumerWidget {
               margin: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  ListTile(
-                    title: const Text('Total gasto'),
-                    trailing: Text(
-                      formatarCentavos(total),
-                      style: textos.titleLarge,
+                  for (final (nome, valor) in [
+                    ('Gasto total', total),
+                    ('Minha parte', total - cobrado),
+                    ('Já recebi', cobrado - aReceber),
+                    ('Falta receber', aReceber),
+                  ])
+                    ListTile(
+                      dense: true,
+                      title: Text(nome),
+                      trailing: Text(
+                        formatarCentavos(valor),
+                        style: textos.titleLarge,
+                      ),
                     ),
-                  ),
-                  ListTile(
-                    title: const Text('Falta receber'),
-                    trailing: Text(
-                      formatarCentavos(aReceber),
-                      style: textos.titleLarge,
-                    ),
-                  ),
                 ],
               ),
             ),
-            for (final membro in membros)
-              if (pessoas
-                      .where((p) => p.id == membro.pessoaId && !p.ehEu)
-                      .firstOrNull
-                  case final pessoa?)
-                _Pessoa(
-                  pessoa: pessoa,
-                  cotas: membro.pessoas,
-                  grupo: grupo,
-                  cobrancas: cobrancas
-                      .where((c) => c.pessoa.id == pessoa.id)
-                      .toList(),
-                ),
-            if (cobrancas.isNotEmpty) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Text('Cobranças do grupo', style: textos.titleLarge),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Pessoas (${grupo.totalDePessoas})',
+                style: textos.titleLarge,
               ),
-              for (final item in cobrancas)
-                ItemCobranca(item, key: ValueKey(item.cobranca.id)),
-            ] else
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  'Nenhum gasto ainda. Criado em ${formatarData(grupo.criadoEm)}.',
-                  textAlign: TextAlign.center,
+            ),
+            for (final membro in grupo.membros)
+              _linhaDoMembro(context, membro, grupo.grupo, cobrancas),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text('Gastos', style: textos.titleLarge),
+            ),
+            if (gastos.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Nenhum gasto ainda.', textAlign: TextAlign.center),
+              ),
+            for (final gasto in gastos)
+              Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                clipBehavior: Clip.antiAlias,
+                child: ExpansionTile(
+                  title: Text(gasto.descricao),
+                  subtitle: Text(
+                    '${formatarCentavos(gasto.valorTotal)} · '
+                    '${formatarData(gasto.dataCompra)}',
+                  ),
+                  children: [
+                    for (final item in cobrancas)
+                      if (item.compra.id == gasto.id) ItemCobranca(item),
+                    TextButton.icon(
+                      onPressed: () async {
+                        final repositorio = ref.read(repositorioProvider);
+                        if (await confirmarExclusao(
+                          context,
+                          'O gasto, as cobranças e os recebimentos dele serão '
+                          'apagados.',
+                        )) {
+                          await repositorio.excluirCompra(gasto.id);
+                        }
+                      },
+                      icon: const Icon(Icons.delete),
+                      label: const Text('Excluir gasto'),
+                    ),
+                  ],
                 ),
               ),
           ],
@@ -127,42 +130,36 @@ class TelaGrupo extends ConsumerWidget {
       ),
     );
   }
-}
 
-class _Pessoa extends StatelessWidget {
-  const _Pessoa({
-    required this.pessoa,
-    required this.cotas,
-    required this.grupo,
-    required this.cobrancas,
-  });
-
-  final Pessoa pessoa;
-  final int cotas;
-  final Grupo grupo;
-  final List<CobrancaDetalhada> cobrancas;
-
-  @override
-  Widget build(BuildContext context) {
-    final saldo = cobrancas.fold(0, (s, c) => s + c.saldo);
-    final recebido = cobrancas.fold(0, (s, c) => s + c.recebido);
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: ListTile(
-        title: Text(
-          cotas > 1 ? '${pessoa.nome} · por $cotas pessoas' : pessoa.nome,
-        ),
-        subtitle: Text(
-          'Falta ${formatarCentavos(saldo)} · pagou ${formatarCentavos(recebido)}',
-        ),
-        trailing: saldo == 0
-            ? null
-            : IconButton(
-                tooltip: 'Cobrar ${pessoa.nome}',
-                icon: const Icon(Icons.send),
-                onPressed: () => abrirEnvioDoGrupo(context, pessoa, grupo),
-              ),
+  Widget _linhaDoMembro(
+    BuildContext context,
+    Membro membro,
+    Grupo grupo,
+    List<CobrancaDetalhada> cobrancas,
+  ) {
+    final delas = cobrancas.where((c) => c.pessoa.id == membro.pessoa.id);
+    final devendo = delas.fold(0, (soma, c) => soma + c.saldo);
+    final parte = delas.fold(0, (soma, c) => soma + c.cobranca.valor);
+    final cotas = membro.cotas == 1
+        ? 'por 1 pessoa'
+        : 'por ${membro.cotas} pessoas';
+    return ListTile(
+      leading: CircleAvatar(
+        child: Text(membro.pessoa.nome.characters.first.toUpperCase()),
       ),
+      title: Text(membro.pessoa.nome),
+      subtitle: Text(
+        membro.pessoa.ehEu
+            ? 'Paga $cotas'
+            : 'Paga $cotas · parte ${formatarCentavos(parte)}\n'
+                  'Falta ${formatarCentavos(devendo)}',
+      ),
+      trailing: devendo > 0
+          ? FilledButton(
+              onPressed: () => abrirEnvioDoGrupo(context, membro.pessoa, grupo),
+              child: const Text('Cobrar'),
+            )
+          : null,
     );
   }
 }

@@ -5,6 +5,8 @@ import 'package:drift/drift.dart';
 import '../dados/banco.dart';
 
 const _identificacao = 'avia';
+const _versaoMinima = 4;
+const _novasNaVersao5 = {'grupos', 'membrosDoGrupo'};
 
 class BackupInvalido implements Exception {
   const BackupInvalido(this.motivo);
@@ -29,7 +31,12 @@ class ConteudoDoBackup {
     required this.categorias,
     required this.entradas,
     required this.anexos,
+    required this.grupos,
+    required this.membros,
   });
+
+  final List<Grupo> grupos;
+  final List<MembroDoGrupo> membros;
 
   final List<Categoria> categorias;
   final List<Entrada> entradas;
@@ -68,6 +75,8 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'recebimentos': await linhas(banco.recebimentos),
         'chavesPix': await linhas(banco.chavesPix),
         'categorias': await linhas(banco.categorias),
+        'grupos': await linhas(banco.grupos),
+        'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
         'entradas': await linhas(banco.entradas),
         'anexos': [
           for (final anexo in await banco.select(banco.anexos).get())
@@ -83,13 +92,20 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
     if (dados['app'] != _identificacao) {
       throw const BackupInvalido('Este arquivo não é um backup do Avia!.');
     }
-    if (dados['versao'] != versaoAtual) {
+    final versao = dados['versao'];
+    if (versao is! int || versao < _versaoMinima || versao > versaoAtual) {
       throw const BackupInvalido(
         'Backup de uma versão diferente do app. Atualize o Avia!.',
       );
     }
     List<D> ler<D>(String nome, D Function(Map<String, dynamic>) criar) => [
-      for (final linha in dados[nome] as List)
+      for (final linha
+          in (dados[nome] ??
+                  ((dados['versao'] as int) < 5 &&
+                          _novasNaVersao5.contains(nome)
+                      ? const <Object>[]
+                      : null))
+              as List)
         criar(linha as Map<String, dynamic>),
     ];
     conteudo = ConteudoDoBackup(
@@ -103,6 +119,8 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       recebimentos: ler('recebimentos', Recebimento.fromJson),
       chaves: ler('chavesPix', ChavePix.fromJson),
       categorias: ler('categorias', Categoria.fromJson),
+      grupos: ler('grupos', Grupo.fromJson),
+      membros: ler('membrosDoGrupo', MembroDoGrupo.fromJson),
       entradas: ler('entradas', Entrada.fromJson),
       anexos: ler(
         'anexos',
@@ -134,7 +152,8 @@ void _conferir(ConteudoDoBackup c) {
       c.parcelas.every((x) => x.valor > 0) &&
       c.cobrancas.every((x) => x.valor > 0) &&
       c.recebimentos.every((x) => x.valor > 0) &&
-      c.entradas.every((x) => x.valor > 0);
+      c.entradas.every((x) => x.valor > 0) &&
+      c.membros.every((x) => x.cotas > 0);
   if (!valoresValidos || c.pessoas.where((p) => p.ehEu).length != 1) {
     throw const BackupInvalido('O arquivo tem dados inválidos.');
   }
@@ -150,6 +169,8 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.cobrancas,
         banco.parcelas,
         banco.compras,
+        banco.membrosDoGrupo,
+        banco.grupos,
         banco.boletos,
         banco.recorrencias,
         banco.chavesPix,
@@ -164,6 +185,8 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
           ..insertAll(banco.pessoas, c.pessoas)
           ..insertAll(banco.recorrencias, c.recorrencias)
           ..insertAll(banco.boletos, c.boletos)
+          ..insertAll(banco.grupos, c.grupos)
+          ..insertAll(banco.membrosDoGrupo, c.membros)
           ..insertAll(banco.compras, c.compras)
           ..insertAll(banco.parcelas, c.parcelas)
           ..insertAll(banco.cobrancas, c.cobrancas)

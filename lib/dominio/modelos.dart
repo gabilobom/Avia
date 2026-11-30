@@ -37,3 +37,19 @@ class ParcelaDaCompra {
   final Parcela parcela;
   final Compra compra;
 }
+
+class Membro {
+  const Membro({required this.pessoa, required this.cotas});
+
+  final Pessoa pessoa;
+  final int cotas;
+}
+
+class GrupoComMembros {
+  const GrupoComMembros({required this.grupo, required this.membros});
+
+  final Grupo grupo;
+  final List<Membro> membros;
+
+  int get totalDePessoas => membros.fold(0, (soma, m) => soma + m.cotas);
+}

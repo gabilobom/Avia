@@ -443,6 +443,95 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('cria grupo, divide um gasto por cotas e cobra', (tester) async {
+    final links = <Uri>[];
+    await abrir(tester, links: links);
+    final repositorio = Repositorio(banco);
+    await repositorio.salvarPessoa(nome: 'Alixandre', telefone: '85999990000');
+    await repositorio.salvarPessoa(nome: 'Bia');
+
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await tocar(find.text('Contas'));
+    await tocar(find.byTooltip('Grupos e viagens'));
+    await tocar(find.byType(FloatingActionButton));
+    await tester.enterText(
+      campo('Nome do grupo (ex.: Viagem de dezembro)'),
+      'Jeri',
+    );
+    for (final nome in ['Eu', 'Alixandre', 'Bia']) {
+      await tocar(find.widgetWithText(FilterChip, nome));
+    }
+    await tocar(find.byTooltip('Aumentar cotas de Alixandre'));
+    await tocar(find.byTooltip('Aumentar cotas de Alixandre'));
+    await tocar(find.byTooltip('Aumentar cotas de Eu'));
+    expect(find.text('Total no grupo: 6 pessoa(s)'), findsOneWidget);
+    await tocar(find.text('Salvar'));
+
+    await tocar(find.text('Jeri'));
+    await tocar(find.byType(FloatingActionButton));
+    await tester.enterText(campo('Gasto (ex.: Hospedagem)'), 'Pousada');
+    await tester.enterText(campo('Valor total'), '600,00');
+    await tocar(find.text('Toque para escolher'));
+    await tocar(find.text('OK'));
+    await tocar(find.text('Salvar'));
+
+    final cobrancas = await banco.select(banco.cobrancas).get();
+    expect(cobrancas.map((c) => c.valor).toList()..sort(), [10000, 30000]);
+    expect((await banco.select(banco.compras).getSingle()).grupoId, isNotNull);
+
+    await tocar(find.widgetWithText(FilledButton, 'Cobrar').first);
+    await tocar(find.text('1. Enviar cobrança'));
+    expect(links.single.queryParameters['text'], contains('sua parte de Jeri'));
+    await tocar(find.text('Enviei'));
+
+    await fechar(tester);
+  });
+
+  testWidgets('escolhe mês e ano no painel e nas contas', (tester) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'IPTU',
+        vencimento: DateTime(2030, 3, 10),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byIcon(Icons.calendar_month));
+    await tester.pumpAndSettle();
+    final anos = 2030 - DateTime.now().year;
+    for (var i = 0; i < anos; i++) {
+      await tester.tap(find.byTooltip('Próximo ano'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.widgetWithText(ChoiceChip, 'mar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('março de 2030'), findsOneWidget);
+    expect(find.text('IPTU'), findsOneWidget);
+
+    await tester.tap(find.text('Contas'));
+    await tester.pumpAndSettle();
+    expect(find.text('março de 2030'), findsOneWidget);
+    expect(find.text('IPTU'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Próximo mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('IPTU'), findsNothing);
+    await tester.tap(find.text('Voltar para o mês atual'));
+    await tester.pumpAndSettle();
+    expect(find.text('março de 2030'), findsNothing);
+
+    await fechar(tester);
+  });
+
   testWidgets('cadastra uma pessoa', (tester) async {
     await abrir(tester);
 
@@ -607,6 +696,9 @@ void main() {
     await tester.tap(find.text('Contas'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Água'), findsNothing);
+    await tester.tap(find.widgetWithText(FilterChip, 'Todos os meses'));
+    await tester.pumpAndSettle();
     expect(find.text('Água'), findsOneWidget);
     expect(find.text('Ana · Mercado'), findsOneWidget);
 

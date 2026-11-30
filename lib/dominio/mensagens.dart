@@ -71,6 +71,25 @@ String mensagemDeCobranca({
   ].join('\n');
 }
 
+String mensagemDoGrupo({
+  required String nome,
+  required String grupo,
+  required List<CobrancaDetalhada> itens,
+}) {
+  final datas = itens.map((c) => c.cobranca.vencimento).toSet();
+  final total = itens.fold(0, (soma, c) => soma + c.saldo);
+  return [
+    '${_saudacao(nome)} Segue sua parte de $grupo:',
+    '',
+    for (final item in itens)
+      '• ${item.titulo}: ${formatarCentavos(item.saldo)}'
+          '${datas.length > 1 ? ' (vence ${formatarData(item.cobranca.vencimento)})' : ''}',
+    '',
+    'Total: ${formatarCentavos(total)}',
+    if (datas.length == 1) 'Vencimento: ${formatarData(datas.single)}',
+  ].join('\n');
+}
+
 Uri linkDoWhatsApp(String mensagem, {String? telefone}) {
   final destino = telefone == null ? '' : '55$telefone';
   return Uri.parse(

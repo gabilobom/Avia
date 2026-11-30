@@ -84,6 +84,20 @@ class Hoje extends Notifier<DateTime> {
 
 final hojeProvider = NotifierProvider<Hoje, DateTime>(Hoje.new);
 
+class MesSelecionado extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final hoje = ref.watch(hojeProvider);
+    return DateTime(hoje.year, hoje.month);
+  }
+
+  void escolher(DateTime mes) => state = DateTime(mes.year, mes.month);
+}
+
+final mesProvider = NotifierProvider<MesSelecionado, DateTime>(
+  MesSelecionado.new,
+);
+
 final pessoasProvider = StreamProvider<List<Pessoa>>(
   (ref) => ref.watch(repositorioProvider).observarPessoas(),
 );
@@ -103,6 +117,14 @@ final abrirLinkProvider = Provider<Future<bool> Function(Uri)>(
 
 final recorrenciasProvider = StreamProvider<List<Recorrencia>>(
   (ref) => ref.watch(repositorioProvider).observarRecorrencias(),
+);
+
+final gruposProvider = StreamProvider<List<GrupoComMembros>>(
+  (ref) => ref.watch(repositorioProvider).observarGrupos(),
+);
+
+final gastosDeGrupoProvider = StreamProvider<List<Compra>>(
+  (ref) => ref.watch(repositorioProvider).observarGastosDeGrupo(),
 );
 
 final categoriasProvider = StreamProvider<List<Categoria>>(

@@ -102,13 +102,21 @@ class Repositorio {
               ..where((c) => c.pessoaId.equals(id))
               ..limit(1))
             .getSingleOrNull();
+    final membro =
+        await (banco.select(banco.membrosDoGrupo)
+              ..where((m) => m.pessoaId.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
     final recorrencia =
         await (banco.select(banco.recorrencias)
               ..where((r) => r.responsavelId.equals(id))
               ..limit(1))
             .getSingleOrNull();
     final alvo = banco.pessoas;
-    if (boleto == null && cobranca == null && recorrencia == null) {
+    if (boleto == null &&
+        cobranca == null &&
+        recorrencia == null &&
+        membro == null) {
       await (banco.delete(
         alvo,
       )..where((p) => p.id.equals(id) & p.ehEu.equals(false))).go();
@@ -410,6 +418,7 @@ class Repositorio {
               qtdParcelas: Value(plano.length),
               mensal: Value(dados.mensal),
               categoriaId: Value(dados.categoriaId),
+              grupoId: Value(dados.grupoId),
               ultimaCompetencia: Value(
                 dados.mensal ? competenciaDe(dados.primeiroVencimento) : null,
               ),
@@ -614,6 +623,85 @@ class Repositorio {
             .getSingleOrNull();
     return ultimo?.categoriaId;
   }
+
+  Stream<List<GrupoComMembros>> observarGrupos() {
+    final consulta =
+        banco.select(banco.grupos).join([
+          leftOuterJoin(
+            banco.membrosDoGrupo,
+            banco.membrosDoGrupo.grupoId.equalsExp(banco.grupos.id),
+          ),
+          leftOuterJoin(
+            banco.pessoas,
+            banco.pessoas.id.equalsExp(banco.membrosDoGrupo.pessoaId),
+          ),
+        ])..orderBy([
+          OrderingTerm.desc(banco.grupos.id),
+          OrderingTerm.desc(banco.pessoas.ehEu),
+          OrderingTerm.asc(banco.pessoas.nome.lower()),
+        ]);
+    return consulta.watch().map((linhas) {
+      final grupos = <int, GrupoComMembros>{};
+      for (final linha in linhas) {
+        final grupo = linha.readTable(banco.grupos);
+        final atual = grupos.putIfAbsent(
+          grupo.id,
+          () => GrupoComMembros(grupo: grupo, membros: []),
+        );
+        final membro = linha.readTableOrNull(banco.membrosDoGrupo);
+        final pessoa = linha.readTableOrNull(banco.pessoas);
+        if (membro != null && pessoa != null) {
+          atual.membros.add(Membro(pessoa: pessoa, cotas: membro.cotas));
+        }
+      }
+      return grupos.values.toList();
+    });
+  }
+
+  Future<int> salvarGrupo({
+    int? id,
+    required String nome,
+    required Map<int, int> cotasPorPessoa,
+  }) => banco.transaction(() async {
+    final int grupoId;
+    if (id == null) {
+      grupoId = await banco
+          .into(banco.grupos)
+          .insert(GruposCompanion.insert(nome: nome));
+    } else {
+      grupoId = id;
+      await (banco.update(banco.grupos)..where((g) => g.id.equals(id))).write(
+        GruposCompanion(nome: Value(nome)),
+      );
+      await (banco.delete(
+        banco.membrosDoGrupo,
+      )..where((m) => m.grupoId.equals(id))).go();
+    }
+    for (final membro in cotasPorPessoa.entries) {
+      await banco
+          .into(banco.membrosDoGrupo)
+          .insert(
+            MembrosDoGrupoCompanion.insert(
+              grupoId: grupoId,
+              pessoaId: membro.key,
+              cotas: Value(membro.value),
+            ),
+          );
+    }
+    return grupoId;
+  });
+
+  Future<void> excluirGrupo(int id) =>
+      (banco.delete(banco.grupos)..where((g) => g.id.equals(id))).go();
+
+  Stream<List<Compra>> observarGastosDeGrupo() =>
+      (banco.select(banco.compras)
+            ..where((c) => c.grupoId.isNotNull())
+            ..orderBy([
+              (c) => OrderingTerm.desc(c.dataCompra),
+              (c) => OrderingTerm.desc(c.id),
+            ]))
+          .watch();
 
   Stream<List<Categoria>> observarCategorias() => (banco.select(
     banco.categorias,

@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
-import '../../core/dinheiro.dart';
 import '../comum/componentes.dart';
 import 'formulario_grupo.dart';
 import 'tela_grupo.dart';
@@ -12,7 +11,6 @@ class TelaGrupos extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cobrancas = ref.watch(cobrancasProvider).value ?? const [];
     return Scaffold(
       appBar: AppBar(title: const Text('Grupos e viagens')),
       floatingActionButton: FloatingActionButton.extended(
@@ -30,7 +28,7 @@ class TelaGrupos extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.only(bottom: 96),
                   children: [
-                    for (final grupo in grupos)
+                    for (final item in grupos)
                       Card(
                         margin: const EdgeInsets.symmetric(
                           horizontal: 16,
@@ -39,13 +37,14 @@ class TelaGrupos extends ConsumerWidget {
                         clipBehavior: Clip.antiAlias,
                         child: ListTile(
                           leading: const Icon(Icons.luggage),
-                          title: Text(grupo.nome),
+                          title: Text(item.grupo.nome),
                           subtitle: Text(
-                            'Falta receber ${formatarCentavos(cobrancas.where((c) => c.compra.grupoId == grupo.id).fold(0, (s, c) => s + c.saldo))}',
+                            '${item.totalDePessoas} pessoa(s): '
+                            '${item.membros.map((m) => m.pessoa.nome).join(', ')}',
                           ),
                           onTap: () => abrirTela(
                             context,
-                            TelaGrupo(grupoId: grupo.id),
+                            TelaGrupo(grupoId: item.grupo.id),
                           ),
                         ),
                       ),

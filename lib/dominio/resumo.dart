@@ -1,5 +1,6 @@
 import '../core/datas.dart';
 import 'modelos.dart';
+import 'periodo.dart';
 import 'situacao.dart';
 
 class Pendencias {
@@ -16,6 +17,7 @@ class Resumo {
   final semCodigo = <BoletoDetalhado>[];
   int totalBoletos = 0;
   int totalDoMes = 0;
+  int aReceberNoMes = 0;
   int atrasadas = 0;
   int boletosSemValor = 0;
   int totalAReceber = 0;
@@ -28,10 +30,11 @@ Resumo montarResumo({
   required List<BoletoDetalhado> boletos,
   required List<CobrancaDetalhada> cobrancas,
   required DateTime hoje,
+  DateTime? mes,
 }) {
   final resumo = Resumo();
   final limite = somarDias(hoje, diasProximos);
-  final fimDoMes = DateTime(hoje.year, hoje.month + 1, 0);
+  final escolhido = mes ?? hoje;
 
   Pendencias? grupoDe(DateTime vencimento) {
     if (estaVencido(vencimento, hoje)) return resumo.vencidas;
@@ -44,10 +47,22 @@ Resumo montarResumo({
     if (item.boleto.pagoEm != null) continue;
     final valor = item.boleto.valorCentavos;
     if (valor == null) {
-      resumo.boletosSemValor++;
+      if (noPeriodo(
+        item.boleto.vencimento,
+        quitado: false,
+        mes: escolhido,
+        hoje: hoje,
+      )) {
+        resumo.boletosSemValor++;
+      }
     } else {
       resumo.totalBoletos += valor;
-      if (!item.boleto.vencimento.isAfter(fimDoMes)) {
+      if (noPeriodo(
+        item.boleto.vencimento,
+        quitado: false,
+        mes: escolhido,
+        hoje: hoje,
+      )) {
         resumo.totalDoMes += valor;
       }
     }
@@ -62,6 +77,14 @@ Resumo montarResumo({
   for (final item in cobrancas) {
     if (item.saldo == 0) continue;
     resumo.totalAReceber += item.saldo;
+    if (noPeriodo(
+      item.cobranca.vencimento,
+      quitado: false,
+      mes: escolhido,
+      hoje: hoje,
+    )) {
+      resumo.aReceberNoMes += item.saldo;
+    }
     grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
   }
 

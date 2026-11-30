@@ -10,6 +10,17 @@ import '../ajustes/formulario_chave.dart';
 import '../comum/componentes.dart';
 import '../comum/whatsapp.dart';
 
+void abrirEnvioDoGrupo(BuildContext context, Pessoa pessoa, Grupo grupo) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) =>
+        _EnvioCobranca(pessoa: pessoa, mes: DateTime.now(), grupo: grupo),
+  );
+}
+
 void abrirEnvioDeCobranca(BuildContext context, CobrancaDetalhada item) {
   showModalBottomSheet<void>(
     context: context,
@@ -22,7 +33,9 @@ void abrirEnvioDeCobranca(BuildContext context, CobrancaDetalhada item) {
 }
 
 class _EnvioCobranca extends ConsumerStatefulWidget {
-  const _EnvioCobranca({required this.pessoa, required this.mes});
+  const _EnvioCobranca({required this.pessoa, required this.mes, this.grupo});
+
+  final Grupo? grupo;
 
   final Pessoa pessoa;
   final DateTime mes;
@@ -37,19 +50,24 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
   @override
   Widget build(BuildContext context) {
     final pessoa = widget.pessoa;
-    final itens = cobrancasDoMes(
-      ref.watch(cobrancasProvider).value ?? const [],
-      pessoaId: pessoa.id,
-      mes: widget.mes,
-    );
+    final grupo = widget.grupo;
+    final todas = ref.watch(cobrancasProvider).value ?? const [];
+    final itens = grupo == null
+        ? cobrancasDoMes(todas, pessoaId: pessoa.id, mes: widget.mes)
+        : todas
+              .where(
+                (c) =>
+                    c.compra.grupoId == grupo.id &&
+                    c.pessoa.id == pessoa.id &&
+                    c.saldo > 0,
+              )
+              .toList();
     final chaves = ref.watch(chavesPixProvider).value ?? const <ChavePix>[];
     final chave =
         chaves.where((c) => c.id == _chaveId).firstOrNull ?? chaves.firstOrNull;
-    final mensagem = mensagemDeCobranca(
-      nome: pessoa.nome,
-      mes: widget.mes,
-      itens: itens,
-    );
+    final mensagem = grupo == null
+        ? mensagemDeCobranca(nome: pessoa.nome, mes: widget.mes, itens: itens)
+        : mensagemDoGrupo(nome: pessoa.nome, grupo: grupo.nome, itens: itens);
 
     final copiaECola = chave == null
         ? null
@@ -88,7 +106,11 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             if (itens.isEmpty)
-              const Text('Nada em aberto até este mês.')
+              Text(
+                grupo == null
+                    ? 'Nada em aberto até este mês.'
+                    : 'Nada em aberto neste grupo.',
+              )
             else
               Text(mensagem),
             FilledButton.icon(

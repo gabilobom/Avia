@@ -1945,6 +1945,194 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
   }
 }
 
+class $GruposTable extends Grupos with TableInfo<$GruposTable, Grupo> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GruposTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, nome];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'grupos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Grupo> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Grupo map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Grupo(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+    );
+  }
+
+  @override
+  $GruposTable createAlias(String alias) {
+    return $GruposTable(attachedDatabase, alias);
+  }
+}
+
+class Grupo extends DataClass implements Insertable<Grupo> {
+  final int id;
+  final String nome;
+  const Grupo({required this.id, required this.nome});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nome'] = Variable<String>(nome);
+    return map;
+  }
+
+  GruposCompanion toCompanion(bool nullToAbsent) {
+    return GruposCompanion(id: Value(id), nome: Value(nome));
+  }
+
+  factory Grupo.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Grupo(
+      id: serializer.fromJson<int>(json['id']),
+      nome: serializer.fromJson<String>(json['nome']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nome': serializer.toJson<String>(nome),
+    };
+  }
+
+  Grupo copyWith({int? id, String? nome}) =>
+      Grupo(id: id ?? this.id, nome: nome ?? this.nome);
+  Grupo copyWithCompanion(GruposCompanion data) {
+    return Grupo(
+      id: data.id.present ? data.id.value : this.id,
+      nome: data.nome.present ? data.nome.value : this.nome,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Grupo(')
+          ..write('id: $id, ')
+          ..write('nome: $nome')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, nome);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Grupo && other.id == this.id && other.nome == this.nome);
+}
+
+class GruposCompanion extends UpdateCompanion<Grupo> {
+  final Value<int> id;
+  final Value<String> nome;
+  const GruposCompanion({
+    this.id = const Value.absent(),
+    this.nome = const Value.absent(),
+  });
+  GruposCompanion.insert({this.id = const Value.absent(), required String nome})
+    : nome = Value(nome);
+  static Insertable<Grupo> custom({
+    Expression<int>? id,
+    Expression<String>? nome,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nome != null) 'nome': nome,
+    });
+  }
+
+  GruposCompanion copyWith({Value<int>? id, Value<String>? nome}) {
+    return GruposCompanion(id: id ?? this.id, nome: nome ?? this.nome);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GruposCompanion(')
+          ..write('id: $id, ')
+          ..write('nome: $nome')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2049,6 +2237,20 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
       'REFERENCES categorias (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _grupoIdMeta = const VerificationMeta(
+    'grupoId',
+  );
+  @override
+  late final GeneratedColumn<int> grupoId = GeneratedColumn<int>(
+    'grupo_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES grupos (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -2059,6 +2261,7 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
     mensal,
     ultimaCompetencia,
     categoriaId,
+    grupoId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2124,6 +2327,12 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         ),
       );
     }
+    if (data.containsKey('grupo_id')) {
+      context.handle(
+        _grupoIdMeta,
+        grupoId.isAcceptableOrUnknown(data['grupo_id']!, _grupoIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2167,6 +2376,10 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         DriftSqlType.int,
         data['${effectivePrefix}categoria_id'],
       ),
+      grupoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grupo_id'],
+      ),
     );
   }
 
@@ -2188,6 +2401,7 @@ class Compra extends DataClass implements Insertable<Compra> {
   final bool mensal;
   final String? ultimaCompetencia;
   final int? categoriaId;
+  final int? grupoId;
   const Compra({
     required this.id,
     required this.descricao,
@@ -2197,6 +2411,7 @@ class Compra extends DataClass implements Insertable<Compra> {
     required this.mensal,
     this.ultimaCompetencia,
     this.categoriaId,
+    this.grupoId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2217,6 +2432,9 @@ class Compra extends DataClass implements Insertable<Compra> {
     if (!nullToAbsent || categoriaId != null) {
       map['categoria_id'] = Variable<int>(categoriaId);
     }
+    if (!nullToAbsent || grupoId != null) {
+      map['grupo_id'] = Variable<int>(grupoId);
+    }
     return map;
   }
 
@@ -2234,6 +2452,9 @@ class Compra extends DataClass implements Insertable<Compra> {
       categoriaId: categoriaId == null && nullToAbsent
           ? const Value.absent()
           : Value(categoriaId),
+      grupoId: grupoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(grupoId),
     );
   }
 
@@ -2253,6 +2474,7 @@ class Compra extends DataClass implements Insertable<Compra> {
         json['ultimaCompetencia'],
       ),
       categoriaId: serializer.fromJson<int?>(json['categoriaId']),
+      grupoId: serializer.fromJson<int?>(json['grupoId']),
     );
   }
   @override
@@ -2267,6 +2489,7 @@ class Compra extends DataClass implements Insertable<Compra> {
       'mensal': serializer.toJson<bool>(mensal),
       'ultimaCompetencia': serializer.toJson<String?>(ultimaCompetencia),
       'categoriaId': serializer.toJson<int?>(categoriaId),
+      'grupoId': serializer.toJson<int?>(grupoId),
     };
   }
 
@@ -2279,6 +2502,7 @@ class Compra extends DataClass implements Insertable<Compra> {
     bool? mensal,
     Value<String?> ultimaCompetencia = const Value.absent(),
     Value<int?> categoriaId = const Value.absent(),
+    Value<int?> grupoId = const Value.absent(),
   }) => Compra(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -2290,6 +2514,7 @@ class Compra extends DataClass implements Insertable<Compra> {
         ? ultimaCompetencia.value
         : this.ultimaCompetencia,
     categoriaId: categoriaId.present ? categoriaId.value : this.categoriaId,
+    grupoId: grupoId.present ? grupoId.value : this.grupoId,
   );
   Compra copyWithCompanion(ComprasCompanion data) {
     return Compra(
@@ -2311,6 +2536,7 @@ class Compra extends DataClass implements Insertable<Compra> {
       categoriaId: data.categoriaId.present
           ? data.categoriaId.value
           : this.categoriaId,
+      grupoId: data.grupoId.present ? data.grupoId.value : this.grupoId,
     );
   }
 
@@ -2324,7 +2550,8 @@ class Compra extends DataClass implements Insertable<Compra> {
           ..write('qtdParcelas: $qtdParcelas, ')
           ..write('mensal: $mensal, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
-          ..write('categoriaId: $categoriaId')
+          ..write('categoriaId: $categoriaId, ')
+          ..write('grupoId: $grupoId')
           ..write(')'))
         .toString();
   }
@@ -2339,6 +2566,7 @@ class Compra extends DataClass implements Insertable<Compra> {
     mensal,
     ultimaCompetencia,
     categoriaId,
+    grupoId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2351,7 +2579,8 @@ class Compra extends DataClass implements Insertable<Compra> {
           other.qtdParcelas == this.qtdParcelas &&
           other.mensal == this.mensal &&
           other.ultimaCompetencia == this.ultimaCompetencia &&
-          other.categoriaId == this.categoriaId);
+          other.categoriaId == this.categoriaId &&
+          other.grupoId == this.grupoId);
 }
 
 class ComprasCompanion extends UpdateCompanion<Compra> {
@@ -2363,6 +2592,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
   final Value<bool> mensal;
   final Value<String?> ultimaCompetencia;
   final Value<int?> categoriaId;
+  final Value<int?> grupoId;
   const ComprasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -2372,6 +2602,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     this.mensal = const Value.absent(),
     this.ultimaCompetencia = const Value.absent(),
     this.categoriaId = const Value.absent(),
+    this.grupoId = const Value.absent(),
   });
   ComprasCompanion.insert({
     this.id = const Value.absent(),
@@ -2382,6 +2613,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     this.mensal = const Value.absent(),
     this.ultimaCompetencia = const Value.absent(),
     this.categoriaId = const Value.absent(),
+    this.grupoId = const Value.absent(),
   }) : descricao = Value(descricao),
        dataCompra = Value(dataCompra),
        valorTotal = Value(valorTotal);
@@ -2394,6 +2626,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Expression<bool>? mensal,
     Expression<String>? ultimaCompetencia,
     Expression<int>? categoriaId,
+    Expression<int>? grupoId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2404,6 +2637,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       if (mensal != null) 'mensal': mensal,
       if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
       if (categoriaId != null) 'categoria_id': categoriaId,
+      if (grupoId != null) 'grupo_id': grupoId,
     });
   }
 
@@ -2416,6 +2650,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Value<bool>? mensal,
     Value<String?>? ultimaCompetencia,
     Value<int?>? categoriaId,
+    Value<int?>? grupoId,
   }) {
     return ComprasCompanion(
       id: id ?? this.id,
@@ -2426,6 +2661,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       mensal: mensal ?? this.mensal,
       ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
       categoriaId: categoriaId ?? this.categoriaId,
+      grupoId: grupoId ?? this.grupoId,
     );
   }
 
@@ -2458,6 +2694,9 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     if (categoriaId.present) {
       map['categoria_id'] = Variable<int>(categoriaId.value);
     }
+    if (grupoId.present) {
+      map['grupo_id'] = Variable<int>(grupoId.value);
+    }
     return map;
   }
 
@@ -2471,7 +2710,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
           ..write('qtdParcelas: $qtdParcelas, ')
           ..write('mensal: $mensal, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
-          ..write('categoriaId: $categoriaId')
+          ..write('categoriaId: $categoriaId, ')
+          ..write('grupoId: $grupoId')
           ..write(')'))
         .toString();
   }
@@ -4713,6 +4953,308 @@ class AnexosCompanion extends UpdateCompanion<Anexo> {
   }
 }
 
+class $MembrosDoGrupoTable extends MembrosDoGrupo
+    with TableInfo<$MembrosDoGrupoTable, MembroDoGrupo> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MembrosDoGrupoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _grupoIdMeta = const VerificationMeta(
+    'grupoId',
+  );
+  @override
+  late final GeneratedColumn<int> grupoId = GeneratedColumn<int>(
+    'grupo_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES grupos (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _pessoaIdMeta = const VerificationMeta(
+    'pessoaId',
+  );
+  @override
+  late final GeneratedColumn<int> pessoaId = GeneratedColumn<int>(
+    'pessoa_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pessoas (id)',
+    ),
+  );
+  static const VerificationMeta _cotasMeta = const VerificationMeta('cotas');
+  @override
+  late final GeneratedColumn<int> cotas = GeneratedColumn<int>(
+    'cotas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, grupoId, pessoaId, cotas];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'membros_do_grupo';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MembroDoGrupo> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('grupo_id')) {
+      context.handle(
+        _grupoIdMeta,
+        grupoId.isAcceptableOrUnknown(data['grupo_id']!, _grupoIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_grupoIdMeta);
+    }
+    if (data.containsKey('pessoa_id')) {
+      context.handle(
+        _pessoaIdMeta,
+        pessoaId.isAcceptableOrUnknown(data['pessoa_id']!, _pessoaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pessoaIdMeta);
+    }
+    if (data.containsKey('cotas')) {
+      context.handle(
+        _cotasMeta,
+        cotas.isAcceptableOrUnknown(data['cotas']!, _cotasMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {grupoId, pessoaId},
+  ];
+  @override
+  MembroDoGrupo map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MembroDoGrupo(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      grupoId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grupo_id'],
+      )!,
+      pessoaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pessoa_id'],
+      )!,
+      cotas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cotas'],
+      )!,
+    );
+  }
+
+  @override
+  $MembrosDoGrupoTable createAlias(String alias) {
+    return $MembrosDoGrupoTable(attachedDatabase, alias);
+  }
+}
+
+class MembroDoGrupo extends DataClass implements Insertable<MembroDoGrupo> {
+  final int id;
+  final int grupoId;
+  final int pessoaId;
+  final int cotas;
+  const MembroDoGrupo({
+    required this.id,
+    required this.grupoId,
+    required this.pessoaId,
+    required this.cotas,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['grupo_id'] = Variable<int>(grupoId);
+    map['pessoa_id'] = Variable<int>(pessoaId);
+    map['cotas'] = Variable<int>(cotas);
+    return map;
+  }
+
+  MembrosDoGrupoCompanion toCompanion(bool nullToAbsent) {
+    return MembrosDoGrupoCompanion(
+      id: Value(id),
+      grupoId: Value(grupoId),
+      pessoaId: Value(pessoaId),
+      cotas: Value(cotas),
+    );
+  }
+
+  factory MembroDoGrupo.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MembroDoGrupo(
+      id: serializer.fromJson<int>(json['id']),
+      grupoId: serializer.fromJson<int>(json['grupoId']),
+      pessoaId: serializer.fromJson<int>(json['pessoaId']),
+      cotas: serializer.fromJson<int>(json['cotas']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'grupoId': serializer.toJson<int>(grupoId),
+      'pessoaId': serializer.toJson<int>(pessoaId),
+      'cotas': serializer.toJson<int>(cotas),
+    };
+  }
+
+  MembroDoGrupo copyWith({int? id, int? grupoId, int? pessoaId, int? cotas}) =>
+      MembroDoGrupo(
+        id: id ?? this.id,
+        grupoId: grupoId ?? this.grupoId,
+        pessoaId: pessoaId ?? this.pessoaId,
+        cotas: cotas ?? this.cotas,
+      );
+  MembroDoGrupo copyWithCompanion(MembrosDoGrupoCompanion data) {
+    return MembroDoGrupo(
+      id: data.id.present ? data.id.value : this.id,
+      grupoId: data.grupoId.present ? data.grupoId.value : this.grupoId,
+      pessoaId: data.pessoaId.present ? data.pessoaId.value : this.pessoaId,
+      cotas: data.cotas.present ? data.cotas.value : this.cotas,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MembroDoGrupo(')
+          ..write('id: $id, ')
+          ..write('grupoId: $grupoId, ')
+          ..write('pessoaId: $pessoaId, ')
+          ..write('cotas: $cotas')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, grupoId, pessoaId, cotas);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MembroDoGrupo &&
+          other.id == this.id &&
+          other.grupoId == this.grupoId &&
+          other.pessoaId == this.pessoaId &&
+          other.cotas == this.cotas);
+}
+
+class MembrosDoGrupoCompanion extends UpdateCompanion<MembroDoGrupo> {
+  final Value<int> id;
+  final Value<int> grupoId;
+  final Value<int> pessoaId;
+  final Value<int> cotas;
+  const MembrosDoGrupoCompanion({
+    this.id = const Value.absent(),
+    this.grupoId = const Value.absent(),
+    this.pessoaId = const Value.absent(),
+    this.cotas = const Value.absent(),
+  });
+  MembrosDoGrupoCompanion.insert({
+    this.id = const Value.absent(),
+    required int grupoId,
+    required int pessoaId,
+    this.cotas = const Value.absent(),
+  }) : grupoId = Value(grupoId),
+       pessoaId = Value(pessoaId);
+  static Insertable<MembroDoGrupo> custom({
+    Expression<int>? id,
+    Expression<int>? grupoId,
+    Expression<int>? pessoaId,
+    Expression<int>? cotas,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (grupoId != null) 'grupo_id': grupoId,
+      if (pessoaId != null) 'pessoa_id': pessoaId,
+      if (cotas != null) 'cotas': cotas,
+    });
+  }
+
+  MembrosDoGrupoCompanion copyWith({
+    Value<int>? id,
+    Value<int>? grupoId,
+    Value<int>? pessoaId,
+    Value<int>? cotas,
+  }) {
+    return MembrosDoGrupoCompanion(
+      id: id ?? this.id,
+      grupoId: grupoId ?? this.grupoId,
+      pessoaId: pessoaId ?? this.pessoaId,
+      cotas: cotas ?? this.cotas,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (grupoId.present) {
+      map['grupo_id'] = Variable<int>(grupoId.value);
+    }
+    if (pessoaId.present) {
+      map['pessoa_id'] = Variable<int>(pessoaId.value);
+    }
+    if (cotas.present) {
+      map['cotas'] = Variable<int>(cotas.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MembrosDoGrupoCompanion(')
+          ..write('id: $id, ')
+          ..write('grupoId: $grupoId, ')
+          ..write('pessoaId: $pessoaId, ')
+          ..write('cotas: $cotas')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Banco extends GeneratedDatabase {
   _$Banco(QueryExecutor e) : super(e);
   $BancoManager get managers => $BancoManager(this);
@@ -4720,6 +5262,7 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $RecorrenciasTable recorrencias = $RecorrenciasTable(this);
   late final $CategoriasTable categorias = $CategoriasTable(this);
   late final $BoletosTable boletos = $BoletosTable(this);
+  late final $GruposTable grupos = $GruposTable(this);
   late final $ComprasTable compras = $ComprasTable(this);
   late final $ParcelasTable parcelas = $ParcelasTable(this);
   late final $CobrancasTable cobrancas = $CobrancasTable(this);
@@ -4727,6 +5270,7 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $ChavesPixTable chavesPix = $ChavesPixTable(this);
   late final $EntradasTable entradas = $EntradasTable(this);
   late final $AnexosTable anexos = $AnexosTable(this);
+  late final $MembrosDoGrupoTable membrosDoGrupo = $MembrosDoGrupoTable(this);
   late final Index boletoPorCompetencia = Index(
     'boleto_por_competencia',
     'CREATE UNIQUE INDEX boleto_por_competencia ON boletos (recorrencia_id, competencia)',
@@ -4740,6 +5284,7 @@ abstract class _$Banco extends GeneratedDatabase {
     recorrencias,
     categorias,
     boletos,
+    grupos,
     compras,
     parcelas,
     cobrancas,
@@ -4747,6 +5292,7 @@ abstract class _$Banco extends GeneratedDatabase {
     chavesPix,
     entradas,
     anexos,
+    membrosDoGrupo,
     boletoPorCompetencia,
   ];
   @override
@@ -4761,6 +5307,13 @@ abstract class _$Banco extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'categorias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('compras', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'grupos',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('compras', kind: UpdateKind.update)],
@@ -4799,6 +5352,13 @@ abstract class _$Banco extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('anexos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'grupos',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('membros_do_grupo', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -4872,6 +5432,24 @@ final class $$PessoasTableReferences
     ).filter((f) => f.pessoaId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_cobrancasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MembrosDoGrupoTable, List<MembroDoGrupo>>
+  _membrosDoGrupoRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.membrosDoGrupo,
+    aliasName: 'pessoas__id__membros_do_grupo__pessoa_id',
+  );
+
+  $$MembrosDoGrupoTableProcessedTableManager get membrosDoGrupoRefs {
+    final manager = $$MembrosDoGrupoTableTableManager(
+      $_db,
+      $_db.membrosDoGrupo,
+    ).filter((f) => f.pessoaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_membrosDoGrupoRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4977,6 +5555,31 @@ class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
           }) => $$CobrancasTableFilterComposer(
             $db: $db,
             $table: $db.cobrancas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> membrosDoGrupoRefs(
+    Expression<bool> Function($$MembrosDoGrupoTableFilterComposer f) f,
+  ) {
+    final $$MembrosDoGrupoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.membrosDoGrupo,
+      getReferencedColumn: (t) => t.pessoaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MembrosDoGrupoTableFilterComposer(
+            $db: $db,
+            $table: $db.membrosDoGrupo,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5119,6 +5722,31 @@ class $$PessoasTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> membrosDoGrupoRefs<T extends Object>(
+    Expression<T> Function($$MembrosDoGrupoTableAnnotationComposer a) f,
+  ) {
+    final $$MembrosDoGrupoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.membrosDoGrupo,
+      getReferencedColumn: (t) => t.pessoaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MembrosDoGrupoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.membrosDoGrupo,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PessoasTableTableManager
@@ -5138,6 +5766,7 @@ class $$PessoasTableTableManager
             bool recorrenciasRefs,
             bool boletosRefs,
             bool cobrancasRefs,
+            bool membrosDoGrupoRefs,
           })
         > {
   $$PessoasTableTableManager(_$Banco db, $PessoasTable table)
@@ -5192,6 +5821,7 @@ class $$PessoasTableTableManager
                 recorrenciasRefs = false,
                 boletosRefs = false,
                 cobrancasRefs = false,
+                membrosDoGrupoRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -5199,6 +5829,7 @@ class $$PessoasTableTableManager
                     if (recorrenciasRefs) db.recorrencias,
                     if (boletosRefs) db.boletos,
                     if (cobrancasRefs) db.cobrancas,
+                    if (membrosDoGrupoRefs) db.membrosDoGrupo,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -5263,6 +5894,26 @@ class $$PessoasTableTableManager
                           referencedColumn: 'pessoa_id',
                           typedResults: items,
                         ),
+                      if (membrosDoGrupoRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Pessoa,
+                          $PessoasTable,
+                          MembroDoGrupo,
+                          $MembrosDoGrupoTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PessoasTableReferences
+                              ._membrosDoGrupoRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PessoasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).membrosDoGrupoRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pessoa_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5287,6 +5938,7 @@ typedef $$PessoasTableProcessedTableManager =
         bool recorrenciasRefs,
         bool boletosRefs,
         bool cobrancasRefs,
+        bool membrosDoGrupoRefs,
       })
     >;
 typedef $$RecorrenciasTableCreateCompanionBuilder =
@@ -6840,6 +7492,325 @@ typedef $$BoletosTableProcessedTableManager =
         bool anexosRefs,
       })
     >;
+typedef $$GruposTableCreateCompanionBuilder = GruposCompanion Function({
+  Value<int> id,
+  required String nome,
+});
+typedef $$GruposTableUpdateCompanionBuilder = GruposCompanion Function({
+  Value<int> id,
+  Value<String> nome,
+});
+
+final class $$GruposTableReferences
+    extends BaseReferences<_$Banco, $GruposTable, Grupo> {
+  $$GruposTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ComprasTable, List<Compra>> _comprasRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.compras,
+    aliasName: 'grupos__id__compras__grupo_id',
+  );
+
+  $$ComprasTableProcessedTableManager get comprasRefs {
+    final manager = $$ComprasTableTableManager(
+      $_db,
+      $_db.compras,
+    ).filter((f) => f.grupoId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_comprasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$MembrosDoGrupoTable, List<MembroDoGrupo>>
+  _membrosDoGrupoRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.membrosDoGrupo,
+    aliasName: 'grupos__id__membros_do_grupo__grupo_id',
+  );
+
+  $$MembrosDoGrupoTableProcessedTableManager get membrosDoGrupoRefs {
+    final manager = $$MembrosDoGrupoTableTableManager(
+      $_db,
+      $_db.membrosDoGrupo,
+    ).filter((f) => f.grupoId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_membrosDoGrupoRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$GruposTableFilterComposer extends Composer<_$Banco, $GruposTable> {
+  $$GruposTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> comprasRefs(
+    Expression<bool> Function($$ComprasTableFilterComposer f) f,
+  ) {
+    final $$ComprasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.grupoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableFilterComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> membrosDoGrupoRefs(
+    Expression<bool> Function($$MembrosDoGrupoTableFilterComposer f) f,
+  ) {
+    final $$MembrosDoGrupoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.membrosDoGrupo,
+      getReferencedColumn: (t) => t.grupoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MembrosDoGrupoTableFilterComposer(
+            $db: $db,
+            $table: $db.membrosDoGrupo,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$GruposTableOrderingComposer extends Composer<_$Banco, $GruposTable> {
+  $$GruposTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GruposTableAnnotationComposer extends Composer<_$Banco, $GruposTable> {
+  $$GruposTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  Expression<T> comprasRefs<T extends Object>(
+    Expression<T> Function($$ComprasTableAnnotationComposer a) f,
+  ) {
+    final $$ComprasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.grupoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> membrosDoGrupoRefs<T extends Object>(
+    Expression<T> Function($$MembrosDoGrupoTableAnnotationComposer a) f,
+  ) {
+    final $$MembrosDoGrupoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.membrosDoGrupo,
+      getReferencedColumn: (t) => t.grupoId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MembrosDoGrupoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.membrosDoGrupo,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$GruposTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $GruposTable,
+          Grupo,
+          $$GruposTableFilterComposer,
+          $$GruposTableOrderingComposer,
+          $$GruposTableAnnotationComposer,
+          $$GruposTableCreateCompanionBuilder,
+          $$GruposTableUpdateCompanionBuilder,
+          (Grupo, $$GruposTableReferences),
+          Grupo,
+          PrefetchHooks Function({bool comprasRefs, bool membrosDoGrupoRefs})
+        > {
+  $$GruposTableTableManager(_$Banco db, $GruposTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GruposTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GruposTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GruposTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> nome = const Value.absent(),
+          }) => GruposCompanion(id: id, nome: nome),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String nome,
+          }) => GruposCompanion.insert(id: id, nome: nome),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GruposTable, Grupo>(table),
+                  $$GruposTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({comprasRefs = false, membrosDoGrupoRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (comprasRefs) db.compras,
+                    if (membrosDoGrupoRefs) db.membrosDoGrupo,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (comprasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Grupo,
+                          $GruposTable,
+                          Compra,
+                          $ComprasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GruposTableReferences
+                              ._comprasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GruposTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).comprasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'grupo_id',
+                          typedResults: items,
+                        ),
+                      if (membrosDoGrupoRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Grupo,
+                          $GruposTable,
+                          MembroDoGrupo,
+                          $MembrosDoGrupoTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GruposTableReferences
+                              ._membrosDoGrupoRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GruposTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).membrosDoGrupoRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'grupo_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$GruposTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $GruposTable,
+      Grupo,
+      $$GruposTableFilterComposer,
+      $$GruposTableOrderingComposer,
+      $$GruposTableAnnotationComposer,
+      $$GruposTableCreateCompanionBuilder,
+      $$GruposTableUpdateCompanionBuilder,
+      (Grupo, $$GruposTableReferences),
+      Grupo,
+      PrefetchHooks Function({bool comprasRefs, bool membrosDoGrupoRefs})
+    >;
 typedef $$ComprasTableCreateCompanionBuilder = ComprasCompanion Function({
   Value<int> id,
   required String descricao,
@@ -6849,6 +7820,7 @@ typedef $$ComprasTableCreateCompanionBuilder = ComprasCompanion Function({
   Value<bool> mensal,
   Value<String?> ultimaCompetencia,
   Value<int?> categoriaId,
+  Value<int?> grupoId,
 });
 typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<int> id,
@@ -6859,6 +7831,7 @@ typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<bool> mensal,
   Value<String?> ultimaCompetencia,
   Value<int?> categoriaId,
+  Value<int?> grupoId,
 });
 
 final class $$ComprasTableReferences
@@ -6876,6 +7849,23 @@ final class $$ComprasTableReferences
       $_db.categorias,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_categoriaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $GruposTable _grupoIdTable(_$Banco db) =>
+      db.grupos.createAlias('compras__grupo_id__grupos__id');
+
+  $$GruposTableProcessedTableManager? get grupoId {
+    final $_column = $_itemColumn<int>('grupo_id');
+    if ($_column == null) return null;
+    final manager = $$GruposTableTableManager(
+      $_db,
+      $_db.grupos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_grupoIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -6960,6 +7950,29 @@ class $$ComprasTableFilterComposer extends Composer<_$Banco, $ComprasTable> {
           }) => $$CategoriasTableFilterComposer(
             $db: $db,
             $table: $db.categorias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$GruposTableFilterComposer get grupoId {
+    final $$GruposTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableFilterComposer(
+            $db: $db,
+            $table: $db.grupos,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -7060,6 +8073,29 @@ class $$ComprasTableOrderingComposer extends Composer<_$Banco, $ComprasTable> {
     );
     return composer;
   }
+
+  $$GruposTableOrderingComposer get grupoId {
+    final $$GruposTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableOrderingComposer(
+            $db: $db,
+            $table: $db.grupos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ComprasTableAnnotationComposer
@@ -7124,6 +8160,29 @@ class $$ComprasTableAnnotationComposer
     return composer;
   }
 
+  $$GruposTableAnnotationComposer get grupoId {
+    final $$GruposTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableAnnotationComposer(
+            $db: $db,
+            $table: $db.grupos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> parcelasRefs<T extends Object>(
     Expression<T> Function($$ParcelasTableAnnotationComposer a) f,
   ) {
@@ -7163,7 +8222,11 @@ class $$ComprasTableTableManager
           $$ComprasTableUpdateCompanionBuilder,
           (Compra, $$ComprasTableReferences),
           Compra,
-          PrefetchHooks Function({bool categoriaId, bool parcelasRefs})
+          PrefetchHooks Function({
+            bool categoriaId,
+            bool grupoId,
+            bool parcelasRefs,
+          })
         > {
   $$ComprasTableTableManager(_$Banco db, $ComprasTable table)
     : super(
@@ -7186,6 +8249,7 @@ class $$ComprasTableTableManager
                 Value<bool> mensal = const Value.absent(),
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> categoriaId = const Value.absent(),
+                Value<int?> grupoId = const Value.absent(),
               }) => ComprasCompanion(
                 id: id,
                 descricao: descricao,
@@ -7195,6 +8259,7 @@ class $$ComprasTableTableManager
                 mensal: mensal,
                 ultimaCompetencia: ultimaCompetencia,
                 categoriaId: categoriaId,
+                grupoId: grupoId,
               ),
           createCompanionCallback:
               ({
@@ -7206,6 +8271,7 @@ class $$ComprasTableTableManager
                 Value<bool> mensal = const Value.absent(),
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> categoriaId = const Value.absent(),
+                Value<int?> grupoId = const Value.absent(),
               }) => ComprasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -7215,6 +8281,7 @@ class $$ComprasTableTableManager
                 mensal: mensal,
                 ultimaCompetencia: ultimaCompetencia,
                 categoriaId: categoriaId,
+                grupoId: grupoId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -7224,62 +8291,78 @@ class $$ComprasTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({categoriaId = false, parcelasRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (parcelasRefs) db.parcelas],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (categoriaId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.categoriaId,
-                        referencedTable: $$ComprasTableReferences
-                            ._categoriaIdTable(db),
-                        referencedColumn: $$ComprasTableReferences
-                            ._categoriaIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({categoriaId = false, grupoId = false, parcelasRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (parcelasRefs) db.parcelas],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (categoriaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoriaId,
+                            referencedTable: $$ComprasTableReferences
+                                ._categoriaIdTable(db),
+                            referencedColumn: $$ComprasTableReferences
+                                ._categoriaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (grupoId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.grupoId,
+                            referencedTable: $$ComprasTableReferences
+                                ._grupoIdTable(db),
+                            referencedColumn: $$ComprasTableReferences
+                                ._grupoIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (parcelasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Compra,
+                          $ComprasTable,
+                          Parcela,
+                          $ParcelasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComprasTableReferences
+                              ._parcelasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComprasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).parcelasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'compra_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (parcelasRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Compra,
-                      $ComprasTable,
-                      Parcela,
-                      $ParcelasTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ComprasTableReferences
-                          ._parcelasRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ComprasTableReferences(db, table, p0).parcelasRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'compra_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -7296,7 +8379,11 @@ typedef $$ComprasTableProcessedTableManager =
       $$ComprasTableUpdateCompanionBuilder,
       (Compra, $$ComprasTableReferences),
       Compra,
-      PrefetchHooks Function({bool categoriaId, bool parcelasRefs})
+      PrefetchHooks Function({
+        bool categoriaId,
+        bool grupoId,
+        bool parcelasRefs,
+      })
     >;
 typedef $$ParcelasTableCreateCompanionBuilder = ParcelasCompanion Function({
   Value<int> id,
@@ -9417,6 +10504,384 @@ typedef $$AnexosTableProcessedTableManager =
       Anexo,
       PrefetchHooks Function({bool boletoId, bool cobrancaId})
     >;
+typedef $$MembrosDoGrupoTableCreateCompanionBuilder =
+    MembrosDoGrupoCompanion Function({
+      Value<int> id,
+      required int grupoId,
+      required int pessoaId,
+      Value<int> cotas,
+    });
+typedef $$MembrosDoGrupoTableUpdateCompanionBuilder =
+    MembrosDoGrupoCompanion Function({
+      Value<int> id,
+      Value<int> grupoId,
+      Value<int> pessoaId,
+      Value<int> cotas,
+    });
+
+final class $$MembrosDoGrupoTableReferences
+    extends BaseReferences<_$Banco, $MembrosDoGrupoTable, MembroDoGrupo> {
+  $$MembrosDoGrupoTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GruposTable _grupoIdTable(_$Banco db) =>
+      db.grupos.createAlias('membros_do_grupo__grupo_id__grupos__id');
+
+  $$GruposTableProcessedTableManager get grupoId {
+    final $_column = $_itemColumn<int>('grupo_id')!;
+
+    final manager = $$GruposTableTableManager(
+      $_db,
+      $_db.grupos,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_grupoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PessoasTable _pessoaIdTable(_$Banco db) =>
+      db.pessoas.createAlias('membros_do_grupo__pessoa_id__pessoas__id');
+
+  $$PessoasTableProcessedTableManager get pessoaId {
+    final $_column = $_itemColumn<int>('pessoa_id')!;
+
+    final manager = $$PessoasTableTableManager(
+      $_db,
+      $_db.pessoas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pessoaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MembrosDoGrupoTableFilterComposer
+    extends Composer<_$Banco, $MembrosDoGrupoTable> {
+  $$MembrosDoGrupoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cotas => $composableBuilder(
+    column: $table.cotas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GruposTableFilterComposer get grupoId {
+    final $$GruposTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableFilterComposer(
+            $db: $db,
+            $table: $db.grupos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PessoasTableFilterComposer get pessoaId {
+    final $$PessoasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableFilterComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MembrosDoGrupoTableOrderingComposer
+    extends Composer<_$Banco, $MembrosDoGrupoTable> {
+  $$MembrosDoGrupoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cotas => $composableBuilder(
+    column: $table.cotas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GruposTableOrderingComposer get grupoId {
+    final $$GruposTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableOrderingComposer(
+            $db: $db,
+            $table: $db.grupos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PessoasTableOrderingComposer get pessoaId {
+    final $$PessoasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableOrderingComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MembrosDoGrupoTableAnnotationComposer
+    extends Composer<_$Banco, $MembrosDoGrupoTable> {
+  $$MembrosDoGrupoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get cotas =>
+      $composableBuilder(column: $table.cotas, builder: (column) => column);
+
+  $$GruposTableAnnotationComposer get grupoId {
+    final $$GruposTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.grupoId,
+      referencedTable: $db.grupos,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GruposTableAnnotationComposer(
+            $db: $db,
+            $table: $db.grupos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PessoasTableAnnotationComposer get pessoaId {
+    final $$PessoasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MembrosDoGrupoTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $MembrosDoGrupoTable,
+          MembroDoGrupo,
+          $$MembrosDoGrupoTableFilterComposer,
+          $$MembrosDoGrupoTableOrderingComposer,
+          $$MembrosDoGrupoTableAnnotationComposer,
+          $$MembrosDoGrupoTableCreateCompanionBuilder,
+          $$MembrosDoGrupoTableUpdateCompanionBuilder,
+          (MembroDoGrupo, $$MembrosDoGrupoTableReferences),
+          MembroDoGrupo,
+          PrefetchHooks Function({bool grupoId, bool pessoaId})
+        > {
+  $$MembrosDoGrupoTableTableManager(_$Banco db, $MembrosDoGrupoTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MembrosDoGrupoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MembrosDoGrupoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MembrosDoGrupoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> grupoId = const Value.absent(),
+                Value<int> pessoaId = const Value.absent(),
+                Value<int> cotas = const Value.absent(),
+              }) => MembrosDoGrupoCompanion(
+                id: id,
+                grupoId: grupoId,
+                pessoaId: pessoaId,
+                cotas: cotas,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int grupoId,
+                required int pessoaId,
+                Value<int> cotas = const Value.absent(),
+              }) => MembrosDoGrupoCompanion.insert(
+                id: id,
+                grupoId: grupoId,
+                pessoaId: pessoaId,
+                cotas: cotas,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MembrosDoGrupoTable, MembroDoGrupo>(table),
+                  $$MembrosDoGrupoTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({grupoId = false, pessoaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (grupoId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.grupoId,
+                        referencedTable: $$MembrosDoGrupoTableReferences
+                            ._grupoIdTable(db),
+                        referencedColumn: $$MembrosDoGrupoTableReferences
+                            ._grupoIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (pessoaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pessoaId,
+                        referencedTable: $$MembrosDoGrupoTableReferences
+                            ._pessoaIdTable(db),
+                        referencedColumn: $$MembrosDoGrupoTableReferences
+                            ._pessoaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MembrosDoGrupoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $MembrosDoGrupoTable,
+      MembroDoGrupo,
+      $$MembrosDoGrupoTableFilterComposer,
+      $$MembrosDoGrupoTableOrderingComposer,
+      $$MembrosDoGrupoTableAnnotationComposer,
+      $$MembrosDoGrupoTableCreateCompanionBuilder,
+      $$MembrosDoGrupoTableUpdateCompanionBuilder,
+      (MembroDoGrupo, $$MembrosDoGrupoTableReferences),
+      MembroDoGrupo,
+      PrefetchHooks Function({bool grupoId, bool pessoaId})
+    >;
 
 class $BancoManager {
   final _$Banco _db;
@@ -9429,6 +10894,8 @@ class $BancoManager {
       $$CategoriasTableTableManager(_db, _db.categorias);
   $$BoletosTableTableManager get boletos =>
       $$BoletosTableTableManager(_db, _db.boletos);
+  $$GruposTableTableManager get grupos =>
+      $$GruposTableTableManager(_db, _db.grupos);
   $$ComprasTableTableManager get compras =>
       $$ComprasTableTableManager(_db, _db.compras);
   $$ParcelasTableTableManager get parcelas =>
@@ -9443,4 +10910,6 @@ class $BancoManager {
       $$EntradasTableTableManager(_db, _db.entradas);
   $$AnexosTableTableManager get anexos =>
       $$AnexosTableTableManager(_db, _db.anexos);
+  $$MembrosDoGrupoTableTableManager get membrosDoGrupo =>
+      $$MembrosDoGrupoTableTableManager(_db, _db.membrosDoGrupo);
 }

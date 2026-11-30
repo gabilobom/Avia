@@ -3,16 +3,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../dados/banco.dart';
-import '../../dominio/rateio.dart';
+import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
 import '../pessoas/formulario_pessoa.dart';
-import 'campo_cotas.dart';
+import 'contador_de_cotas.dart';
 
 class FormularioGrupo extends ConsumerStatefulWidget {
-  const FormularioGrupo({super.key, this.grupo, this.membros = const []});
+  const FormularioGrupo({super.key, this.grupo});
 
-  final Grupo? grupo;
-  final List<Cota> membros;
+  final GrupoComMembros? grupo;
 
   @override
   ConsumerState<FormularioGrupo> createState() => _FormularioGrupoState();
@@ -20,9 +19,10 @@ class FormularioGrupo extends ConsumerStatefulWidget {
 
 class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
   final _chave = GlobalKey<FormState>();
-  late final _nome = TextEditingController(text: widget.grupo?.nome);
-  late final _cotas = <int, int>{
-    for (final membro in widget.membros) membro.pessoaId: membro.pessoas,
+  late final _nome = TextEditingController(text: widget.grupo?.grupo.nome);
+  late final Map<int, int> _cotas = {
+    for (final membro in widget.grupo?.membros ?? const <Membro>[])
+      membro.pessoa.id: membro.cotas,
   };
 
   @override
@@ -34,13 +34,12 @@ class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
     final repositorio = ref.read(repositorioProvider);
-    if (!await confirmarExclusao(
+    final confirmou = await confirmarExclusao(
       context,
-      'O grupo será apagado. Os gastos e cobranças continuam em Contas.',
-    )) {
-      return;
-    }
-    await repositorio.excluirGrupo(widget.grupo!.id);
+      'O grupo é apagado. Os gastos e cobranças continuam em Contas.',
+    );
+    if (!confirmou) return;
+    await repositorio.excluirGrupo(widget.grupo!.grupo.id);
     navegador
       ..pop()
       ..pop();
@@ -51,18 +50,17 @@ class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
     final pessoas = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
         .where((p) => p.ativo || _cotas.containsKey(p.id))
         .toList();
+    final total = _cotas.values.fold(0, (a, b) => a + b);
+
     return Formulario(
       titulo: widget.grupo == null ? 'Novo grupo' : 'Editar grupo',
       chave: _chave,
       aoSalvar: () => ref
           .read(repositorioProvider)
           .salvarGrupo(
-            id: widget.grupo?.id,
+            id: widget.grupo?.grupo.id,
             nome: _nome.text.trim(),
-            membros: [
-              for (final e in _cotas.entries)
-                Cota(pessoaId: e.key, pessoas: e.value),
-            ],
+            cotasPorPessoa: _cotas,
           ),
       aoExcluir: widget.grupo == null ? null : _excluir,
       campos: [
@@ -71,26 +69,38 @@ class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
           maxLength: 80,
           textCapitalization: TextCapitalization.sentences,
           decoration: const InputDecoration(
-            labelText: 'Nome (ex.: Viagem para Jeri)',
+            labelText: 'Nome do grupo (ex.: Viagem de dezembro)',
           ),
           validator: (texto) =>
-              texto!.trim().isEmpty ? 'Informe o nome' : null,
+              texto!.trim().isEmpty ? 'Informe o nome do grupo' : null,
         ),
         FormField<void>(
-          validator: (_) => _cotas.keys.any(
-                (id) => pessoas.any((p) => p.id == id && !p.ehEu),
-              )
+          validator: (_) =>
+              _cotas.keys.any((id) => pessoas.any((p) => p.id == id && !p.ehEu))
               ? null
-              : 'Inclua pelo menos uma pessoa além de você',
+              : 'Escolha pelo menos uma pessoa além de você',
           builder: (campo) => InputDecorator(
             decoration: InputDecoration(
               labelText: 'Quem participa',
               errorText: campo.errorText,
+              errorMaxLines: 2,
             ),
-            child: CampoCotas(
-              pessoas: pessoas,
-              cotas: _cotas,
-              aoMudar: () => setState(() {}),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final pessoa in pessoas)
+                  FilterChip(
+                    label: Text(pessoa.nome),
+                    selected: _cotas.containsKey(pessoa.id),
+                    onSelected: (marcada) => setState(() {
+                      if (marcada) {
+                        _cotas[pessoa.id] = 1;
+                      } else {
+                        _cotas.remove(pessoa.id);
+                      }
+                    }),
+                  ),
+              ],
             ),
           ),
         ),
@@ -99,6 +109,19 @@ class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
           icon: const Icon(Icons.person_add),
           label: const Text('Cadastrar nova pessoa'),
         ),
+        for (final pessoa in pessoas)
+          if (_cotas[pessoa.id] case final cotas?)
+            ContadorDeCotas(
+              key: ValueKey(pessoa.id),
+              nome: pessoa.nome,
+              cotas: cotas,
+              aoMudar: (valor) => setState(() => _cotas[pessoa.id] = valor),
+            ),
+        if (_cotas.isNotEmpty)
+          Text(
+            'Total no grupo: $total pessoa(s)',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
       ],
     );
   }

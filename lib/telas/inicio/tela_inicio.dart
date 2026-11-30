@@ -6,12 +6,14 @@ import '../../app/tema.dart';
 import '../ajustes/tela_ajustes.dart';
 import '../../core/dinheiro.dart';
 import '../../dominio/mensagens.dart';
+import '../../dominio/modelos.dart';
 import '../../dominio/resumo.dart';
 import '../../dominio/situacao.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
+import '../comum/seletor_de_mes.dart';
 import '../contas/nova_conta.dart';
 
 class TelaInicio extends ConsumerWidget {
@@ -22,6 +24,8 @@ class TelaInicio extends ConsumerWidget {
     final boletos = ref.watch(boletosProvider);
     final cobrancas = ref.watch(cobrancasProvider);
     final hoje = ref.watch(hojeProvider);
+    final mes = ref.watch(mesProvider);
+    final ehMesAtual = mes.year == hoje.year && mes.month == hoje.month;
 
     final AsyncValue<({bool vazio, Resumo resumo})> dados = switch ((
       boletos,
@@ -29,7 +33,7 @@ class TelaInicio extends ConsumerWidget {
     )) {
       (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
         vazio: b.isEmpty && c.isEmpty,
-        resumo: montarResumo(boletos: b, cobrancas: c, hoje: hoje),
+        resumo: montarResumo(boletos: b, cobrancas: c, hoje: hoje, mes: mes),
       )),
       (AsyncError(:final error, :final stackTrace), _) ||
       (
@@ -81,36 +85,69 @@ class TelaInicio extends ConsumerWidget {
                       'Painel',
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    Text('${nomeDoMes(hoje)} de ${hoje.year}'),
                   ],
                 ),
               ),
+              const SeletorDeMes(),
               _Totais(resumo),
               const LembreteDeBackup(),
-              if (resumo.semPendencias)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Nada para resolver nos próximos dias.',
-                    textAlign: TextAlign.center,
+              if (!ehMesAtual)
+                ..._doMes(
+                  boletos.value ?? const [],
+                  cobrancas.value ?? const [],
+                  mes,
+                )
+              else ...[
+                if (resumo.semPendencias)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      'Nada para resolver nos próximos dias.',
+                      textAlign: TextAlign.center,
+                    ),
                   ),
+                ..._secao(context, 'Vencidas', resumo.vencidas),
+                ..._secao(context, 'Vencem hoje', resumo.hoje),
+                ..._secao(
+                  context,
+                  'Próximos $diasProximos dias',
+                  resumo.proximas,
                 ),
-              ..._secao(context, 'Vencidas', resumo.vencidas),
-              ..._secao(context, 'Vencem hoje', resumo.hoje),
-              ..._secao(
-                context,
-                'Próximos $diasProximos dias',
-                resumo.proximas,
-              ),
-              if (resumo.semCodigo.isNotEmpty) ...[
-                _Titulo('Falta o código'),
-                for (final item in resumo.semCodigo) ItemBoleto(item),
+                if (resumo.semCodigo.isNotEmpty) ...[
+                  _Titulo('Falta o código'),
+                  for (final item in resumo.semCodigo) ItemBoleto(item),
+                ],
               ],
             ],
           );
         },
       ),
     );
+  }
+
+  List<Widget> _doMes(
+    List<BoletoDetalhado> boletos,
+    List<CobrancaDetalhada> cobrancas,
+    DateTime mes,
+  ) {
+    bool doMes(DateTime data) =>
+        data.year == mes.year && data.month == mes.month;
+    final itens = [
+      for (final b in boletos)
+        if (doMes(b.boleto.vencimento)) (b.boleto.vencimento, ItemBoleto(b)),
+      for (final c in cobrancas)
+        if (doMes(c.cobranca.vencimento))
+          (c.cobranca.vencimento, ItemCobranca(c) as Widget),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [
+      _Titulo('Contas de ${nomeDoMes(mes)}'),
+      if (itens.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('Nada neste mês.', textAlign: TextAlign.center),
+        ),
+      for (final item in itens) item.$2,
+    ];
   }
 
   List<Widget> _secao(BuildContext context, String titulo, Pendencias grupo) =>
@@ -157,7 +194,7 @@ class _Totais extends StatelessWidget {
         spacing: 12,
         children: [
           _Total(
-            rotulo: 'A pagar neste mês',
+            rotulo: 'A pagar no mês',
             valor: formatarCentavos(resumo.totalDoMes),
             nota: semValor == 0 ? null : '$semValor sem valor informado',
             fundo: suave,
@@ -171,8 +208,8 @@ class _Totais extends StatelessWidget {
                 Expanded(
                   flex: 3,
                   child: _Total(
-                    rotulo: 'A receber',
-                    valor: formatarCentavos(resumo.totalAReceber),
+                    rotulo: 'A receber no mês',
+                    valor: formatarCentavos(resumo.aReceberNoMes),
                     fundo: cores.tertiary,
                     cor: cores.onTertiary,
                   ),

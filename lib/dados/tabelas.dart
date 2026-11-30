@@ -6,23 +6,6 @@ enum QuemArca { familia, eu }
 
 enum TipoDeAnexo { documento, comprovante }
 
-class Grupos extends Table {
-  IntColumn get id => integer().autoIncrement()();
-  TextColumn get nome => text().withLength(min: 1, max: 80)();
-  TextColumn get criadoEm => text().map(const ConversorDia())();
-}
-
-@DataClassName('MembroDoGrupo')
-class MembrosDeGrupo extends Table {
-  IntColumn get grupoId =>
-      integer().references(Grupos, #id, onDelete: KeyAction.cascade)();
-  IntColumn get pessoaId => integer().references(Pessoas, #id)();
-  IntColumn get cotas => integer()();
-
-  @override
-  Set<Column> get primaryKey => {grupoId, pessoaId};
-}
-
 @DataClassName('Categoria')
 class Categorias extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -109,6 +92,25 @@ class Boletos extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+}
+
+class Grupos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+}
+
+@DataClassName('MembroDoGrupo')
+class MembrosDoGrupo extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get grupoId =>
+      integer().references(Grupos, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pessoaId => integer().references(Pessoas, #id)();
+  IntColumn get cotas => integer().withDefault(const Constant(1))();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {grupoId, pessoaId},
+  ];
 }
 
 class Compras extends Table {

@@ -41,7 +41,14 @@ class Vazio extends StatelessWidget {
 }
 
 class Cabecalho extends StatelessWidget implements PreferredSizeWidget {
-  const Cabecalho({super.key, required this.titulo, required this.subtitulo});
+  const Cabecalho({
+    super.key,
+    required this.titulo,
+    required this.subtitulo,
+    this.acoes,
+  });
+
+  final List<Widget>? acoes;
 
   final String titulo;
   final String subtitulo;
@@ -54,6 +61,7 @@ class Cabecalho extends StatelessWidget implements PreferredSizeWidget {
     final tema = Theme.of(context);
     return AppBar(
       toolbarHeight: preferredSize.height,
+      actions: acoes,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

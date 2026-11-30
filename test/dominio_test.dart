@@ -63,17 +63,24 @@ void main() {
   });
 
   test('separa as pendências sem repetir e ignora as pagas', () {
+    final boletos = [
+      boleto(vencimento: DateTime(2026, 11, 29)),
+      boleto(vencimento: hoje, linha: '1'),
+      boleto(vencimento: DateTime(2026, 12, 7)),
+      boleto(vencimento: DateTime(2026, 12, 8), valor: null),
+      boleto(vencimento: DateTime(2026, 12, 20), linha: '1'),
+      boleto(vencimento: hoje, pagoEm: hoje, valor: 99999),
+    ];
     final resumo = montarResumo(
       hoje: hoje,
       cobrancas: const [],
-      boletos: [
-        boleto(vencimento: DateTime(2026, 11, 29)),
-        boleto(vencimento: hoje, linha: '1'),
-        boleto(vencimento: DateTime(2026, 12, 7)),
-        boleto(vencimento: DateTime(2026, 12, 8), valor: null),
-        boleto(vencimento: DateTime(2026, 12, 20), linha: '1'),
-        boleto(vencimento: hoje, pagoEm: hoje, valor: 99999),
-      ],
+      boletos: boletos,
+    );
+    final dezembro = montarResumo(
+      hoje: hoje,
+      cobrancas: const [],
+      boletos: boletos,
+      mes: DateTime(2026, 12),
     );
 
     expect(resumo.vencidas.boletos, hasLength(1));
@@ -83,6 +90,8 @@ void main() {
     expect(resumo.totalBoletos, 4000);
     expect(resumo.totalDoMes, 2000);
     expect(resumo.atrasadas, 1);
-    expect(resumo.boletosSemValor, 1);
+    expect(resumo.boletosSemValor, 0);
+    expect(dezembro.boletosSemValor, 1);
+    expect(dezembro.totalDoMes, 2000);
   });
 }

@@ -284,6 +284,14 @@ Daqui em diante, apenas correções.
 - Drive: pasta privada do app (`drive.appdata`); o automático roda ao abrir o app, no máximo uma vez por dia.
 - Sem gráficos de biblioteca externa: barras simples.
 
+### Grupos, mês e ano (2.1.0)
+
+- Grupo (viagem): pessoas com cotas, indicando por quantas cada uma paga. Ex.: 8 pessoas, uma paga por 3, outra por 2 e três por 1.
+- O gasto é dividido pelas cotas e gera as cobranças. Os centavos que sobram não ficam com "Eu".
+- Vale para gastos pagos por mim; não há acerto de gastos pagos por outras pessoas.
+- Painel, Contas e Finanças compartilham o mês escolhido. No mês atual, as atrasadas continuam aparecendo.
+- Banco na versão 5; backups da versão 4 continuam podendo ser restaurados.
+
 ## 13. Testes
 
 | O que | Como |

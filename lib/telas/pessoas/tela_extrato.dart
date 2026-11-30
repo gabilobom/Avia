@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../../core/dinheiro.dart';
+import '../../dados/banco.dart';
+import '../boletos/item_boleto.dart';
+import '../cobrancas/item_cobranca.dart';
+import '../comum/componentes.dart';
+import 'formulario_pessoa.dart';
+
+class TelaExtrato extends ConsumerWidget {
+  const TelaExtrato({super.key, required this.pessoa});
+
+  final Pessoa pessoa;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final atual =
+        ref
+            .watch(pessoasProvider)
+            .value
+            ?.where((p) => p.id == pessoa.id)
+            .firstOrNull ??
+        pessoa;
+    final boletos = (ref.watch(boletosProvider).value ?? const [])
+        .where((b) => b.boleto.responsavelId == pessoa.id)
+        .toList();
+    final cobrancas = (ref.watch(cobrancasProvider).value ?? const [])
+        .where((c) => c.pessoa.id == pessoa.id)
+        .toList();
+    final devendo = cobrancas.fold(0, (soma, c) => soma + c.saldo);
+    final recebido = cobrancas.fold(0, (soma, c) => soma + c.recebido);
+    final comEla = boletos
+        .where((b) => b.boleto.pagoEm == null)
+        .fold(0, (soma, b) => soma + (b.boleto.valorCentavos ?? 0));
+    final itens = [
+      for (final b in boletos)
+        if (b.boleto.pagoEm == null) ItemBoleto(b),
+      for (final c in cobrancas)
+        if (c.saldo > 0) ItemCobranca(c),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(atual.nome),
+        actions: [
+          IconButton(
+            tooltip: 'Editar pessoa',
+            onPressed: () =>
+                abrirTela(context, FormularioPessoa(pessoa: atual)),
+            icon: const Icon(Icons.edit),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            Card(
+              margin: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  for (final (nome, valor) in [
+                    ('Me deve', devendo),
+                    ('Já me pagou', recebido),
+                    ('Boletos com essa pessoa', comEla),
+                  ])
+                    ListTile(
+                      title: Text(nome),
+                      trailing: Text(
+                        formatarCentavos(valor),
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (itens.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Nada em aberto.', textAlign: TextAlign.center),
+              ),
+            ...itens,
+          ],
+        ),
+      ),
+    );
+  }
+}

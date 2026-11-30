@@ -8,6 +8,7 @@ import '../telas/ajustes/tela_chaves.dart';
 import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
+import '../telas/financas/tela_financas.dart';
 import '../telas/pessoas/tela_pessoas.dart';
 import 'provedores.dart';
 import 'rotina.dart';
@@ -123,7 +124,8 @@ class _PrincipalState extends ConsumerState<Principal> {
       body: switch (_aba) {
         0 => const TelaInicio(),
         1 => const TelaContas(),
-        2 => const TelaPessoas(),
+        2 => const TelaFinancas(),
+        3 => const TelaPessoas(),
         _ => const TelaChaves(),
       },
       bottomNavigationBar: NavigationBar(
@@ -132,6 +134,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home), label: 'Painel'),
           NavigationDestination(icon: Icon(Icons.receipt), label: 'Contas'),
+          NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Finanças'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),
           NavigationDestination(icon: Icon(Icons.pix), label: 'Pix'),
         ],

@@ -22,10 +22,14 @@ class _FormularioChaveState extends ConsumerState<FormularioChave> {
   late final _chave = TextEditingController(text: widget.chave?.chave);
   late String? _tipo = widget.chave?.tipo;
   late bool _padrao = widget.chave?.padrao ?? false;
+  late final _titular = TextEditingController(text: widget.chave?.titular);
+  late final _cidade = TextEditingController(text: widget.chave?.cidade);
 
   @override
   void dispose() {
     _apelido.dispose();
+    _titular.dispose();
+    _cidade.dispose();
     _chave.dispose();
     super.dispose();
   }
@@ -38,7 +42,14 @@ class _FormularioChaveState extends ConsumerState<FormularioChave> {
         tipo: _tipo!,
         chave: _chave.text.trim(),
         padrao: _padrao,
+        titular: _ouNulo(_titular),
+        cidade: _ouNulo(_cidade),
       );
+
+  static String? _ouNulo(TextEditingController controle) {
+    final texto = controle.text.trim();
+    return texto.isEmpty ? null : texto;
+  }
 
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
@@ -83,6 +94,20 @@ class _FormularioChaveState extends ConsumerState<FormularioChave> {
           decoration: const InputDecoration(labelText: 'Chave'),
           validator: (texto) =>
               texto!.trim().isEmpty ? 'Informe a chave' : null,
+        ),
+        TextFormField(
+          controller: _titular,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nome do titular (para o Copia e Cola)',
+          ),
+        ),
+        TextFormField(
+          controller: _cidade,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Cidade do titular (para o Copia e Cola)',
+          ),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

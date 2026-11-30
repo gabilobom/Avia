@@ -61,6 +61,7 @@ kotlin {
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }
 
 flutter {

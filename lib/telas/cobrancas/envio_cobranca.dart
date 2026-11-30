@@ -5,6 +5,7 @@ import '../../app/provedores.dart';
 import '../../dados/banco.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
+import '../../dominio/pix.dart';
 import '../ajustes/formulario_chave.dart';
 import '../comum/componentes.dart';
 import '../comum/whatsapp.dart';
@@ -49,6 +50,16 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
       mes: widget.mes,
       itens: itens,
     );
+
+    final copiaECola = chave == null
+        ? null
+        : pixCopiaECola(
+            tipo: chave.tipo,
+            chave: chave.chave,
+            titular: chave.titular ?? '',
+            cidade: chave.cidade ?? '',
+            centavos: itens.fold(0, (soma, item) => soma + item.saldo),
+          );
 
     Future<void> enviarCobranca() async {
       final repositorio = ref.read(repositorioProvider);
@@ -119,6 +130,21 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
                 icon: const Icon(Icons.pix),
                 label: const Text('2. Enviar só a chave Pix'),
               ),
+              if (copiaECola != null)
+                OutlinedButton.icon(
+                  onPressed: () => enviarNoWhatsApp(
+                    context,
+                    ref,
+                    copiaECola,
+                    telefone: pessoa.telefone,
+                  ),
+                  icon: const Icon(Icons.content_paste_go),
+                  label: const Text('Enviar Pix Copia e Cola com o total'),
+                )
+              else if (itens.isNotEmpty)
+                const Text(
+                  'Para o Pix Copia e Cola, informe titular e cidade na chave.',
+                ),
             ],
           ],
         ),

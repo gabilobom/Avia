@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../comum/componentes.dart';
 import 'formulario_pessoa.dart';
+import 'tela_extrato.dart';
 
 class TelaPessoas extends ConsumerWidget {
   const TelaPessoas({super.key});
@@ -51,7 +52,7 @@ class TelaPessoas extends ConsumerWidget {
                     title: Text(pessoa.nome),
                     subtitle: Text(pessoa.telefone ?? 'Sem telefone'),
                     onTap: () =>
-                        abrirTela(context, FormularioPessoa(pessoa: pessoa)),
+                        abrirTela(context, TelaExtrato(pessoa: pessoa)),
                   ),
                 ),
             ],

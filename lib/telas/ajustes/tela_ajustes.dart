@@ -7,6 +7,7 @@ import '../../core/datas.dart';
 import '../../dominio/avisos.dart';
 import '../../servicos/backup.dart';
 import '../comum/componentes.dart';
+import 'tela_categorias.dart';
 
 class TelaAjustes extends ConsumerStatefulWidget {
   const TelaAjustes({super.key});
@@ -133,6 +134,13 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.label),
+              title: const Text('Categorias'),
+              onTap: () => abrirTela(context, const TelaCategorias()),
+            ),
+            const SizedBox(height: 8),
             Text('Avisos', style: textos.titleLarge),
             if (config != null) ...[
               SwitchListTile(

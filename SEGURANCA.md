@@ -13,6 +13,22 @@ Data: 30/11/2026 · Versão analisada: 1.2.0 (APK arm64)
 
 Novos pontos: o arquivo de backup não é criptografado; uma cópia dele fica no armazenamento privado do app antes de cada restauração e no cache após o compartilhamento. As notificações mostram nomes e contas, marcadas como privadas na tela de bloqueio conforme a configuração do Android. Desde a 1.3.0 o app tem login e pede internet, portanto o resumo abaixo sobre a 1.2.0 não vale mais nesse ponto.
 
+## Atualização na 2.0.0
+
+| Item | Situação |
+|---|---|
+| 7 | Bloqueio por digital ou senha, opcional e desligado por padrão. Quando ligado, oculta o app nos recentes e impede capturas de tela |
+| 3 | Continua em aberto: o backup automático do Android não foi alterado |
+| 12 | Falhas de carregamento não mostram mais texto técnico |
+
+Novas superfícies, ainda não auditadas no aparelho:
+
+- Permissões de câmera e notificações.
+- O app aceita PDF e texto compartilhados por outros apps; o conteúdo é limitado a 5 MB e nada é salvo sem confirmação.
+- Leitura do Gmail (`gmail.readonly`) e gravação em área privada do Drive, só após autorização.
+- Anexos e comprovantes ficam no banco sem criptografia e vão para o backup.
+- E-mails podem trazer boletos falsos: a tela mostra o remetente, mas não valida o beneficiário.
+
 ## Resumo
 
 O app **não tem endpoints próprios**: não há servidor, API nem chamadas de rede no código, e o APK **não pede permissão de internet**. A única saída é abrir um link `wa.me` no WhatsApp ou no navegador. Os riscos atuais estão no armazenamento, na integridade dos dados e na chave de assinatura.

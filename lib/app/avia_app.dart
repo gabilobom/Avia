@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
+import '../servicos/compartilhados.dart';
 import '../telas/ajustes/tela_chaves.dart';
+import '../telas/bloqueio/guarda_de_bloqueio.dart';
+import '../telas/importar/abrir_recebido.dart';
 import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
 import '../telas/financas/tela_financas.dart';
 import '../telas/pessoas/tela_pessoas.dart';
+import 'extras.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 import 'tema.dart';
@@ -28,6 +32,7 @@ class AviaApp extends ConsumerWidget {
       theme: temaAvia(Brightness.light),
       darkTheme: temaAvia(Brightness.dark),
       themeMode: ref.watch(modoDoTemaProvider),
+      builder: (_, child) => GuardaDeBloqueio(child: child!),
       home: const Entrada(),
     );
   }
@@ -71,6 +76,8 @@ class Principal extends ConsumerStatefulWidget {
 class _PrincipalState extends ConsumerState<Principal> {
   late final AppLifecycleListener _cicloDeVida;
   int _aba = 0;
+  StreamSubscription<ItemRecebido>? _recebidos;
+  bool _enviandoAoDrive = false;
 
   @override
   void initState() {
@@ -80,6 +87,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         ref.read(hojeProvider.notifier).atualizar();
         ref.invalidate(planoDeAvisosProvider);
         _gerarRecorrencias();
+        unawaited(_backupAutomatico());
       },
     );
     ref.listenManual(hojeProvider, (_, _) => _gerarRecorrencias());
@@ -91,6 +99,30 @@ class _PrincipalState extends ConsumerState<Principal> {
     }, fireImmediately: true);
     _gerarRecorrencias();
     unawaited(_pedirPermissao());
+    _recebidos = ref.read(compartilhadosProvider).receber().listen((item) {
+      if (mounted) unawaited(abrirRecebido(context, ref, item));
+    }, onError: (Object erro) => _registrar(erro));
+    unawaited(_backupAutomatico());
+  }
+
+  Future<void> _backupAutomatico() async {
+    if (_enviandoAoDrive) return;
+    _enviandoAoDrive = true;
+    try {
+      if (!await ref.read(driveAutomaticoProvider.future)) return;
+      final ultimo = await ref.read(ultimoBackupProvider.future);
+      if (!mounted) return;
+      if (ultimo != null &&
+          ref.read(agoraProvider)().difference(ultimo) <
+              const Duration(days: 1)) {
+        return;
+      }
+      await enviarBackupAoDrive(ref, podePerguntar: false);
+    } on Exception catch (erro) {
+      _registrar(erro);
+    } finally {
+      _enviandoAoDrive = false;
+    }
   }
 
   void _gerarRecorrencias() {
@@ -115,6 +147,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   @override
   void dispose() {
     _cicloDeVida.dispose();
+    unawaited(_recebidos?.cancel());
     super.dispose();
   }
 

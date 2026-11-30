@@ -67,6 +67,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     super.initState();
     final inicial = widget.inicial;
     if (inicial == null) return;
+    if (inicial.codigo.isEmpty) return;
     _codigo.text = inicial.codigo;
     final lido = lerCodigoBoleto(inicial.codigo, ref.read(hojeProvider));
     _digitosLidos = apenasDigitos(inicial.codigo);

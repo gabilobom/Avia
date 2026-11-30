@@ -16,12 +16,10 @@ class Carregado<T> extends StatelessWidget {
   Widget build(BuildContext context) => valor.when(
     data: construir,
     loading: () => const Center(child: CircularProgressIndicator()),
-    error: (erro, _) => Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Text('Não foi possível carregar os dados.\n$erro'),
-      ),
-    ),
+    error: (erro, _) {
+      debugPrint('Falha ao carregar: $erro');
+      return const Vazio('Não foi possível carregar os dados.');
+    },
   );
 }
 

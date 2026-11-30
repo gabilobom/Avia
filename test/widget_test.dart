@@ -1,6 +1,12 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:avia/app/avia_app.dart';
+import 'package:avia/app/extras.dart';
+import 'package:avia/servicos/aparelho.dart';
+import 'package:avia/servicos/bloqueio.dart';
+import 'package:avia/servicos/compartilhados.dart';
+import 'package:avia/servicos/nuvem.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/app/rotina.dart';
 import 'package:avia/core/datas.dart';
@@ -83,13 +89,68 @@ class ArquivosFalsos implements ArquivosDeBackup {
       copia = conteudo;
 }
 
+const linhaDeConsumo = '846700000017435900240209024050002435842210108119';
+
+class NuvemFalsa implements Nuvem {
+  String? salvo;
+  var emails = <PdfDeEmail>[];
+
+  @override
+  Future<void> enviarBackup(
+    String conteudo, {
+    required bool podePerguntar,
+  }) async => salvo = conteudo;
+
+  @override
+  Future<String?> baixarBackup() async => salvo;
+
+  @override
+  Future<List<PdfDeEmail>> buscarPdfsNoGmail() async => emails;
+}
+
+class BloqueioFalso implements Bloqueio {
+  var aceitar = true;
+
+  @override
+  Future<bool> disponivel() async => true;
+
+  @override
+  Future<bool> autenticar() async => aceitar;
+}
+
+class CompartilhadosFalsos implements Compartilhados {
+  final itens = StreamController<ItemRecebido>.broadcast();
+
+  @override
+  Stream<ItemRecebido> receber() => itens.stream;
+}
+
+class AparelhoFalso implements Aparelho {
+  var texto = '';
+  var ocultou = false;
+
+  @override
+  Future<String> textoDoPdf(Uint8List dados) async => texto;
+
+  @override
+  Future<void> ocultarNaPrevia(bool ocultar) async => ocultou = ocultar;
+}
+
 void main() {
   late Banco banco;
   late ContaFalsa conta;
   late AvisosFalsos avisos;
   late ArquivosFalsos arquivos;
+  late NuvemFalsa nuvem;
+  late BloqueioFalso bloqueio;
+  late CompartilhadosFalsos compartilhados;
+  late AparelhoFalso aparelho;
 
   setUp(() {
+    nuvem = NuvemFalsa();
+    bloqueio = BloqueioFalso();
+    compartilhados = CompartilhadosFalsos();
+    aparelho = AparelhoFalso();
     avisos = AvisosFalsos();
     arquivos = ArquivosFalsos();
     conta = ContaFalsa(const Usuario(id: 'u1', email: 'ana@exemplo.com'));
@@ -112,6 +173,10 @@ void main() {
           autenticacaoProvider.overrideWithValue(conta),
           avisosProvider.overrideWithValue(avisos),
           arquivosProvider.overrideWithValue(arquivos),
+          nuvemProvider.overrideWithValue(nuvem),
+          bloqueioProvider.overrideWithValue(bloqueio),
+          compartilhadosProvider.overrideWithValue(compartilhados),
+          aparelhoProvider.overrideWithValue(aparelho),
           bancoProvider.overrideWithValue(banco),
           abrirLinkProvider.overrideWithValue((link) async {
             links?.add(link);
@@ -136,6 +201,17 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     await tester.tap(find.text(tipo));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tocarEm(WidgetTester tester, Finder alvo) async {
+    await tester.scrollUntilVisible(
+      alvo,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(alvo);
     await tester.pumpAndSettle();
   }
 
@@ -218,14 +294,10 @@ void main() {
     expect(avisos.agendados, isNotEmpty);
     expect(find.text('Faça seu primeiro backup'), findsOneWidget);
 
-    Future<void> tocar(Finder alvo) async {
-      await tester.ensureVisible(alvo);
-      await tester.pumpAndSettle();
-      await tester.tap(alvo);
-      await tester.pumpAndSettle();
-    }
+    Future<void> tocar(Finder alvo) => tocarEm(tester, alvo);
 
-    await tocar(find.byTooltip('Ajustes'));
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
     await tocar(find.text('Testar notificação'));
     expect(avisos.testes, 1);
     await tocar(find.text('Fazer backup'));
@@ -241,7 +313,13 @@ void main() {
     expect(arquivos.copia, isNotNull);
     expect((await banco.select(banco.boletos).getSingle()).descricao, 'Água');
 
-    await tocar(find.text('Receber lembretes'));
+    await tester.scrollUntilVisible(
+      find.text('Receber lembretes'),
+      -200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Receber lembretes'));
+    await tester.pumpAndSettle();
     expect(avisos.agendados, isEmpty);
 
     await fechar(tester);
@@ -266,6 +344,101 @@ void main() {
     final salvos = await banco.select(banco.boletos).get();
     expect(salvos, hasLength(2));
     expect(salvos.map((b) => b.recorrenciaId).toSet(), hasLength(1));
+
+    await fechar(tester);
+  });
+
+  testWidgets('PDF compartilhado vira boleto com anexo', (tester) async {
+    aparelho.texto = 'Pague com $linhaDeConsumo até amanhã';
+    await abrir(tester);
+
+    compartilhados.itens.add(
+      ItemRecebido.pdf('conta_de_luz.pdf', Uint8List.fromList([1, 2, 3])),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('conta de luz'), findsOneWidget);
+    expect(find.text('143,59'), findsOneWidget);
+    expect(await banco.select(banco.boletos).get(), isEmpty);
+
+    await tester.ensureVisible(find.text('Toque para escolher'));
+    await tester.tap(find.text('Toque para escolher'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final boleto = await banco.select(banco.boletos).getSingle();
+    expect(boleto.linhaDigitavel, linhaDeConsumo);
+    expect((await banco.select(banco.anexos).getSingle()).boletoId, boleto.id);
+
+    await fechar(tester);
+  });
+
+  testWidgets('mostra o boleto achado no Gmail sem salvar sozinho', (
+    tester,
+  ) async {
+    aparelho.texto = linhaDeConsumo;
+    nuvem.emails = [
+      PdfDeEmail(
+        remetente: 'contas@exemplo.com',
+        assunto: 'Sua fatura',
+        nome: 'fatura.pdf',
+        dados: Uint8List.fromList([1]),
+      ),
+    ];
+    await abrir(tester);
+
+    await abrirNova(tester, 'Buscar no Gmail');
+    await tester.tap(find.text('Buscar boletos'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('contas@exemplo.com'), findsOneWidget);
+    expect(await banco.select(banco.boletos).get(), isEmpty);
+
+    await fechar(tester);
+  });
+
+  testWidgets('abre finanças, liga o bloqueio e salva no Drive', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await Repositorio(
+      banco,
+    ).salvarEntrada(descricao: 'Salário', valor: 100000, data: DateTime.now());
+
+    await tester.tap(find.text('Finanças'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saldo previsto'), findsOneWidget);
+
+    await tester.tap(find.text('Painel'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Salvar no Drive agora'));
+    expect(nuvem.salvo, contains('Salário'));
+    await tocarEm(tester, find.text('Bloquear com digital ou senha'));
+    expect(aparelho.ocultou, isTrue);
+
+    await fechar(tester);
+  });
+
+  testWidgets('com bloqueio ligado só abre depois de autenticar', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'bloqueio': true});
+    bloqueio.aceitar = false;
+    await abrir(tester);
+
+    expect(find.text('Desbloquear'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    bloqueio.aceitar = true;
+    await tester.tap(find.text('Desbloquear'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
 
     await fechar(tester);
   });

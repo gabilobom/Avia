@@ -99,7 +99,7 @@ Convenções: dinheiro em **centavos** (inteiro), vencimento como data sem hora 
 | `cobrancas` | id, parcela_id, pessoa_id, valor, vencimento, enviada_em |
 | `recebimentos` | id, cobranca_id, valor, recebido_em |
 | `entradas` | id, descricao, valor, data |
-| `anexos` | id, boleto_id ou cobranca_id, tipo, caminho |
+| `anexos` | id, boleto_id ou cobranca_id, tipo, nome, dados |
 | `configuracoes` | chave, valor |
 
 Regras de integridade:
@@ -262,19 +262,26 @@ No máximo **um aviso por dia**, no horário escolhido (padrão 9h), reunindo as
 
 ## 12. Fases
 
-- [x] **0. Ambiente:** instalar JDK, Flutter e Android SDK no WSL; rodar um app vazio no celular.
-  *Pronto quando:* o APK abre no aparelho.
-- [x] **1. Base:** banco, pessoas, boletos, cobranças simples, marcar como pago ou recebido.
-  *Pronto quando:* os dados continuam após fechar o app.
-- [ ] **2. Códigos e WhatsApp** (implementada, falta conferir com boleto real)**:** linha digitável, parcelas, divisão, envio.
-  *Pronto quando:* testes das regras passam e um boleto real é enviado corretamente.
-- [ ] **3. Rotina** (implementada, falta conferir no celular)**:** notificações, recorrências, backup e restauração.
-  *Pronto quando:* avisos chegam após reiniciar o celular e um backup é restaurado. **A partir daqui, uso no dia a dia.**
-- [ ] **4. Captura:** câmera, PDF, foto e comprovantes.
-- [ ] **5. Financeiro:** painéis, gráficos, CSV e Pix Copia e Cola.
-- [ ] **6. Extras:** biometria e backup automático no Drive.
-- [ ] **7. PDF compartilhado:** receber o PDF pelo compartilhamento do Android (Gmail ou outro app) e extrair código, valor e vencimento.
-- [ ] **8. Busca no Gmail:** procurar boletos pela API do Gmail (ver seção 16).
+| Fase | Situação na 2.0.0 |
+|---|---|
+| 0. Ambiente, 1. Base | Concluídas |
+| 2. Códigos e WhatsApp | Implementada; conferir com boletos reais |
+| 3. Rotina | Implementada; conferir avisos e backup no celular |
+| 4. Captura | Câmera, código de barras na tela e anexos; conferir no celular |
+| 5. Financeiro | Resumo do mês, categorias, entradas, extrato, planilha e Pix Copia e Cola |
+| 6. Extras | Bloqueio e backup no Drive; conferir no celular |
+| 7. PDF compartilhado | Implementada; conferir com PDFs reais |
+| 8. Gmail | Implementada; depende da configuração no Google Cloud |
+
+Daqui em diante, apenas correções.
+
+### Como ficou, em relação ao planejado
+
+- Anexos ficam dentro do banco (até 5 MB cada) e entram no backup.
+- PDF é lido no Android com PDFBox, nas 10 primeiras páginas. Boleto em imagem não é lido.
+- Gmail: PDFs dos últimos 60 dias, até 20 e-mails, sem busca automática em segundo plano.
+- Drive: pasta privada do app (`drive.appdata`); o automático roda ao abrir o app, no máximo uma vez por dia.
+- Sem gráficos de biblioteca externa: barras simples.
 
 ## 13. Testes
 

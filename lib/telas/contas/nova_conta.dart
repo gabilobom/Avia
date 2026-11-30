@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../boletos/formulario_boleto.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
+import '../importar/tela_gmail.dart';
 
 void abrirNovaConta(BuildContext context) {
   showModalBottomSheet<void>(
@@ -31,6 +32,12 @@ void abrirNovaConta(BuildContext context) {
                   'Compra no meu cartão: à vista, parcelada ou dividida',
                 ),
                 onTap: () => escolher(const FormularioCompra()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.mail),
+                title: const Text('Buscar no Gmail'),
+                subtitle: const Text('Encontrar boletos que chegaram em PDF'),
+                onTap: () => escolher(const TelaGmail()),
               ),
               const SizedBox(height: 8),
             ],

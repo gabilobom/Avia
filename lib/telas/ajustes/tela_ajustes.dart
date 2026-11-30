@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/extras.dart';
 import '../../app/provedores.dart';
 import '../../app/rotina.dart';
 import '../../core/datas.dart';
 import '../../dominio/avisos.dart';
+import '../../dados/banco.dart';
+import '../../dados/repositorio.dart';
+import '../../servicos/arquivos.dart';
 import '../../servicos/backup.dart';
+import '../../servicos/nuvem.dart';
 import '../comum/componentes.dart';
 import 'tela_categorias.dart';
 
@@ -27,6 +32,8 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
       mensagem = await tarefa();
     } on BackupInvalido catch (erro) {
       mensagem = erro.motivo;
+    } on SemPermissaoGoogle {
+      mensagem = 'Sem permissão para usar o Google Drive.';
     } on Exception catch (erro) {
       debugPrint('Falha nos ajustes: $erro');
       mensagem = 'Não foi possível concluir. Tente de novo.';
@@ -61,6 +68,28 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
     final hoje = ref.read(hojeProvider);
     final texto = await arquivos.escolher();
     if (texto == null) return null;
+    return _substituirPor(texto, banco, arquivos, repositorio, agora, hoje);
+  }
+
+  Future<String?> _restaurarDoDrive() async {
+    final banco = ref.read(bancoProvider);
+    final arquivos = ref.read(arquivosProvider);
+    final repositorio = ref.read(repositorioProvider);
+    final agora = ref.read(agoraProvider)();
+    final hoje = ref.read(hojeProvider);
+    final texto = await ref.read(nuvemProvider).baixarBackup();
+    if (texto == null) return 'Não há backup no Drive.';
+    return _substituirPor(texto, banco, arquivos, repositorio, agora, hoje);
+  }
+
+  Future<String?> _substituirPor(
+    String texto,
+    Banco banco,
+    ArquivosDeBackup arquivos,
+    Repositorio repositorio,
+    DateTime agora,
+    DateTime hoje,
+  ) async {
     final conteudo = lerBackup(texto, versaoAtual: banco.schemaVersion);
     if (!mounted) return null;
     final confirmou = await showDialog<bool>(
@@ -93,6 +122,29 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
     await restaurarBackup(banco, conteudo);
     await repositorio.gerarRecorrencias(hoje);
     return 'Backup restaurado.';
+  }
+
+  Future<String?> _enviarAoDrive() async =>
+      await enviarBackupAoDrive(ref, podePerguntar: true)
+      ? 'Backup salvo no seu Drive.'
+      : 'Não há dados para salvar.';
+
+  Future<String?> _ligarDriveAutomatico(bool ligar) async {
+    final preferencia = ref.read(driveAutomaticoProvider.notifier);
+    if (ligar) await enviarBackupAoDrive(ref, podePerguntar: true);
+    await preferencia.definir(ligar);
+    return null;
+  }
+
+  Future<String?> _ligarBloqueio(bool ligar) async {
+    final bloqueio = ref.read(bloqueioProvider);
+    final preferencia = ref.read(bloqueioLigadoProvider.notifier);
+    if (ligar && !await bloqueio.disponivel()) {
+      return 'Configure uma senha ou digital no celular primeiro.';
+    }
+    if (!await bloqueio.autenticar()) return 'Não foi possível confirmar.';
+    await preferencia.definir(ligar);
+    return null;
   }
 
   Future<void> _ligarAvisos(ConfigAvisos config, bool ligar) async {
@@ -204,9 +256,44 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Salve o arquivo no seu Google Drive. Ele tem seus dados sem '
-              'senha: não compartilhe com outras pessoas.',
+              'O arquivo tem seus dados sem senha: não compartilhe com outras '
+              'pessoas.',
               style: textos.bodySmall,
+            ),
+            const SizedBox(height: 24),
+            Text('Google Drive', style: textos.titleLarge),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Backup automático'),
+              subtitle: const Text(
+                'Uma vez por dia, ao abrir o app, numa área privada do Avia!',
+              ),
+              value: ref.watch(driveAutomaticoProvider).value ?? false,
+              onChanged: _ocupado
+                  ? null
+                  : (ligar) => _executar(() => _ligarDriveAutomatico(ligar)),
+            ),
+            OutlinedButton.icon(
+              onPressed: _ocupado ? null : () => _executar(_enviarAoDrive),
+              icon: const Icon(Icons.cloud_upload),
+              label: const Text('Salvar no Drive agora'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _ocupado ? null : () => _executar(_restaurarDoDrive),
+              icon: const Icon(Icons.cloud_download),
+              label: const Text('Restaurar do Drive'),
+            ),
+            const SizedBox(height: 24),
+            Text('Segurança', style: textos.titleLarge),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Bloquear com digital ou senha'),
+              subtitle: const Text('Também esconde o app nos recentes'),
+              value: ref.watch(bloqueioLigadoProvider).value ?? false,
+              onChanged: _ocupado
+                  ? null
+                  : (ligar) => _executar(() => _ligarBloqueio(ligar)),
             ),
           ],
         ),

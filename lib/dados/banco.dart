@@ -20,6 +20,8 @@ part 'banco.g.dart';
     Categorias,
     Entradas,
     Anexos,
+    Grupos,
+    MembrosDeGrupo,
   ],
 )
 class Banco extends _$Banco {
@@ -28,7 +30,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -49,6 +51,11 @@ class Banco extends _$Banco {
         await m.createTable(anexos);
         await m.addColumn(boletos, boletos.categoriaId);
         await m.addColumn(compras, compras.categoriaId);
+      }
+      if (de < 5) {
+        await m.createTable(grupos);
+        await m.createTable(membrosDeGrupo);
+        await m.addColumn(compras, compras.grupoId);
       }
       if (de < 3) {
         await m.createTable(recorrencias);

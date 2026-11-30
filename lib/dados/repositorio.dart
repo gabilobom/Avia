@@ -16,7 +16,10 @@ class DadosCompra {
     required this.partes,
     this.mensal = false,
     this.categoriaId,
+    this.grupoId,
   });
+
+  final int? grupoId;
 
   final int? categoriaId;
 

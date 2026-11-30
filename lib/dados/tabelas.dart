@@ -6,6 +6,23 @@ enum QuemArca { familia, eu }
 
 enum TipoDeAnexo { documento, comprovante }
 
+class Grupos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+  TextColumn get criadoEm => text().map(const ConversorDia())();
+}
+
+@DataClassName('MembroDoGrupo')
+class MembrosDeGrupo extends Table {
+  IntColumn get grupoId =>
+      integer().references(Grupos, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pessoaId => integer().references(Pessoas, #id)();
+  IntColumn get cotas => integer()();
+
+  @override
+  Set<Column> get primaryKey => {grupoId, pessoaId};
+}
+
 @DataClassName('Categoria')
 class Categorias extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -104,6 +121,11 @@ class Compras extends Table {
   TextColumn get ultimaCompetencia => text().nullable()();
   IntColumn get categoriaId => integer().nullable().references(
     Categorias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get grupoId => integer().nullable().references(
+    Grupos,
     #id,
     onDelete: KeyAction.setNull,
   )();

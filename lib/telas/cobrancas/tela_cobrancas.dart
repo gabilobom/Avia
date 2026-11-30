@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../comum/componentes.dart';
-import 'formulario_cobranca.dart';
+import 'formulario_compra.dart';
 import 'item_cobranca.dart';
 
 class TelaCobrancas extends ConsumerStatefulWidget {
@@ -21,7 +21,7 @@ class _TelaCobrancasState extends ConsumerState<TelaCobrancas> {
     return Scaffold(
       appBar: AppBar(title: const Text('Cobranças')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirTela(context, const FormularioCobranca()),
+        onPressed: () => abrirTela(context, const FormularioCompra()),
         icon: const Icon(Icons.add),
         label: const Text('Cobrança'),
       ),

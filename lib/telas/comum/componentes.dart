@@ -127,6 +127,7 @@ class Formulario extends StatelessWidget {
     required this.chave,
     required this.campos,
     required this.aoSalvar,
+    this.antesDeSalvar,
     this.aoExcluir,
   });
 
@@ -134,6 +135,7 @@ class Formulario extends StatelessWidget {
   final GlobalKey<FormState> chave;
   final List<Widget> campos;
   final Future<void> Function() aoSalvar;
+  final Future<bool> Function()? antesDeSalvar;
   final VoidCallback? aoExcluir;
 
   @override
@@ -164,6 +166,8 @@ class Formulario extends StatelessWidget {
                   onPressed: () async {
                     if (!chave.currentState!.validate()) return;
                     final navegador = Navigator.of(context);
+                    final confirmar = antesDeSalvar;
+                    if (confirmar != null && !await confirmar()) return;
                     await aoSalvar();
                     navegador.pop();
                   },

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dominio/resumo.dart';
+import '../ajustes/tela_chaves.dart';
 import '../boletos/formulario_boleto.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
@@ -35,7 +36,16 @@ class TelaInicio extends ConsumerWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Avia!')),
+      appBar: AppBar(
+        title: const Text('Avia!'),
+        actions: [
+          IconButton(
+            tooltip: 'Chaves Pix',
+            onPressed: () => abrirTela(context, const TelaChaves()),
+            icon: const Icon(Icons.pix),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioBoleto()),
         icon: const Icon(Icons.add),

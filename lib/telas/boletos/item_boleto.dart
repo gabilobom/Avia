@@ -7,6 +7,7 @@ import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
+import 'envio_boleto.dart';
 import 'formulario_boleto.dart';
 
 class ItemBoleto extends ConsumerWidget {
@@ -59,10 +60,21 @@ class ItemBoleto extends ConsumerWidget {
         ),
       ),
       isThreeLine: true,
-      trailing: IconButton(
-        tooltip: paga ? 'Voltar para pendente' : 'Marcar como pago',
-        onPressed: alternarPagamento,
-        icon: Icon(paga ? Icons.check_circle : Icons.check_circle_outline),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!paga && item.codigo != null)
+            IconButton(
+              tooltip: 'Enviar no WhatsApp',
+              onPressed: () => abrirEnvioDeBoleto(context, item),
+              icon: const Icon(Icons.send),
+            ),
+          IconButton(
+            tooltip: paga ? 'Voltar para pendente' : 'Marcar como pago',
+            onPressed: alternarPagamento,
+            icon: Icon(paga ? Icons.check_circle : Icons.check_circle_outline),
+          ),
+        ],
       ),
       onTap: () => abrirTela(context, FormularioBoleto(item: item)),
     );

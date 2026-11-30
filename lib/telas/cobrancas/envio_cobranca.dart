@@ -1,0 +1,125 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../../dados/banco.dart';
+import '../../dominio/mensagens.dart';
+import '../../dominio/modelos.dart';
+import '../ajustes/formulario_chave.dart';
+import '../comum/componentes.dart';
+import '../comum/whatsapp.dart';
+
+void abrirEnvioDeCobranca(BuildContext context, CobrancaDetalhada item) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) =>
+        _EnvioCobranca(pessoa: item.pessoa, mes: item.cobranca.vencimento),
+  );
+}
+
+class _EnvioCobranca extends ConsumerStatefulWidget {
+  const _EnvioCobranca({required this.pessoa, required this.mes});
+
+  final Pessoa pessoa;
+  final DateTime mes;
+
+  @override
+  ConsumerState<_EnvioCobranca> createState() => _EnvioCobrancaState();
+}
+
+class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
+  int? _chaveId;
+
+  @override
+  Widget build(BuildContext context) {
+    final pessoa = widget.pessoa;
+    final itens = cobrancasDoMes(
+      ref.watch(cobrancasProvider).value ?? const [],
+      pessoaId: pessoa.id,
+      mes: widget.mes,
+    );
+    final chaves = ref.watch(chavesPixProvider).value ?? const <ChavePix>[];
+    final chave =
+        chaves.where((c) => c.id == _chaveId).firstOrNull ?? chaves.firstOrNull;
+    final mensagem = mensagemDeCobranca(
+      nome: pessoa.nome,
+      mes: widget.mes,
+      itens: itens,
+    );
+
+    Future<void> enviarCobranca() async {
+      final repositorio = ref.read(repositorioProvider);
+      final ids = [for (final item in itens) item.cobranca.id];
+      final abriu = await enviarNoWhatsApp(
+        context,
+        ref,
+        mensagem,
+        telefone: pessoa.telefone,
+      );
+      if (!abriu || !context.mounted) return;
+      if (!await perguntarSeEnviou(context)) return;
+      await repositorio.marcarCobrancasEnviadas(ids, DateTime.now());
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [
+          Text(
+            'Cobrar ${pessoa.nome}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          if (itens.isEmpty)
+            const Text('Nada em aberto até este mês.')
+          else
+            Text(mensagem),
+          FilledButton.icon(
+            onPressed: itens.isEmpty ? null : enviarCobranca,
+            icon: const Icon(Icons.message),
+            label: const Text('1. Enviar cobrança'),
+          ),
+          if (chave == null)
+            OutlinedButton.icon(
+              onPressed: () => abrirTela(context, const FormularioChave()),
+              icon: const Icon(Icons.add),
+              label: const Text('Cadastrar chave Pix'),
+            )
+          else ...[
+            DropdownButtonFormField<int>(
+              key: ValueKey((chaves.length, chave.id)),
+              initialValue: chave.id,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Chave Pix'),
+              items: [
+                for (final c in chaves)
+                  DropdownMenuItem(
+                    value: c.id,
+                    child: Text(
+                      '${c.apelido} · ${c.chave}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: (id) => setState(() => _chaveId = id),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => enviarNoWhatsApp(
+                context,
+                ref,
+                chave.chave,
+                telefone: pessoa.telefone,
+              ),
+              icon: const Icon(Icons.pix),
+              label: const Text('2. Enviar só a chave Pix'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

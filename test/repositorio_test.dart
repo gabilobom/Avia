@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
+import 'package:avia/dominio/parcelamento.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,7 +24,20 @@ void main() {
     return pessoas.singleWhere((p) => !p.ehEu).id;
   }
 
-  DadosCobranca dados(int pessoaId, int valor) => DadosCobranca(
+  DadosCompra compra(List<Parte> partes, int total, {int parcelas = 1}) =>
+      DadosCompra(
+        descricao: 'Mercado',
+        valorTotal: total,
+        quantidade: parcelas,
+        dataCompra: dia,
+        primeiroVencimento: dia,
+        partes: partes,
+      );
+
+  DadosCompra simples(int pessoaId, int valor) =>
+      compra([Parte(pessoaId: pessoaId, valor: valor)], valor);
+
+  DadosCobranca edicao(int pessoaId, int valor) => DadosCobranca(
     descricao: 'Mercado',
     valor: valor,
     pessoaId: pessoaId,
@@ -41,7 +55,7 @@ void main() {
   });
 
   test('recebe o saldo uma única vez e permite desfazer', () async {
-    await repositorio.criarCobranca(dados(await criarPessoa(), 5000));
+    await repositorio.criarCompra(simples(await criarPessoa(), 5000));
     final id = (await repositorio.observarCobrancas().first).single.cobranca.id;
 
     await repositorio.receberSaldo(id, dia);
@@ -57,10 +71,10 @@ void main() {
 
   test('edita a cobrança, a parcela e a compra juntas', () async {
     final pessoa = await criarPessoa();
-    await repositorio.criarCobranca(dados(pessoa, 5000));
+    await repositorio.criarCompra(simples(pessoa, 5000));
     final atual = (await repositorio.observarCobrancas().first).single;
 
-    await repositorio.atualizarCobranca(atual, dados(pessoa, 7000));
+    await repositorio.atualizarCobranca(atual, edicao(pessoa, 7000));
 
     final item = (await repositorio.observarCobrancas().first).single;
     expect(item.cobranca.valor, 7000);
@@ -69,7 +83,7 @@ void main() {
   });
 
   test('excluir a cobrança apaga parcela e recebimentos', () async {
-    await repositorio.criarCobranca(dados(await criarPessoa(), 5000));
+    await repositorio.criarCompra(simples(await criarPessoa(), 5000));
     final item = (await repositorio.observarCobrancas().first).single;
     await repositorio.receberSaldo(item.cobranca.id, dia);
 
@@ -82,7 +96,7 @@ void main() {
 
   test('pessoa com histórico é desativada, sem histórico é apagada', () async {
     final comHistorico = await criarPessoa();
-    await repositorio.criarCobranca(dados(comHistorico, 100));
+    await repositorio.criarCompra(simples(comHistorico, 100));
     await repositorio.salvarPessoa(nome: 'Beto');
     final beto = (await repositorio.observarPessoas().first).singleWhere(
       (p) => p.nome == 'Beto',
@@ -94,6 +108,47 @@ void main() {
     final pessoas = await repositorio.observarPessoas().first;
     expect(pessoas.singleWhere((p) => p.id == comHistorico).ativo, isFalse);
     expect(pessoas.where((p) => p.id == beto.id), isEmpty);
+  });
+
+  test('parcela a compra e preserva a parte própria ao editar', () async {
+    final pessoa = await criarPessoa();
+    await repositorio.criarCompra(
+      compra([Parte(pessoaId: pessoa, valor: 6000)], 9000, parcelas: 3),
+    );
+    var itens = await repositorio.observarCobrancas().first;
+
+    expect(itens.map((c) => c.cobranca.valor), [2000, 2000, 2000]);
+    expect(itens.first.titulo, 'Mercado (1/3)');
+    expect(itens.last.cobranca.vencimento, DateTime(2027, 2, 5));
+
+    await repositorio.atualizarCobranca(itens.first, edicao(pessoa, 2500));
+    itens = await repositorio.observarCobrancas().first;
+    final editada = itens.singleWhere((c) => c.parcela.numero == 1);
+
+    expect(editada.compra.valorTotal, 9500);
+    expect(editada.parcela.valor, 3500);
+
+    await repositorio.excluirCobranca(editada);
+    expect(await banco.select(banco.compras).get(), hasLength(1));
+    expect(await banco.select(banco.parcelas).get(), hasLength(3));
+
+    await repositorio.excluirCompra(editada.compra.id);
+    expect(await banco.select(banco.parcelas).get(), isEmpty);
+    expect(await banco.select(banco.cobrancas).get(), isEmpty);
+  });
+
+  test('mantém uma única chave Pix padrão', () async {
+    for (final apelido in ['A', 'B']) {
+      await repositorio.salvarChave(
+        apelido: apelido,
+        tipo: 'E-mail',
+        chave: 'teste@exemplo.com',
+        padrao: true,
+      );
+    }
+    final chaves = await repositorio.observarChaves().first;
+
+    expect(chaves.where((c) => c.padrao).single.apelido, 'B');
   });
 
   test('os dados continuam depois de reabrir o banco', () async {

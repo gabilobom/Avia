@@ -2528,6 +2528,355 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
   }
 }
 
+class $ChavesPixTable extends ChavesPix
+    with TableInfo<$ChavesPixTable, ChavePix> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ChavesPixTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _apelidoMeta = const VerificationMeta(
+    'apelido',
+  );
+  @override
+  late final GeneratedColumn<String> apelido = GeneratedColumn<String>(
+    'apelido',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _chaveMeta = const VerificationMeta('chave');
+  @override
+  late final GeneratedColumn<String> chave = GeneratedColumn<String>(
+    'chave',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 140,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _padraoMeta = const VerificationMeta('padrao');
+  @override
+  late final GeneratedColumn<bool> padrao = GeneratedColumn<bool>(
+    'padrao',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("padrao" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, apelido, tipo, chave, padrao];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'chaves_pix';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ChavePix> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('apelido')) {
+      context.handle(
+        _apelidoMeta,
+        apelido.isAcceptableOrUnknown(data['apelido']!, _apelidoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_apelidoMeta);
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tipoMeta);
+    }
+    if (data.containsKey('chave')) {
+      context.handle(
+        _chaveMeta,
+        chave.isAcceptableOrUnknown(data['chave']!, _chaveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_chaveMeta);
+    }
+    if (data.containsKey('padrao')) {
+      context.handle(
+        _padraoMeta,
+        padrao.isAcceptableOrUnknown(data['padrao']!, _padraoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ChavePix map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ChavePix(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      apelido: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}apelido'],
+      )!,
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      chave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave'],
+      )!,
+      padrao: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}padrao'],
+      )!,
+    );
+  }
+
+  @override
+  $ChavesPixTable createAlias(String alias) {
+    return $ChavesPixTable(attachedDatabase, alias);
+  }
+}
+
+class ChavePix extends DataClass implements Insertable<ChavePix> {
+  final int id;
+  final String apelido;
+  final String tipo;
+  final String chave;
+  final bool padrao;
+  const ChavePix({
+    required this.id,
+    required this.apelido,
+    required this.tipo,
+    required this.chave,
+    required this.padrao,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['apelido'] = Variable<String>(apelido);
+    map['tipo'] = Variable<String>(tipo);
+    map['chave'] = Variable<String>(chave);
+    map['padrao'] = Variable<bool>(padrao);
+    return map;
+  }
+
+  ChavesPixCompanion toCompanion(bool nullToAbsent) {
+    return ChavesPixCompanion(
+      id: Value(id),
+      apelido: Value(apelido),
+      tipo: Value(tipo),
+      chave: Value(chave),
+      padrao: Value(padrao),
+    );
+  }
+
+  factory ChavePix.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ChavePix(
+      id: serializer.fromJson<int>(json['id']),
+      apelido: serializer.fromJson<String>(json['apelido']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      chave: serializer.fromJson<String>(json['chave']),
+      padrao: serializer.fromJson<bool>(json['padrao']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'apelido': serializer.toJson<String>(apelido),
+      'tipo': serializer.toJson<String>(tipo),
+      'chave': serializer.toJson<String>(chave),
+      'padrao': serializer.toJson<bool>(padrao),
+    };
+  }
+
+  ChavePix copyWith({
+    int? id,
+    String? apelido,
+    String? tipo,
+    String? chave,
+    bool? padrao,
+  }) => ChavePix(
+    id: id ?? this.id,
+    apelido: apelido ?? this.apelido,
+    tipo: tipo ?? this.tipo,
+    chave: chave ?? this.chave,
+    padrao: padrao ?? this.padrao,
+  );
+  ChavePix copyWithCompanion(ChavesPixCompanion data) {
+    return ChavePix(
+      id: data.id.present ? data.id.value : this.id,
+      apelido: data.apelido.present ? data.apelido.value : this.apelido,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      chave: data.chave.present ? data.chave.value : this.chave,
+      padrao: data.padrao.present ? data.padrao.value : this.padrao,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChavePix(')
+          ..write('id: $id, ')
+          ..write('apelido: $apelido, ')
+          ..write('tipo: $tipo, ')
+          ..write('chave: $chave, ')
+          ..write('padrao: $padrao')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, apelido, tipo, chave, padrao);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ChavePix &&
+          other.id == this.id &&
+          other.apelido == this.apelido &&
+          other.tipo == this.tipo &&
+          other.chave == this.chave &&
+          other.padrao == this.padrao);
+}
+
+class ChavesPixCompanion extends UpdateCompanion<ChavePix> {
+  final Value<int> id;
+  final Value<String> apelido;
+  final Value<String> tipo;
+  final Value<String> chave;
+  final Value<bool> padrao;
+  const ChavesPixCompanion({
+    this.id = const Value.absent(),
+    this.apelido = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.chave = const Value.absent(),
+    this.padrao = const Value.absent(),
+  });
+  ChavesPixCompanion.insert({
+    this.id = const Value.absent(),
+    required String apelido,
+    required String tipo,
+    required String chave,
+    this.padrao = const Value.absent(),
+  }) : apelido = Value(apelido),
+       tipo = Value(tipo),
+       chave = Value(chave);
+  static Insertable<ChavePix> custom({
+    Expression<int>? id,
+    Expression<String>? apelido,
+    Expression<String>? tipo,
+    Expression<String>? chave,
+    Expression<bool>? padrao,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (apelido != null) 'apelido': apelido,
+      if (tipo != null) 'tipo': tipo,
+      if (chave != null) 'chave': chave,
+      if (padrao != null) 'padrao': padrao,
+    });
+  }
+
+  ChavesPixCompanion copyWith({
+    Value<int>? id,
+    Value<String>? apelido,
+    Value<String>? tipo,
+    Value<String>? chave,
+    Value<bool>? padrao,
+  }) {
+    return ChavesPixCompanion(
+      id: id ?? this.id,
+      apelido: apelido ?? this.apelido,
+      tipo: tipo ?? this.tipo,
+      chave: chave ?? this.chave,
+      padrao: padrao ?? this.padrao,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (apelido.present) {
+      map['apelido'] = Variable<String>(apelido.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (chave.present) {
+      map['chave'] = Variable<String>(chave.value);
+    }
+    if (padrao.present) {
+      map['padrao'] = Variable<bool>(padrao.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ChavesPixCompanion(')
+          ..write('id: $id, ')
+          ..write('apelido: $apelido, ')
+          ..write('tipo: $tipo, ')
+          ..write('chave: $chave, ')
+          ..write('padrao: $padrao')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Banco extends GeneratedDatabase {
   _$Banco(QueryExecutor e) : super(e);
   $BancoManager get managers => $BancoManager(this);
@@ -2537,6 +2886,7 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $ParcelasTable parcelas = $ParcelasTable(this);
   late final $CobrancasTable cobrancas = $CobrancasTable(this);
   late final $RecebimentosTable recebimentos = $RecebimentosTable(this);
+  late final $ChavesPixTable chavesPix = $ChavesPixTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2548,6 +2898,7 @@ abstract class _$Banco extends GeneratedDatabase {
     parcelas,
     cobrancas,
     recebimentos,
+    chavesPix,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4916,6 +5267,201 @@ typedef $$RecebimentosTableProcessedTableManager =
       Recebimento,
       PrefetchHooks Function({bool cobrancaId})
     >;
+typedef $$ChavesPixTableCreateCompanionBuilder = ChavesPixCompanion Function({
+  Value<int> id,
+  required String apelido,
+  required String tipo,
+  required String chave,
+  Value<bool> padrao,
+});
+typedef $$ChavesPixTableUpdateCompanionBuilder = ChavesPixCompanion Function({
+  Value<int> id,
+  Value<String> apelido,
+  Value<String> tipo,
+  Value<String> chave,
+  Value<bool> padrao,
+});
+
+class $$ChavesPixTableFilterComposer
+    extends Composer<_$Banco, $ChavesPixTable> {
+  $$ChavesPixTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get apelido => $composableBuilder(
+    column: $table.apelido,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ChavesPixTableOrderingComposer
+    extends Composer<_$Banco, $ChavesPixTable> {
+  $$ChavesPixTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get apelido => $composableBuilder(
+    column: $table.apelido,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chave => $composableBuilder(
+    column: $table.chave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get padrao => $composableBuilder(
+    column: $table.padrao,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ChavesPixTableAnnotationComposer
+    extends Composer<_$Banco, $ChavesPixTable> {
+  $$ChavesPixTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get apelido =>
+      $composableBuilder(column: $table.apelido, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get chave =>
+      $composableBuilder(column: $table.chave, builder: (column) => column);
+
+  GeneratedColumn<bool> get padrao =>
+      $composableBuilder(column: $table.padrao, builder: (column) => column);
+}
+
+class $$ChavesPixTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $ChavesPixTable,
+          ChavePix,
+          $$ChavesPixTableFilterComposer,
+          $$ChavesPixTableOrderingComposer,
+          $$ChavesPixTableAnnotationComposer,
+          $$ChavesPixTableCreateCompanionBuilder,
+          $$ChavesPixTableUpdateCompanionBuilder,
+          (ChavePix, BaseReferences<_$Banco, $ChavesPixTable, ChavePix>),
+          ChavePix,
+          PrefetchHooks Function()
+        > {
+  $$ChavesPixTableTableManager(_$Banco db, $ChavesPixTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ChavesPixTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ChavesPixTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ChavesPixTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> apelido = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<String> chave = const Value.absent(),
+                Value<bool> padrao = const Value.absent(),
+              }) => ChavesPixCompanion(
+                id: id,
+                apelido: apelido,
+                tipo: tipo,
+                chave: chave,
+                padrao: padrao,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String apelido,
+                required String tipo,
+                required String chave,
+                Value<bool> padrao = const Value.absent(),
+              }) => ChavesPixCompanion.insert(
+                id: id,
+                apelido: apelido,
+                tipo: tipo,
+                chave: chave,
+                padrao: padrao,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ChavesPixTable, ChavePix>(table),
+                  BaseReferences<_$Banco, $ChavesPixTable, ChavePix>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ChavesPixTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $ChavesPixTable,
+      ChavePix,
+      $$ChavesPixTableFilterComposer,
+      $$ChavesPixTableOrderingComposer,
+      $$ChavesPixTableAnnotationComposer,
+      $$ChavesPixTableCreateCompanionBuilder,
+      $$ChavesPixTableUpdateCompanionBuilder,
+      (ChavePix, BaseReferences<_$Banco, $ChavesPixTable, ChavePix>),
+      ChavePix,
+      PrefetchHooks Function()
+    >;
 
 class $BancoManager {
   final _$Banco _db;
@@ -4932,4 +5478,6 @@ class $BancoManager {
       $$CobrancasTableTableManager(_db, _db.cobrancas);
   $$RecebimentosTableTableManager get recebimentos =>
       $$RecebimentosTableTableManager(_db, _db.recebimentos);
+  $$ChavesPixTableTableManager get chavesPix =>
+      $$ChavesPixTableTableManager(_db, _db.chavesPix);
 }

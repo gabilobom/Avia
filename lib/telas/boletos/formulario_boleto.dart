@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../../dominio/boleto.dart';
 import '../../dominio/codigo.dart';
 import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
@@ -31,6 +32,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   );
   late final _codigo = TextEditingController(text: widget.item?.codigo);
   late DateTime? _vencimento = _boleto?.vencimento;
+  late String _digitosLidos = apenasDigitos(widget.item?.codigo ?? '');
   late int? _responsavelId = _boleto?.responsavelId;
   late bool _meuDinheiro = _boleto?.quemArca == QuemArca.eu;
 
@@ -42,9 +44,55 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     super.dispose();
   }
 
+  CodigoBoleto? get _lido =>
+      lerCodigoBoleto(_codigo.text, ref.read(hojeProvider));
+
+  void _aoMudarCodigo(String texto) {
+    final digitos = apenasDigitos(texto);
+    if (digitos == _digitosLidos) return;
+    _digitosLidos = digitos;
+    final lido = _lido;
+    setState(() {
+      if (lido?.valorCentavos case final valor?) {
+        _valor.text = centavosParaCampo(valor);
+      }
+      _vencimento = lido?.vencimento ?? _vencimento;
+    });
+  }
+
+  Future<bool> _confirmarCodigo() async {
+    if (_codigo.text.trim().isEmpty || _lido != null) return true;
+    final salvar = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Confira o código'),
+        content: const Text(
+          'Os dígitos verificadores não conferem. Pode haver erro de '
+          'digitação.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogo, true),
+            child: const Text('Salvar mesmo assim'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogo, false),
+            child: const Text('Corrigir'),
+          ),
+        ],
+      ),
+    );
+    return salvar ?? false;
+  }
+
   Future<void> _salvar() {
     final digitos = apenasDigitos(_codigo.text);
+    final lido = _lido;
     final ehBarras = digitos.length == tamanhoCodigoBarras;
+    final barras = lido?.codigoBarras ?? (ehBarras ? digitos : null);
+    final linha =
+        lido?.linhaDigitavel ?? (digitos.isEmpty || ehBarras ? null : digitos);
+    final mudouCodigo = (linha ?? barras) != widget.item?.codigo;
     final valor = lerCentavos(_valor.text);
     return ref
         .read(repositorioProvider)
@@ -53,8 +101,9 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             descricao: Value(_descricao.text.trim()),
             valorCentavos: Value(valor),
             vencimento: Value(_vencimento!),
-            codigoBarras: Value(ehBarras ? digitos : null),
-            linhaDigitavel: Value(digitos.isEmpty || ehBarras ? null : digitos),
+            codigoBarras: Value(barras),
+            linhaDigitavel: Value(linha),
+            enviadoEm: mudouCodigo ? const Value(null) : const Value.absent(),
             responsavelId: Value(_responsavelId),
             quemArca: Value(_meuDinheiro ? QuemArca.eu : QuemArca.familia),
           ),
@@ -85,6 +134,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     return Formulario(
       titulo: _boleto == null ? 'Novo boleto' : 'Boleto',
       chave: _chave,
+      antesDeSalvar: _confirmarCodigo,
       aoSalvar: _salvar,
       aoExcluir: _boleto == null ? null : _excluir,
       campos: [
@@ -118,9 +168,13 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           keyboardType: TextInputType.number,
           minLines: 1,
           maxLines: 3,
+          onChanged: _aoMudarCodigo,
           decoration: InputDecoration(
             labelText: 'Código de barras ou linha digitável',
-            helperText: 'Pode deixar em branco e preencher depois',
+            helperText: _lido == null
+                ? 'Pode deixar em branco e preencher depois'
+                : 'Código conferido. Revise valor e vencimento.',
+            helperMaxLines: 2,
             suffixIcon: IconButton(
               tooltip: 'Copiar código',
               onPressed: _copiarCodigo,

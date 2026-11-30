@@ -8,10 +8,12 @@ import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
 
-class FormularioCobranca extends ConsumerStatefulWidget {
-  const FormularioCobranca({super.key, this.item});
+enum _Exclusao { cobranca, compra }
 
-  final CobrancaDetalhada? item;
+class FormularioCobranca extends ConsumerStatefulWidget {
+  const FormularioCobranca({super.key, required this.item});
+
+  final CobrancaDetalhada item;
 
   @override
   ConsumerState<FormularioCobranca> createState() => _FormularioCobrancaState();
@@ -20,14 +22,13 @@ class FormularioCobranca extends ConsumerStatefulWidget {
 class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
   final _chave = GlobalKey<FormState>();
   late final _atual = widget.item;
-  late final _descricao = TextEditingController(text: _atual?.compra.descricao);
+  late final _descricao = TextEditingController(text: _atual.compra.descricao);
   late final _valor = TextEditingController(
-    text: _atual == null ? '' : centavosParaCampo(_atual.cobranca.valor),
+    text: centavosParaCampo(_atual.cobranca.valor),
   );
-  late int? _pessoaId = _atual?.pessoa.id;
-  late DateTime? _dataCompra =
-      _atual?.compra.dataCompra ?? ref.read(hojeProvider);
-  late DateTime? _vencimento = _atual?.cobranca.vencimento;
+  late int? _pessoaId = _atual.pessoa.id;
+  late DateTime? _dataCompra = _atual.compra.dataCompra;
+  late DateTime? _vencimento = _atual.cobranca.vencimento;
 
   @override
   void dispose() {
@@ -36,29 +37,58 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     super.dispose();
   }
 
-  Future<void> _salvar() {
-    final repositorio = ref.read(repositorioProvider);
-    final dados = DadosCobranca(
-      descricao: _descricao.text.trim(),
-      valor: lerCentavos(_valor.text)!,
-      pessoaId: _pessoaId!,
-      dataCompra: _dataCompra!,
-      vencimento: _vencimento!,
-    );
-    return _atual == null
-        ? repositorio.criarCobranca(dados)
-        : repositorio.atualizarCobranca(_atual, dados);
-  }
+  Future<void> _salvar() => ref
+      .read(repositorioProvider)
+      .atualizarCobranca(
+        _atual,
+        DadosCobranca(
+          descricao: _descricao.text.trim(),
+          valor: lerCentavos(_valor.text)!,
+          pessoaId: _pessoaId!,
+          dataCompra: _dataCompra!,
+          vencimento: _vencimento!,
+        ),
+      );
 
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
     final repositorio = ref.read(repositorioProvider);
-    final confirmou = await confirmarExclusao(
-      context,
-      'A cobrança e seus recebimentos serão apagados.',
+    final todas = ref.read(cobrancasProvider).value ?? const [];
+    final daCompra = todas.where((c) => c.compra.id == _atual.compra.id).length;
+    final escolha = await showDialog<_Exclusao>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Excluir?'),
+        content: Text(
+          daCompra > 1
+              ? 'Esta compra tem $daCompra cobranças. Os recebimentos do que '
+                    'for excluído também serão apagados.'
+              : 'A cobrança e seus recebimentos serão apagados.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogo),
+            child: const Text('Cancelar'),
+          ),
+          if (daCompra > 1)
+            TextButton(
+              onPressed: () => Navigator.pop(dialogo, _Exclusao.compra),
+              child: const Text('A compra inteira'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogo, _Exclusao.cobranca),
+            child: Text(daCompra > 1 ? 'Só esta' : 'Excluir'),
+          ),
+        ],
+      ),
     );
-    if (!confirmou) return;
-    await repositorio.excluirCobranca(_atual!);
+    if (escolha == null) return;
+    switch (escolha) {
+      case _Exclusao.cobranca:
+        await repositorio.excluirCobranca(_atual);
+      case _Exclusao.compra:
+        await repositorio.excluirCompra(_atual.compra.id);
+    }
     navegador.pop();
   }
 
@@ -69,10 +99,10 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
         .toList();
 
     return Formulario(
-      titulo: _atual == null ? 'Nova cobrança' : 'Cobrança',
+      titulo: _atual.titulo,
       chave: _chave,
       aoSalvar: _salvar,
-      aoExcluir: _atual == null ? null : _excluir,
+      aoExcluir: _excluir,
       campos: [
         DropdownButtonFormField<int>(
           key: ValueKey(pessoas.length),

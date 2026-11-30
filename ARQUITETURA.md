@@ -94,7 +94,6 @@ Convenções: dinheiro em **centavos** (inteiro), vencimento como data sem hora 
 | `recorrencias` | id, nome, categoria_id, dia_vencimento, valor_estimado, responsavel_id, quem_arca, ativa |
 | `boletos` | id, recorrencia_id, competencia, descricao, categoria_id, valor (opcional), vencimento, codigo_barras, linha_digitavel, responsavel_id, quem_arca, enviado_em, pago_em, repasse_em |
 | `compras` | id, descricao, categoria_id, data_compra, valor_total, qtd_parcelas, mensal, ativa |
-| `compra_divisoes` | id, compra_id, pessoa_id, valor |
 | `parcelas` | id, compra_id, numero, competencia, valor |
 | `cobrancas` | id, parcela_id, pessoa_id, valor, vencimento, enviada_em |
 | `recebimentos` | id, cobranca_id, valor, recebido_em |
@@ -106,7 +105,7 @@ Regras de integridade:
 
 - `recorrencia_id + competencia` é único, para não gerar o mesmo boleto duas vezes.
 - Pessoa com histórico é desativada, não apagada.
-- A parte própria de uma parcela é o valor dela menos a soma das cobranças.
+- A divisão fica registrada nas cobranças de cada parcela. A parte própria é o valor da parcela menos a soma delas.
 - Na divisão em parcelas, os centavos que sobram vão para as primeiras. A soma sempre fecha com o total.
 - Recorrência no dia 29, 30 ou 31 usa o último dia em meses mais curtos.
 
@@ -248,9 +247,9 @@ Android:
 
 - [x] **0. Ambiente:** instalar JDK, Flutter e Android SDK no WSL; rodar um app vazio no celular.
   *Pronto quando:* o APK abre no aparelho.
-- [ ] **1. Base** (implementada, falta conferir no celular)**:** banco, pessoas, boletos, cobranças simples, marcar como pago ou recebido.
+- [x] **1. Base:** banco, pessoas, boletos, cobranças simples, marcar como pago ou recebido.
   *Pronto quando:* os dados continuam após fechar o app.
-- [ ] **2. Códigos e WhatsApp:** linha digitável, parcelas, divisão, envio.
+- [ ] **2. Códigos e WhatsApp** (implementada, falta conferir com boleto real)**:** linha digitável, parcelas, divisão, envio.
   *Pronto quando:* testes das regras passam e um boleto real é enviado corretamente.
 - [ ] **3. Rotina:** notificações, recorrências, backup e restauração.
   *Pronto quando:* avisos chegam após reiniciar o celular e um backup é restaurado. **A partir daqui, uso no dia a dia.**

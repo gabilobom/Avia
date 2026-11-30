@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/datas.dart';
 import '../dados/banco.dart';
@@ -30,6 +31,15 @@ final pessoasProvider = StreamProvider<List<Pessoa>>(
 
 final boletosProvider = StreamProvider<List<BoletoDetalhado>>(
   (ref) => ref.watch(repositorioProvider).observarBoletos(),
+);
+
+final chavesPixProvider = StreamProvider<List<ChavePix>>(
+  (ref) => ref.watch(repositorioProvider).observarChaves(),
+);
+
+final abrirLinkProvider = Provider<Future<bool> Function(Uri)>(
+  (ref) =>
+      (link) => launchUrl(link, mode: LaunchMode.externalApplication),
 );
 
 final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(

@@ -8,14 +8,22 @@ export 'tabelas.dart' show QuemArca;
 part 'banco.g.dart';
 
 @DriftDatabase(
-  tables: [Pessoas, Boletos, Compras, Parcelas, Cobrancas, Recebimentos],
+  tables: [
+    Pessoas,
+    Boletos,
+    Compras,
+    Parcelas,
+    Cobrancas,
+    Recebimentos,
+    ChavesPix,
+  ],
 )
 class Banco extends _$Banco {
   Banco([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'avia'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -23,6 +31,9 @@ class Banco extends _$Banco {
       await m.createAll();
       await into(pessoas)
           .insert(PessoasCompanion.insert(nome: 'Eu', ehEu: const Value(true)));
+    },
+    onUpgrade: (m, de, _) async {
+      if (de < 2) await m.createTable(chavesPix);
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

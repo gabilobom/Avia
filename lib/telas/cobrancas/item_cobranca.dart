@@ -7,6 +7,7 @@ import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
+import 'envio_cobranca.dart';
 import 'formulario_cobranca.dart';
 
 class ItemCobranca extends ConsumerWidget {
@@ -58,7 +59,7 @@ class ItemCobranca extends ConsumerWidget {
 
     return ListTile(
       leading: const Icon(Icons.pix),
-      title: Text('${item.pessoa.nome} · ${item.compra.descricao}'),
+      title: Text('${item.pessoa.nome} · ${item.titulo}'),
       subtitle: Text.rich(
         TextSpan(
           text:
@@ -75,10 +76,23 @@ class ItemCobranca extends ConsumerWidget {
         ),
       ),
       isThreeLine: true,
-      trailing: IconButton(
-        tooltip: recebida ? 'Desfazer recebimento' : 'Marcar como recebido',
-        onPressed: alternarRecebimento,
-        icon: Icon(recebida ? Icons.check_circle : Icons.check_circle_outline),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!recebida)
+            IconButton(
+              tooltip: 'Cobrar no WhatsApp',
+              onPressed: () => abrirEnvioDeCobranca(context, item),
+              icon: const Icon(Icons.send),
+            ),
+          IconButton(
+            tooltip: recebida ? 'Desfazer recebimento' : 'Marcar como recebido',
+            onPressed: alternarRecebimento,
+            icon: Icon(
+              recebida ? Icons.check_circle : Icons.check_circle_outline,
+            ),
+          ),
+        ],
       ),
       onTap: () => abrirTela(context, FormularioCobranca(item: item)),
     );

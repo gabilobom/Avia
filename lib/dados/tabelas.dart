@@ -77,3 +77,12 @@ class Recebimentos extends Table {
   IntColumn get valor => integer()();
   TextColumn get recebidoEm => text().map(const ConversorDia())();
 }
+
+@DataClassName('ChavePix')
+class ChavesPix extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get apelido => text().withLength(min: 1, max: 40)();
+  TextColumn get tipo => text()();
+  TextColumn get chave => text().withLength(min: 1, max: 140)();
+  BoolColumn get padrao => boolean().withDefault(const Constant(false))();
+}

@@ -2,7 +2,26 @@ import 'package:drift/drift.dart';
 
 import '../core/datas.dart';
 import '../dominio/modelos.dart';
+import '../dominio/parcelamento.dart';
 import 'banco.dart';
+
+class DadosCompra {
+  const DadosCompra({
+    required this.descricao,
+    required this.valorTotal,
+    required this.quantidade,
+    required this.dataCompra,
+    required this.primeiroVencimento,
+    required this.partes,
+  });
+
+  final String descricao;
+  final int valorTotal;
+  final int quantidade;
+  final DateTime dataCompra;
+  final DateTime primeiroVencimento;
+  final List<Parte> partes;
+}
 
 class DadosCobranca {
   const DadosCobranca({
@@ -140,6 +159,7 @@ class Repositorio {
         for (final linha in linhas)
           CobrancaDetalhada(
             cobranca: linha.readTable(banco.cobrancas),
+            parcela: linha.readTable(banco.parcelas),
             compra: linha.readTable(banco.compras),
             pessoa: linha.readTable(banco.pessoas),
             recebido: linha.read(recebido) ?? 0,
@@ -148,70 +168,142 @@ class Repositorio {
     );
   }
 
-  Future<void> criarCobranca(DadosCobranca dados) =>
-      banco.transaction(() async {
-        final compraId = await banco
-            .into(banco.compras)
-            .insert(
-              ComprasCompanion.insert(
-                descricao: dados.descricao,
-                dataCompra: dados.dataCompra,
-                valorTotal: dados.valor,
-              ),
-            );
+  Future<void> criarCompra(DadosCompra dados) {
+    final plano = planejarParcelas(
+      total: dados.valorTotal,
+      quantidade: dados.quantidade,
+      primeiroVencimento: dados.primeiroVencimento,
+      partes: dados.partes,
+    );
+    return banco.transaction(() async {
+      final compraId = await banco
+          .into(banco.compras)
+          .insert(
+            ComprasCompanion.insert(
+              descricao: dados.descricao,
+              dataCompra: dados.dataCompra,
+              valorTotal: dados.valorTotal,
+              qtdParcelas: Value(dados.quantidade),
+            ),
+          );
+      for (final parcela in plano) {
         final parcelaId = await banco
             .into(banco.parcelas)
             .insert(
               ParcelasCompanion.insert(
                 compraId: compraId,
-                numero: 1,
-                competencia: competenciaDe(dados.vencimento),
-                valor: dados.valor,
+                numero: parcela.numero,
+                competencia: competenciaDe(parcela.vencimento),
+                valor: parcela.valor,
               ),
             );
-        await banco
-            .into(banco.cobrancas)
-            .insert(
-              CobrancasCompanion.insert(
-                parcelaId: parcelaId,
-                pessoaId: dados.pessoaId,
-                valor: dados.valor,
-                vencimento: dados.vencimento,
-              ),
-            );
-      });
+        for (final parte in parcela.partes) {
+          await banco
+              .into(banco.cobrancas)
+              .insert(
+                CobrancasCompanion.insert(
+                  parcelaId: parcelaId,
+                  pessoaId: parte.pessoaId,
+                  valor: parte.valor,
+                  vencimento: parcela.vencimento,
+                ),
+              );
+        }
+      }
+    });
+  }
 
   Future<void> atualizarCobranca(
     CobrancaDetalhada atual,
     DadosCobranca dados,
   ) => banco.transaction(() async {
+    final compra = await (banco.select(
+      banco.compras,
+    )..where((c) => c.id.equals(atual.compra.id))).getSingle();
+    final parcela = await (banco.select(
+      banco.parcelas,
+    )..where((p) => p.id.equals(atual.parcela.id))).getSingle();
+    final cobranca = await (banco.select(
+      banco.cobrancas,
+    )..where((c) => c.id.equals(atual.cobranca.id))).getSingle();
+    final diferenca = dados.valor - cobranca.valor;
+
     await (banco.update(
       banco.compras,
-    )..where((c) => c.id.equals(atual.compra.id))).write(
+    )..where((c) => c.id.equals(compra.id))).write(
       ComprasCompanion(
         descricao: Value(dados.descricao),
         dataCompra: Value(dados.dataCompra),
-        valorTotal: Value(dados.valor),
+        valorTotal: Value(compra.valorTotal + diferenca),
       ),
     );
     await (banco.update(
       banco.parcelas,
-    )..where((p) => p.id.equals(atual.cobranca.parcelaId))).write(
+    )..where((p) => p.id.equals(parcela.id))).write(
       ParcelasCompanion(
-        valor: Value(dados.valor),
+        valor: Value(parcela.valor + diferenca),
         competencia: Value(competenciaDe(dados.vencimento)),
       ),
     );
+    final mudouConteudo = diferenca != 0 || dados.pessoaId != cobranca.pessoaId;
     await (banco.update(
       banco.cobrancas,
-    )..where((c) => c.id.equals(atual.cobranca.id))).write(
+    )..where((c) => c.id.equals(cobranca.id))).write(
       CobrancasCompanion(
         pessoaId: Value(dados.pessoaId),
         valor: Value(dados.valor),
         vencimento: Value(dados.vencimento),
+        enviadaEm: mudouConteudo ? const Value(null) : const Value.absent(),
       ),
     );
   });
+
+  Future<void> marcarCobrancasEnviadas(List<int> ids, DateTime quando) =>
+      (banco.update(banco.cobrancas)..where((c) => c.id.isIn(ids))).write(
+        CobrancasCompanion(enviadaEm: Value(quando)),
+      );
+
+  Future<void> marcarBoletoEnviado(int id, DateTime quando) =>
+      (banco.update(banco.boletos)..where((b) => b.id.equals(id))).write(
+        BoletosCompanion(enviadoEm: Value(quando)),
+      );
+
+  Stream<List<ChavePix>> observarChaves() =>
+      (banco.select(banco.chavesPix)..orderBy([
+            (c) => OrderingTerm.desc(c.padrao),
+            (c) => OrderingTerm.asc(c.apelido.lower()),
+          ]))
+          .watch();
+
+  Future<void> salvarChave({
+    int? id,
+    required String apelido,
+    required String tipo,
+    required String chave,
+    required bool padrao,
+  }) => banco.transaction(() async {
+    if (padrao) {
+      await banco
+          .update(banco.chavesPix)
+          .write(const ChavesPixCompanion(padrao: Value(false)));
+    }
+    final dados = ChavesPixCompanion(
+      apelido: Value(apelido),
+      tipo: Value(tipo),
+      chave: Value(chave),
+      padrao: Value(padrao),
+    );
+    if (id == null) {
+      await banco.into(banco.chavesPix).insert(dados);
+    } else {
+      await (banco.update(
+        banco.chavesPix,
+      )..where((c) => c.id.equals(id))).write(dados);
+    }
+  });
+
+  Future<void> excluirChave(int id) =>
+      (banco.delete(banco.chavesPix)..where((c) => c.id.equals(id))).go();
 
   Future<void> receberSaldo(int cobrancaId, DateTime data) =>
       banco.transaction(() async {
@@ -241,7 +333,24 @@ class Repositorio {
     banco.recebimentos,
   )..where((r) => r.cobrancaId.equals(cobrancaId))).go();
 
-  Future<void> excluirCobranca(CobrancaDetalhada item) => (banco.delete(
-    banco.compras,
-  )..where((c) => c.id.equals(item.compra.id))).go();
+  Future<void> excluirCobranca(CobrancaDetalhada item) =>
+      banco.transaction(() async {
+        await (banco.delete(
+          banco.cobrancas,
+        )..where((c) => c.id.equals(item.cobranca.id))).go();
+        final restantes =
+            await (banco.select(banco.cobrancas).join([
+                    innerJoin(
+                      banco.parcelas,
+                      banco.parcelas.id.equalsExp(banco.cobrancas.parcelaId),
+                    ),
+                  ])
+                  ..where(banco.parcelas.compraId.equals(item.compra.id))
+                  ..limit(1))
+                .get();
+        if (restantes.isEmpty) await excluirCompra(item.compra.id);
+      });
+
+  Future<void> excluirCompra(int id) =>
+      (banco.delete(banco.compras)..where((c) => c.id.equals(id))).go();
 }

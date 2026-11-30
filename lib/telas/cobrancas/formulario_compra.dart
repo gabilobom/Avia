@@ -1,0 +1,221 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../../core/dinheiro.dart';
+import '../../dados/banco.dart';
+import '../../dados/repositorio.dart';
+import '../../dominio/parcelamento.dart';
+import '../comum/componentes.dart';
+
+class FormularioCompra extends ConsumerStatefulWidget {
+  const FormularioCompra({super.key});
+
+  @override
+  ConsumerState<FormularioCompra> createState() => _FormularioCompraState();
+}
+
+class _FormularioCompraState extends ConsumerState<FormularioCompra> {
+  final _chave = GlobalKey<FormState>();
+  final _descricao = TextEditingController();
+  final _valor = TextEditingController();
+  final _parcelas = TextEditingController(text: '1');
+  final _valores = <int, TextEditingController>{};
+  final _escolhidas = <int>[];
+  bool _partesIguais = true;
+  bool _euEntro = false;
+  late DateTime? _dataCompra = ref.read(hojeProvider);
+  DateTime? _vencimento;
+
+  @override
+  void dispose() {
+    _descricao.dispose();
+    _valor.dispose();
+    _parcelas.dispose();
+    for (final controle in _valores.values) {
+      controle.dispose();
+    }
+    super.dispose();
+  }
+
+  int? get _quantidade {
+    final numero = int.tryParse(_parcelas.text.trim());
+    return numero != null && numero >= 1 && numero <= maximoDeParcelas
+        ? numero
+        : null;
+  }
+
+  List<Parte>? _partes() {
+    final total = lerCentavos(_valor.text);
+    if (total == null || total <= 0 || _escolhidas.isEmpty) return null;
+    final List<int> valores;
+    if (_partesIguais) {
+      valores = dividirEmPartes(
+        total,
+        _escolhidas.length + (_euEntro ? 1 : 0),
+      ).take(_escolhidas.length).toList();
+    } else {
+      valores = [
+        for (final id in _escolhidas)
+          lerCentavos(_valores[id]?.text ?? '') ?? 0,
+      ];
+    }
+    final soma = valores.fold(0, (a, b) => a + b);
+    if (valores.any((v) => v <= 0) || soma > total) return null;
+    return [
+      for (final (i, id) in _escolhidas.indexed)
+        Parte(pessoaId: id, valor: valores[i]),
+    ];
+  }
+
+  Future<void> _salvar() => ref
+      .read(repositorioProvider)
+      .criarCompra(
+        DadosCompra(
+          descricao: _descricao.text.trim(),
+          valorTotal: lerCentavos(_valor.text)!,
+          quantidade: _quantidade!,
+          dataCompra: _dataCompra!,
+          primeiroVencimento: _vencimento!,
+          partes: _partes()!,
+        ),
+      );
+
+  String? _resumo(List<Pessoa> pessoas) {
+    final partes = _partes();
+    final quantidade = _quantidade;
+    if (partes == null || quantidade == null) return null;
+    final total = lerCentavos(_valor.text)!;
+    final minha = total - partes.fold<int>(0, (soma, p) => soma + p.valor);
+    String linha(String nome, int valor) => quantidade == 1
+        ? '$nome: ${formatarCentavos(valor)}'
+        : '$nome: ${formatarCentavos(valor)} em ${quantidade}x de cerca de '
+              '${formatarCentavos(dividirEmPartes(valor, quantidade).first)}';
+    return [
+      for (final parte in partes)
+        linha(
+          pessoas.firstWhere((p) => p.id == parte.pessoaId).nome,
+          parte.valor,
+        ),
+      if (minha > 0) linha('Sua parte', minha),
+    ].join('\n');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pessoas = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
+        .where((p) => !p.ehEu && p.ativo)
+        .toList();
+    final resumo = _resumo(pessoas);
+
+    return Formulario(
+      titulo: 'Nova cobrança',
+      chave: _chave,
+      aoSalvar: _salvar,
+      campos: [
+        TextFormField(
+          controller: _descricao,
+          maxLength: 120,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'O que foi comprado'),
+          validator: (texto) =>
+              texto!.trim().isEmpty ? 'Informe a descrição' : null,
+        ),
+        TextFormField(
+          controller: _valor,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Valor total',
+            prefixText: 'R\$ ',
+          ),
+          onChanged: (_) => setState(() {}),
+          validator: (texto) =>
+              (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
+        ),
+        TextFormField(
+          controller: _parcelas,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Parcelas'),
+          onChanged: (_) => setState(() {}),
+          validator: (_) =>
+              _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+        ),
+        CampoData(
+          rotulo: 'Data da compra',
+          data: _dataCompra,
+          aoMudar: (data) => setState(() => _dataCompra = data),
+        ),
+        CampoData(
+          rotulo: 'Receber a 1ª parcela até',
+          data: _vencimento,
+          aoMudar: (data) => setState(() => _vencimento = data),
+        ),
+        FormField<void>(
+          validator: (_) {
+            if (_escolhidas.isEmpty) return 'Escolha quem vai pagar';
+            return _partes() == null ? 'Confira os valores da divisão' : null;
+          },
+          builder: (campo) => InputDecorator(
+            decoration: InputDecoration(
+              labelText: 'Quem vai me pagar',
+              errorText: campo.errorText,
+              helperText: pessoas.isEmpty
+                  ? 'Cadastre alguém na aba Pessoas'
+                  : null,
+            ),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final pessoa in pessoas)
+                  FilterChip(
+                    label: Text(pessoa.nome),
+                    selected: _escolhidas.contains(pessoa.id),
+                    onSelected: (marcada) => setState(() {
+                      if (marcada) {
+                        _escolhidas.add(pessoa.id);
+                        _valores.putIfAbsent(
+                          pessoa.id,
+                          TextEditingController.new,
+                        );
+                      } else {
+                        _escolhidas.remove(pessoa.id);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Dividir em partes iguais'),
+          value: _partesIguais,
+          onChanged: (valor) => setState(() => _partesIguais = valor),
+        ),
+        if (_partesIguais)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Eu também entro na divisão'),
+            value: _euEntro,
+            onChanged: (valor) => setState(() => _euEntro = valor),
+          )
+        else
+          for (final id in _escolhidas)
+            TextFormField(
+              key: ValueKey(id),
+              controller: _valores[id],
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText:
+                    'Parte de ${pessoas.where((p) => p.id == id).firstOrNull?.nome ?? ''}',
+                prefixText: 'R\$ ',
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+        if (resumo != null) Text(resumo),
+      ],
+    );
+  }
+}

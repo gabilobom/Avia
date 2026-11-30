@@ -160,6 +160,24 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),
+        if (_atual.compra.mensal)
+          OutlinedButton.icon(
+            onPressed: () async {
+              final mensageiro = ScaffoldMessenger.of(context);
+              final navegador = Navigator.of(context);
+              await ref
+                  .read(repositorioProvider)
+                  .pararCompraMensal(_atual.compra.id);
+              mensageiro.showSnackBar(
+                const SnackBar(
+                  content: Text('Não serão criadas novas cobranças'),
+                ),
+              );
+              navegador.pop();
+            },
+            icon: const Icon(Icons.event_busy),
+            label: const Text('Parar de repetir todo mês'),
+          ),
       ],
     );
   }

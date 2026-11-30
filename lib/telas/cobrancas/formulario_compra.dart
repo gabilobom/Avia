@@ -24,6 +24,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   final _escolhidas = <int>[];
   bool _partesIguais = true;
   bool _euEntro = false;
+  bool _mensal = false;
   late DateTime? _dataCompra = ref.read(hojeProvider);
   DateTime? _vencimento;
 
@@ -39,6 +40,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   }
 
   int? get _quantidade {
+    if (_mensal) return 1;
     final numero = int.tryParse(_parcelas.text.trim());
     return numero != null && numero >= 1 && numero <= maximoDeParcelas
         ? numero
@@ -68,18 +70,22 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     ];
   }
 
-  Future<void> _salvar() => ref
-      .read(repositorioProvider)
-      .criarCompra(
-        DadosCompra(
-          descricao: _descricao.text.trim(),
-          valorTotal: lerCentavos(_valor.text)!,
-          quantidade: _quantidade!,
-          dataCompra: _dataCompra!,
-          primeiroVencimento: _vencimento!,
-          partes: _partes()!,
-        ),
-      );
+  Future<void> _salvar() async {
+    final repositorio = ref.read(repositorioProvider);
+    final hoje = ref.read(hojeProvider);
+    await repositorio.criarCompra(
+      DadosCompra(
+        descricao: _descricao.text.trim(),
+        valorTotal: lerCentavos(_valor.text)!,
+        quantidade: _quantidade!,
+        dataCompra: _dataCompra!,
+        primeiroVencimento: _vencimento!,
+        partes: _partes()!,
+        mensal: _mensal,
+      ),
+    );
+    await repositorio.gerarRecorrencias(hoje);
+  }
 
   String? _resumo(List<Pessoa> pessoas) {
     final partes = _partes();
@@ -124,29 +130,39 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         TextFormField(
           controller: _valor,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            labelText: 'Valor total',
+          decoration: InputDecoration(
+            labelText: _mensal ? 'Valor por mês' : 'Valor total',
             prefixText: 'R\$ ',
           ),
           onChanged: (_) => setState(() {}),
           validator: (texto) =>
               (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
         ),
-        TextFormField(
-          controller: _parcelas,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'Parcelas'),
-          onChanged: (_) => setState(() {}),
-          validator: (_) =>
-              _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Repetir todo mês'),
+          subtitle: const Text('Para assinaturas e cobranças fixas'),
+          value: _mensal,
+          onChanged: (valor) => setState(() => _mensal = valor),
         ),
+        if (!_mensal)
+          TextFormField(
+            controller: _parcelas,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Parcelas'),
+            onChanged: (_) => setState(() {}),
+            validator: (_) =>
+                _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+          ),
         CampoData(
           rotulo: 'Data da compra',
           data: _dataCompra,
           aoMudar: (data) => setState(() => _dataCompra = data),
         ),
         CampoData(
-          rotulo: 'Receber a 1ª parcela até',
+          rotulo: _mensal
+              ? 'Receber a 1ª cobrança até'
+              : 'Receber a 1ª parcela até',
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),

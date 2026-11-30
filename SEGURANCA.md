@@ -2,6 +2,17 @@
 
 Data: 30/11/2026 · Versão analisada: 1.2.0 (APK arm64)
 
+## Atualização na 1.4.0
+
+| # | Situação |
+|---|---|
+| 1 | Backup e restauração manuais implementados e testados no computador. Falta testar no aparelho e fazer o primeiro backup |
+| 4 | Corrigido: não troca a pessoa nem reduz abaixo do recebido |
+| 5 | Corrigido: aparece "Código não conferido" e há aviso no envio |
+| 11 | Parcial: a restauração valida valores e vínculos; o banco segue sem restrições `CHECK` |
+
+Novos pontos: o arquivo de backup não é criptografado; uma cópia dele fica no armazenamento privado do app antes de cada restauração e no cache após o compartilhamento. As notificações mostram nomes e contas, marcadas como privadas na tela de bloqueio conforme a configuração do Android. Desde a 1.3.0 o app tem login e pede internet, portanto o resumo abaixo sobre a 1.2.0 não vale mais nesse ponto.
+
 ## Resumo
 
 O app **não tem endpoints próprios**: não há servidor, API nem chamadas de rede no código, e o APK **não pede permissão de internet**. A única saída é abrir um link `wa.me` no WhatsApp ou no navegador. Os riscos atuais estão no armazenamento, na integridade dos dados e na chave de assinatura.

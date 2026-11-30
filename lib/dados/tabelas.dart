@@ -22,6 +22,23 @@ class Pessoas extends Table {
   BoolColumn get ehEu => boolean().withDefault(const Constant(false))();
 }
 
+class Recorrencias extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 120)();
+  IntColumn get diaVencimento => integer()();
+  IntColumn get valorEstimado => integer().nullable()();
+  IntColumn get responsavelId =>
+      integer().nullable().references(Pessoas, #id)();
+  TextColumn get quemArca => textEnum<QuemArca>()();
+  BoolColumn get ativa => boolean().withDefault(const Constant(true))();
+  TextColumn get ultimaCompetencia => text()();
+}
+
+@TableIndex(
+  name: 'boleto_por_competencia',
+  columns: {#recorrenciaId, #competencia},
+  unique: true,
+)
 class Boletos extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get descricao => text().withLength(min: 1, max: 120)();
@@ -35,6 +52,9 @@ class Boletos extends Table {
   DateTimeColumn get enviadoEm => dateTime().nullable()();
   TextColumn get pagoEm => text().map(const ConversorDia()).nullable()();
   TextColumn get repasseEm => text().map(const ConversorDia()).nullable()();
+  IntColumn get recorrenciaId =>
+      integer().nullable().references(Recorrencias, #id)();
+  TextColumn get competencia => text().nullable()();
 }
 
 class Compras extends Table {
@@ -44,6 +64,7 @@ class Compras extends Table {
   IntColumn get valorTotal => integer()();
   IntColumn get qtdParcelas => integer().withDefault(const Constant(1))();
   BoolColumn get mensal => boolean().withDefault(const Constant(false))();
+  TextColumn get ultimaCompetencia => text().nullable()();
 }
 
 class Parcelas extends Table {

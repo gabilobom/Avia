@@ -1,0 +1,83 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../dominio/avisos.dart';
+import '../servicos/arquivos.dart';
+import '../servicos/avisos.dart';
+import 'provedores.dart';
+
+final avisosProvider = Provider<Avisos>((ref) => AvisosDoAparelho());
+
+final arquivosProvider = Provider<ArquivosDeBackup>(
+  (ref) => ArquivosDoAparelho(),
+);
+
+final agoraProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
+  static const _ativos = 'avisos_ativos';
+  static const _hora = 'avisos_hora';
+  static const _minuto = 'avisos_minuto';
+
+  @override
+  Future<ConfigAvisos> build() async {
+    final preferencias = await SharedPreferences.getInstance();
+    const padrao = ConfigAvisos();
+    return ConfigAvisos(
+      ativos: preferencias.getBool(_ativos) ?? padrao.ativos,
+      hora: preferencias.getInt(_hora) ?? padrao.hora,
+      minuto: preferencias.getInt(_minuto) ?? padrao.minuto,
+    );
+  }
+
+  Future<void> salvar(ConfigAvisos config) async {
+    state = AsyncData(config);
+    final preferencias = await SharedPreferences.getInstance();
+    await preferencias.setBool(_ativos, config.ativos);
+    await preferencias.setInt(_hora, config.hora);
+    await preferencias.setInt(_minuto, config.minuto);
+  }
+}
+
+final configAvisosProvider =
+    AsyncNotifierProvider<ConfiguracaoDeAvisos, ConfigAvisos>(
+      ConfiguracaoDeAvisos.new,
+    );
+
+final planoDeAvisosProvider = Provider<List<Aviso>?>((ref) {
+  ref.watch(hojeProvider);
+  final boletos = ref.watch(boletosProvider).value;
+  final cobrancas = ref.watch(cobrancasProvider).value;
+  final config = ref.watch(configAvisosProvider).value;
+  if (boletos == null || cobrancas == null || config == null) return null;
+  return planejarAvisos(
+    boletos: boletos,
+    cobrancas: cobrancas,
+    config: config,
+    agora: ref.watch(agoraProvider)(),
+  );
+});
+
+class UltimoBackup extends AsyncNotifier<DateTime?> {
+  String get _chave => 'backup_${ref.read(bancoNomeProvider)}';
+
+  @override
+  Future<DateTime?> build() async {
+    ref.watch(bancoNomeProvider);
+    final preferencias = await SharedPreferences.getInstance();
+    final salvo = preferencias.getString(_chave);
+    return salvo == null ? null : DateTime.tryParse(salvo);
+  }
+
+  Future<void> registrar(DateTime quando) async {
+    final preferencias = await SharedPreferences.getInstance();
+    await preferencias.setString(_chave, quando.toIso8601String());
+    state = AsyncData(quando);
+  }
+}
+
+final ultimoBackupProvider = AsyncNotifierProvider<UltimoBackup, DateTime?>(
+  UltimoBackup.new,
+);
+
+const diasParaLembrarDoBackup = 7;

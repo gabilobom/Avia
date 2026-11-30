@@ -57,10 +57,13 @@ final sessaoProvider = StreamProvider<Sessao?>(
       ),
 );
 
+final bancoNomeProvider = Provider<String?>(
+  (ref) =>
+      ref.watch(sessaoProvider.select((sessao) => sessao.value?.nomeDoBanco)),
+);
+
 final bancoProvider = Provider<Banco>((ref) {
-  final nome = ref.watch(
-    sessaoProvider.select((sessao) => sessao.value?.nomeDoBanco),
-  );
+  final nome = ref.watch(bancoNomeProvider);
   if (nome == null) throw StateError('Nenhuma conta conectada');
   final banco = Banco.noAparelho(nome);
   ref.onDispose(banco.close);
@@ -95,6 +98,10 @@ final chavesPixProvider = StreamProvider<List<ChavePix>>(
 final abrirLinkProvider = Provider<Future<bool> Function(Uri)>(
   (ref) =>
       (link) => launchUrl(link, mode: LaunchMode.externalApplication),
+);
+
+final recorrenciasProvider = StreamProvider<List<Recorrencia>>(
+  (ref) => ref.watch(repositorioProvider).observarRecorrencias(),
 );
 
 final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
+import '../ajustes/tela_ajustes.dart';
 import '../../core/dinheiro.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/resumo.dart';
@@ -54,6 +55,11 @@ class TelaInicio extends ConsumerWidget {
               PopupMenuItem(value: ThemeMode.dark, child: Text('Escuro')),
             ],
           ),
+          IconButton(
+            tooltip: 'Ajustes',
+            onPressed: () => abrirTela(context, const TelaAjustes()),
+            icon: const Icon(Icons.settings),
+          ),
           const MenuDaConta(),
         ],
       ),
@@ -80,6 +86,7 @@ class TelaInicio extends ConsumerWidget {
                 ),
               ),
               _Totais(resumo),
+              const LembreteDeBackup(),
               if (resumo.semPendencias)
                 const Padding(
                   padding: EdgeInsets.all(24),

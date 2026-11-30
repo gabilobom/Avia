@@ -349,6 +349,544 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
   }
 }
 
+class $RecorrenciasTable extends Recorrencias
+    with TableInfo<$RecorrenciasTable, Recorrencia> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecorrenciasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 120,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _diaVencimentoMeta = const VerificationMeta(
+    'diaVencimento',
+  );
+  @override
+  late final GeneratedColumn<int> diaVencimento = GeneratedColumn<int>(
+    'dia_vencimento',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valorEstimadoMeta = const VerificationMeta(
+    'valorEstimado',
+  );
+  @override
+  late final GeneratedColumn<int> valorEstimado = GeneratedColumn<int>(
+    'valor_estimado',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _responsavelIdMeta = const VerificationMeta(
+    'responsavelId',
+  );
+  @override
+  late final GeneratedColumn<int> responsavelId = GeneratedColumn<int>(
+    'responsavel_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pessoas (id)',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<QuemArca, String> quemArca =
+      GeneratedColumn<String>(
+        'quem_arca',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<QuemArca>($RecorrenciasTable.$converterquemArca);
+  static const VerificationMeta _ativaMeta = const VerificationMeta('ativa');
+  @override
+  late final GeneratedColumn<bool> ativa = GeneratedColumn<bool>(
+    'ativa',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("ativa" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _ultimaCompetenciaMeta = const VerificationMeta(
+    'ultimaCompetencia',
+  );
+  @override
+  late final GeneratedColumn<String> ultimaCompetencia =
+      GeneratedColumn<String>(
+        'ultima_competencia',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nome,
+    diaVencimento,
+    valorEstimado,
+    responsavelId,
+    quemArca,
+    ativa,
+    ultimaCompetencia,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'recorrencias';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Recorrencia> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('dia_vencimento')) {
+      context.handle(
+        _diaVencimentoMeta,
+        diaVencimento.isAcceptableOrUnknown(
+          data['dia_vencimento']!,
+          _diaVencimentoMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_diaVencimentoMeta);
+    }
+    if (data.containsKey('valor_estimado')) {
+      context.handle(
+        _valorEstimadoMeta,
+        valorEstimado.isAcceptableOrUnknown(
+          data['valor_estimado']!,
+          _valorEstimadoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('responsavel_id')) {
+      context.handle(
+        _responsavelIdMeta,
+        responsavelId.isAcceptableOrUnknown(
+          data['responsavel_id']!,
+          _responsavelIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ativa')) {
+      context.handle(
+        _ativaMeta,
+        ativa.isAcceptableOrUnknown(data['ativa']!, _ativaMeta),
+      );
+    }
+    if (data.containsKey('ultima_competencia')) {
+      context.handle(
+        _ultimaCompetenciaMeta,
+        ultimaCompetencia.isAcceptableOrUnknown(
+          data['ultima_competencia']!,
+          _ultimaCompetenciaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_ultimaCompetenciaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Recorrencia map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Recorrencia(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      diaVencimento: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}dia_vencimento'],
+      )!,
+      valorEstimado: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_estimado'],
+      ),
+      responsavelId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}responsavel_id'],
+      ),
+      quemArca: $RecorrenciasTable.$converterquemArca.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}quem_arca'],
+        )!,
+      ),
+      ativa: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}ativa'],
+      )!,
+      ultimaCompetencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ultima_competencia'],
+      )!,
+    );
+  }
+
+  @override
+  $RecorrenciasTable createAlias(String alias) {
+    return $RecorrenciasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<QuemArca, String, String> $converterquemArca =
+      const EnumNameConverter<QuemArca>(QuemArca.values);
+}
+
+class Recorrencia extends DataClass implements Insertable<Recorrencia> {
+  final int id;
+  final String nome;
+  final int diaVencimento;
+  final int? valorEstimado;
+  final int? responsavelId;
+  final QuemArca quemArca;
+  final bool ativa;
+  final String ultimaCompetencia;
+  const Recorrencia({
+    required this.id,
+    required this.nome,
+    required this.diaVencimento,
+    this.valorEstimado,
+    this.responsavelId,
+    required this.quemArca,
+    required this.ativa,
+    required this.ultimaCompetencia,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nome'] = Variable<String>(nome);
+    map['dia_vencimento'] = Variable<int>(diaVencimento);
+    if (!nullToAbsent || valorEstimado != null) {
+      map['valor_estimado'] = Variable<int>(valorEstimado);
+    }
+    if (!nullToAbsent || responsavelId != null) {
+      map['responsavel_id'] = Variable<int>(responsavelId);
+    }
+    {
+      map['quem_arca'] = Variable<String>(
+        $RecorrenciasTable.$converterquemArca.toSql(quemArca),
+      );
+    }
+    map['ativa'] = Variable<bool>(ativa);
+    map['ultima_competencia'] = Variable<String>(ultimaCompetencia);
+    return map;
+  }
+
+  RecorrenciasCompanion toCompanion(bool nullToAbsent) {
+    return RecorrenciasCompanion(
+      id: Value(id),
+      nome: Value(nome),
+      diaVencimento: Value(diaVencimento),
+      valorEstimado: valorEstimado == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valorEstimado),
+      responsavelId: responsavelId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responsavelId),
+      quemArca: Value(quemArca),
+      ativa: Value(ativa),
+      ultimaCompetencia: Value(ultimaCompetencia),
+    );
+  }
+
+  factory Recorrencia.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Recorrencia(
+      id: serializer.fromJson<int>(json['id']),
+      nome: serializer.fromJson<String>(json['nome']),
+      diaVencimento: serializer.fromJson<int>(json['diaVencimento']),
+      valorEstimado: serializer.fromJson<int?>(json['valorEstimado']),
+      responsavelId: serializer.fromJson<int?>(json['responsavelId']),
+      quemArca: $RecorrenciasTable.$converterquemArca.fromJson(
+        serializer.fromJson<String>(json['quemArca']),
+      ),
+      ativa: serializer.fromJson<bool>(json['ativa']),
+      ultimaCompetencia: serializer.fromJson<String>(json['ultimaCompetencia']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nome': serializer.toJson<String>(nome),
+      'diaVencimento': serializer.toJson<int>(diaVencimento),
+      'valorEstimado': serializer.toJson<int?>(valorEstimado),
+      'responsavelId': serializer.toJson<int?>(responsavelId),
+      'quemArca': serializer.toJson<String>(
+        $RecorrenciasTable.$converterquemArca.toJson(quemArca),
+      ),
+      'ativa': serializer.toJson<bool>(ativa),
+      'ultimaCompetencia': serializer.toJson<String>(ultimaCompetencia),
+    };
+  }
+
+  Recorrencia copyWith({
+    int? id,
+    String? nome,
+    int? diaVencimento,
+    Value<int?> valorEstimado = const Value.absent(),
+    Value<int?> responsavelId = const Value.absent(),
+    QuemArca? quemArca,
+    bool? ativa,
+    String? ultimaCompetencia,
+  }) => Recorrencia(
+    id: id ?? this.id,
+    nome: nome ?? this.nome,
+    diaVencimento: diaVencimento ?? this.diaVencimento,
+    valorEstimado: valorEstimado.present
+        ? valorEstimado.value
+        : this.valorEstimado,
+    responsavelId: responsavelId.present
+        ? responsavelId.value
+        : this.responsavelId,
+    quemArca: quemArca ?? this.quemArca,
+    ativa: ativa ?? this.ativa,
+    ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
+  );
+  Recorrencia copyWithCompanion(RecorrenciasCompanion data) {
+    return Recorrencia(
+      id: data.id.present ? data.id.value : this.id,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      diaVencimento: data.diaVencimento.present
+          ? data.diaVencimento.value
+          : this.diaVencimento,
+      valorEstimado: data.valorEstimado.present
+          ? data.valorEstimado.value
+          : this.valorEstimado,
+      responsavelId: data.responsavelId.present
+          ? data.responsavelId.value
+          : this.responsavelId,
+      quemArca: data.quemArca.present ? data.quemArca.value : this.quemArca,
+      ativa: data.ativa.present ? data.ativa.value : this.ativa,
+      ultimaCompetencia: data.ultimaCompetencia.present
+          ? data.ultimaCompetencia.value
+          : this.ultimaCompetencia,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Recorrencia(')
+          ..write('id: $id, ')
+          ..write('nome: $nome, ')
+          ..write('diaVencimento: $diaVencimento, ')
+          ..write('valorEstimado: $valorEstimado, ')
+          ..write('responsavelId: $responsavelId, ')
+          ..write('quemArca: $quemArca, ')
+          ..write('ativa: $ativa, ')
+          ..write('ultimaCompetencia: $ultimaCompetencia')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    nome,
+    diaVencimento,
+    valorEstimado,
+    responsavelId,
+    quemArca,
+    ativa,
+    ultimaCompetencia,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Recorrencia &&
+          other.id == this.id &&
+          other.nome == this.nome &&
+          other.diaVencimento == this.diaVencimento &&
+          other.valorEstimado == this.valorEstimado &&
+          other.responsavelId == this.responsavelId &&
+          other.quemArca == this.quemArca &&
+          other.ativa == this.ativa &&
+          other.ultimaCompetencia == this.ultimaCompetencia);
+}
+
+class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
+  final Value<int> id;
+  final Value<String> nome;
+  final Value<int> diaVencimento;
+  final Value<int?> valorEstimado;
+  final Value<int?> responsavelId;
+  final Value<QuemArca> quemArca;
+  final Value<bool> ativa;
+  final Value<String> ultimaCompetencia;
+  const RecorrenciasCompanion({
+    this.id = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.diaVencimento = const Value.absent(),
+    this.valorEstimado = const Value.absent(),
+    this.responsavelId = const Value.absent(),
+    this.quemArca = const Value.absent(),
+    this.ativa = const Value.absent(),
+    this.ultimaCompetencia = const Value.absent(),
+  });
+  RecorrenciasCompanion.insert({
+    this.id = const Value.absent(),
+    required String nome,
+    required int diaVencimento,
+    this.valorEstimado = const Value.absent(),
+    this.responsavelId = const Value.absent(),
+    required QuemArca quemArca,
+    this.ativa = const Value.absent(),
+    required String ultimaCompetencia,
+  }) : nome = Value(nome),
+       diaVencimento = Value(diaVencimento),
+       quemArca = Value(quemArca),
+       ultimaCompetencia = Value(ultimaCompetencia);
+  static Insertable<Recorrencia> custom({
+    Expression<int>? id,
+    Expression<String>? nome,
+    Expression<int>? diaVencimento,
+    Expression<int>? valorEstimado,
+    Expression<int>? responsavelId,
+    Expression<String>? quemArca,
+    Expression<bool>? ativa,
+    Expression<String>? ultimaCompetencia,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nome != null) 'nome': nome,
+      if (diaVencimento != null) 'dia_vencimento': diaVencimento,
+      if (valorEstimado != null) 'valor_estimado': valorEstimado,
+      if (responsavelId != null) 'responsavel_id': responsavelId,
+      if (quemArca != null) 'quem_arca': quemArca,
+      if (ativa != null) 'ativa': ativa,
+      if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
+    });
+  }
+
+  RecorrenciasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nome,
+    Value<int>? diaVencimento,
+    Value<int?>? valorEstimado,
+    Value<int?>? responsavelId,
+    Value<QuemArca>? quemArca,
+    Value<bool>? ativa,
+    Value<String>? ultimaCompetencia,
+  }) {
+    return RecorrenciasCompanion(
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      diaVencimento: diaVencimento ?? this.diaVencimento,
+      valorEstimado: valorEstimado ?? this.valorEstimado,
+      responsavelId: responsavelId ?? this.responsavelId,
+      quemArca: quemArca ?? this.quemArca,
+      ativa: ativa ?? this.ativa,
+      ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (diaVencimento.present) {
+      map['dia_vencimento'] = Variable<int>(diaVencimento.value);
+    }
+    if (valorEstimado.present) {
+      map['valor_estimado'] = Variable<int>(valorEstimado.value);
+    }
+    if (responsavelId.present) {
+      map['responsavel_id'] = Variable<int>(responsavelId.value);
+    }
+    if (quemArca.present) {
+      map['quem_arca'] = Variable<String>(
+        $RecorrenciasTable.$converterquemArca.toSql(quemArca.value),
+      );
+    }
+    if (ativa.present) {
+      map['ativa'] = Variable<bool>(ativa.value);
+    }
+    if (ultimaCompetencia.present) {
+      map['ultima_competencia'] = Variable<String>(ultimaCompetencia.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecorrenciasCompanion(')
+          ..write('id: $id, ')
+          ..write('nome: $nome, ')
+          ..write('diaVencimento: $diaVencimento, ')
+          ..write('valorEstimado: $valorEstimado, ')
+          ..write('responsavelId: $responsavelId, ')
+          ..write('quemArca: $quemArca, ')
+          ..write('ativa: $ativa, ')
+          ..write('ultimaCompetencia: $ultimaCompetencia')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -476,6 +1014,31 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<DateTime?>($BoletosTable.$converterrepasseEmn);
+  static const VerificationMeta _recorrenciaIdMeta = const VerificationMeta(
+    'recorrenciaId',
+  );
+  @override
+  late final GeneratedColumn<int> recorrenciaId = GeneratedColumn<int>(
+    'recorrencia_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recorrencias (id)',
+    ),
+  );
+  static const VerificationMeta _competenciaMeta = const VerificationMeta(
+    'competencia',
+  );
+  @override
+  late final GeneratedColumn<String> competencia = GeneratedColumn<String>(
+    'competencia',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -489,6 +1052,8 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     enviadoEm,
     pagoEm,
     repasseEm,
+    recorrenciaId,
+    competencia,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -555,6 +1120,24 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         enviadoEm.isAcceptableOrUnknown(data['enviado_em']!, _enviadoEmMeta),
       );
     }
+    if (data.containsKey('recorrencia_id')) {
+      context.handle(
+        _recorrenciaIdMeta,
+        recorrenciaId.isAcceptableOrUnknown(
+          data['recorrencia_id']!,
+          _recorrenciaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('competencia')) {
+      context.handle(
+        _competenciaMeta,
+        competencia.isAcceptableOrUnknown(
+          data['competencia']!,
+          _competenciaMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -616,6 +1199,14 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
           data['${effectivePrefix}repasse_em'],
         ),
       ),
+      recorrenciaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recorrencia_id'],
+      ),
+      competencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}competencia'],
+      ),
     );
   }
 
@@ -650,6 +1241,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
   final DateTime? enviadoEm;
   final DateTime? pagoEm;
   final DateTime? repasseEm;
+  final int? recorrenciaId;
+  final String? competencia;
   const Boleto({
     required this.id,
     required this.descricao,
@@ -662,6 +1255,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     this.enviadoEm,
     this.pagoEm,
     this.repasseEm,
+    this.recorrenciaId,
+    this.competencia,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -703,6 +1298,12 @@ class Boleto extends DataClass implements Insertable<Boleto> {
         $BoletosTable.$converterrepasseEmn.toSql(repasseEm),
       );
     }
+    if (!nullToAbsent || recorrenciaId != null) {
+      map['recorrencia_id'] = Variable<int>(recorrenciaId);
+    }
+    if (!nullToAbsent || competencia != null) {
+      map['competencia'] = Variable<String>(competencia);
+    }
     return map;
   }
 
@@ -733,6 +1334,12 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       repasseEm: repasseEm == null && nullToAbsent
           ? const Value.absent()
           : Value(repasseEm),
+      recorrenciaId: recorrenciaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recorrenciaId),
+      competencia: competencia == null && nullToAbsent
+          ? const Value.absent()
+          : Value(competencia),
     );
   }
 
@@ -755,6 +1362,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       enviadoEm: serializer.fromJson<DateTime?>(json['enviadoEm']),
       pagoEm: serializer.fromJson<DateTime?>(json['pagoEm']),
       repasseEm: serializer.fromJson<DateTime?>(json['repasseEm']),
+      recorrenciaId: serializer.fromJson<int?>(json['recorrenciaId']),
+      competencia: serializer.fromJson<String?>(json['competencia']),
     );
   }
   @override
@@ -774,6 +1383,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       'enviadoEm': serializer.toJson<DateTime?>(enviadoEm),
       'pagoEm': serializer.toJson<DateTime?>(pagoEm),
       'repasseEm': serializer.toJson<DateTime?>(repasseEm),
+      'recorrenciaId': serializer.toJson<int?>(recorrenciaId),
+      'competencia': serializer.toJson<String?>(competencia),
     };
   }
 
@@ -789,6 +1400,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     Value<DateTime?> enviadoEm = const Value.absent(),
     Value<DateTime?> pagoEm = const Value.absent(),
     Value<DateTime?> repasseEm = const Value.absent(),
+    Value<int?> recorrenciaId = const Value.absent(),
+    Value<String?> competencia = const Value.absent(),
   }) => Boleto(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -807,6 +1420,10 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     enviadoEm: enviadoEm.present ? enviadoEm.value : this.enviadoEm,
     pagoEm: pagoEm.present ? pagoEm.value : this.pagoEm,
     repasseEm: repasseEm.present ? repasseEm.value : this.repasseEm,
+    recorrenciaId: recorrenciaId.present
+        ? recorrenciaId.value
+        : this.recorrenciaId,
+    competencia: competencia.present ? competencia.value : this.competencia,
   );
   Boleto copyWithCompanion(BoletosCompanion data) {
     return Boleto(
@@ -831,6 +1448,12 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       enviadoEm: data.enviadoEm.present ? data.enviadoEm.value : this.enviadoEm,
       pagoEm: data.pagoEm.present ? data.pagoEm.value : this.pagoEm,
       repasseEm: data.repasseEm.present ? data.repasseEm.value : this.repasseEm,
+      recorrenciaId: data.recorrenciaId.present
+          ? data.recorrenciaId.value
+          : this.recorrenciaId,
+      competencia: data.competencia.present
+          ? data.competencia.value
+          : this.competencia,
     );
   }
 
@@ -847,7 +1470,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ..write('quemArca: $quemArca, ')
           ..write('enviadoEm: $enviadoEm, ')
           ..write('pagoEm: $pagoEm, ')
-          ..write('repasseEm: $repasseEm')
+          ..write('repasseEm: $repasseEm, ')
+          ..write('recorrenciaId: $recorrenciaId, ')
+          ..write('competencia: $competencia')
           ..write(')'))
         .toString();
   }
@@ -865,6 +1490,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     enviadoEm,
     pagoEm,
     repasseEm,
+    recorrenciaId,
+    competencia,
   );
   @override
   bool operator ==(Object other) =>
@@ -880,7 +1507,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           other.quemArca == this.quemArca &&
           other.enviadoEm == this.enviadoEm &&
           other.pagoEm == this.pagoEm &&
-          other.repasseEm == this.repasseEm);
+          other.repasseEm == this.repasseEm &&
+          other.recorrenciaId == this.recorrenciaId &&
+          other.competencia == this.competencia);
 }
 
 class BoletosCompanion extends UpdateCompanion<Boleto> {
@@ -895,6 +1524,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
   final Value<DateTime?> enviadoEm;
   final Value<DateTime?> pagoEm;
   final Value<DateTime?> repasseEm;
+  final Value<int?> recorrenciaId;
+  final Value<String?> competencia;
   const BoletosCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -907,6 +1538,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.enviadoEm = const Value.absent(),
     this.pagoEm = const Value.absent(),
     this.repasseEm = const Value.absent(),
+    this.recorrenciaId = const Value.absent(),
+    this.competencia = const Value.absent(),
   });
   BoletosCompanion.insert({
     this.id = const Value.absent(),
@@ -920,6 +1553,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.enviadoEm = const Value.absent(),
     this.pagoEm = const Value.absent(),
     this.repasseEm = const Value.absent(),
+    this.recorrenciaId = const Value.absent(),
+    this.competencia = const Value.absent(),
   }) : descricao = Value(descricao),
        vencimento = Value(vencimento),
        quemArca = Value(quemArca);
@@ -935,6 +1570,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Expression<DateTime>? enviadoEm,
     Expression<String>? pagoEm,
     Expression<String>? repasseEm,
+    Expression<int>? recorrenciaId,
+    Expression<String>? competencia,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -948,6 +1585,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       if (enviadoEm != null) 'enviado_em': enviadoEm,
       if (pagoEm != null) 'pago_em': pagoEm,
       if (repasseEm != null) 'repasse_em': repasseEm,
+      if (recorrenciaId != null) 'recorrencia_id': recorrenciaId,
+      if (competencia != null) 'competencia': competencia,
     });
   }
 
@@ -963,6 +1602,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Value<DateTime?>? enviadoEm,
     Value<DateTime?>? pagoEm,
     Value<DateTime?>? repasseEm,
+    Value<int?>? recorrenciaId,
+    Value<String?>? competencia,
   }) {
     return BoletosCompanion(
       id: id ?? this.id,
@@ -976,6 +1617,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       enviadoEm: enviadoEm ?? this.enviadoEm,
       pagoEm: pagoEm ?? this.pagoEm,
       repasseEm: repasseEm ?? this.repasseEm,
+      recorrenciaId: recorrenciaId ?? this.recorrenciaId,
+      competencia: competencia ?? this.competencia,
     );
   }
 
@@ -1023,6 +1666,12 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
         $BoletosTable.$converterrepasseEmn.toSql(repasseEm.value),
       );
     }
+    if (recorrenciaId.present) {
+      map['recorrencia_id'] = Variable<int>(recorrenciaId.value);
+    }
+    if (competencia.present) {
+      map['competencia'] = Variable<String>(competencia.value);
+    }
     return map;
   }
 
@@ -1039,7 +1688,9 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
           ..write('quemArca: $quemArca, ')
           ..write('enviadoEm: $enviadoEm, ')
           ..write('pagoEm: $pagoEm, ')
-          ..write('repasseEm: $repasseEm')
+          ..write('repasseEm: $repasseEm, ')
+          ..write('recorrenciaId: $recorrenciaId, ')
+          ..write('competencia: $competencia')
           ..write(')'))
         .toString();
   }
@@ -1123,6 +1774,18 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _ultimaCompetenciaMeta = const VerificationMeta(
+    'ultimaCompetencia',
+  );
+  @override
+  late final GeneratedColumn<String> ultimaCompetencia =
+      GeneratedColumn<String>(
+        'ultima_competencia',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1131,6 +1794,7 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
     valorTotal,
     qtdParcelas,
     mensal,
+    ultimaCompetencia,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1178,6 +1842,15 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         mensal.isAcceptableOrUnknown(data['mensal']!, _mensalMeta),
       );
     }
+    if (data.containsKey('ultima_competencia')) {
+      context.handle(
+        _ultimaCompetenciaMeta,
+        ultimaCompetencia.isAcceptableOrUnknown(
+          data['ultima_competencia']!,
+          _ultimaCompetenciaMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1213,6 +1886,10 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         DriftSqlType.bool,
         data['${effectivePrefix}mensal'],
       )!,
+      ultimaCompetencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ultima_competencia'],
+      ),
     );
   }
 
@@ -1232,6 +1909,7 @@ class Compra extends DataClass implements Insertable<Compra> {
   final int valorTotal;
   final int qtdParcelas;
   final bool mensal;
+  final String? ultimaCompetencia;
   const Compra({
     required this.id,
     required this.descricao,
@@ -1239,6 +1917,7 @@ class Compra extends DataClass implements Insertable<Compra> {
     required this.valorTotal,
     required this.qtdParcelas,
     required this.mensal,
+    this.ultimaCompetencia,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1253,6 +1932,9 @@ class Compra extends DataClass implements Insertable<Compra> {
     map['valor_total'] = Variable<int>(valorTotal);
     map['qtd_parcelas'] = Variable<int>(qtdParcelas);
     map['mensal'] = Variable<bool>(mensal);
+    if (!nullToAbsent || ultimaCompetencia != null) {
+      map['ultima_competencia'] = Variable<String>(ultimaCompetencia);
+    }
     return map;
   }
 
@@ -1264,6 +1946,9 @@ class Compra extends DataClass implements Insertable<Compra> {
       valorTotal: Value(valorTotal),
       qtdParcelas: Value(qtdParcelas),
       mensal: Value(mensal),
+      ultimaCompetencia: ultimaCompetencia == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ultimaCompetencia),
     );
   }
 
@@ -1279,6 +1964,9 @@ class Compra extends DataClass implements Insertable<Compra> {
       valorTotal: serializer.fromJson<int>(json['valorTotal']),
       qtdParcelas: serializer.fromJson<int>(json['qtdParcelas']),
       mensal: serializer.fromJson<bool>(json['mensal']),
+      ultimaCompetencia: serializer.fromJson<String?>(
+        json['ultimaCompetencia'],
+      ),
     );
   }
   @override
@@ -1291,6 +1979,7 @@ class Compra extends DataClass implements Insertable<Compra> {
       'valorTotal': serializer.toJson<int>(valorTotal),
       'qtdParcelas': serializer.toJson<int>(qtdParcelas),
       'mensal': serializer.toJson<bool>(mensal),
+      'ultimaCompetencia': serializer.toJson<String?>(ultimaCompetencia),
     };
   }
 
@@ -1301,6 +1990,7 @@ class Compra extends DataClass implements Insertable<Compra> {
     int? valorTotal,
     int? qtdParcelas,
     bool? mensal,
+    Value<String?> ultimaCompetencia = const Value.absent(),
   }) => Compra(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -1308,6 +1998,9 @@ class Compra extends DataClass implements Insertable<Compra> {
     valorTotal: valorTotal ?? this.valorTotal,
     qtdParcelas: qtdParcelas ?? this.qtdParcelas,
     mensal: mensal ?? this.mensal,
+    ultimaCompetencia: ultimaCompetencia.present
+        ? ultimaCompetencia.value
+        : this.ultimaCompetencia,
   );
   Compra copyWithCompanion(ComprasCompanion data) {
     return Compra(
@@ -1323,6 +2016,9 @@ class Compra extends DataClass implements Insertable<Compra> {
           ? data.qtdParcelas.value
           : this.qtdParcelas,
       mensal: data.mensal.present ? data.mensal.value : this.mensal,
+      ultimaCompetencia: data.ultimaCompetencia.present
+          ? data.ultimaCompetencia.value
+          : this.ultimaCompetencia,
     );
   }
 
@@ -1334,14 +2030,22 @@ class Compra extends DataClass implements Insertable<Compra> {
           ..write('dataCompra: $dataCompra, ')
           ..write('valorTotal: $valorTotal, ')
           ..write('qtdParcelas: $qtdParcelas, ')
-          ..write('mensal: $mensal')
+          ..write('mensal: $mensal, ')
+          ..write('ultimaCompetencia: $ultimaCompetencia')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, descricao, dataCompra, valorTotal, qtdParcelas, mensal);
+  int get hashCode => Object.hash(
+    id,
+    descricao,
+    dataCompra,
+    valorTotal,
+    qtdParcelas,
+    mensal,
+    ultimaCompetencia,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1351,7 +2055,8 @@ class Compra extends DataClass implements Insertable<Compra> {
           other.dataCompra == this.dataCompra &&
           other.valorTotal == this.valorTotal &&
           other.qtdParcelas == this.qtdParcelas &&
-          other.mensal == this.mensal);
+          other.mensal == this.mensal &&
+          other.ultimaCompetencia == this.ultimaCompetencia);
 }
 
 class ComprasCompanion extends UpdateCompanion<Compra> {
@@ -1361,6 +2066,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
   final Value<int> valorTotal;
   final Value<int> qtdParcelas;
   final Value<bool> mensal;
+  final Value<String?> ultimaCompetencia;
   const ComprasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -1368,6 +2074,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     this.valorTotal = const Value.absent(),
     this.qtdParcelas = const Value.absent(),
     this.mensal = const Value.absent(),
+    this.ultimaCompetencia = const Value.absent(),
   });
   ComprasCompanion.insert({
     this.id = const Value.absent(),
@@ -1376,6 +2083,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     required int valorTotal,
     this.qtdParcelas = const Value.absent(),
     this.mensal = const Value.absent(),
+    this.ultimaCompetencia = const Value.absent(),
   }) : descricao = Value(descricao),
        dataCompra = Value(dataCompra),
        valorTotal = Value(valorTotal);
@@ -1386,6 +2094,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Expression<int>? valorTotal,
     Expression<int>? qtdParcelas,
     Expression<bool>? mensal,
+    Expression<String>? ultimaCompetencia,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1394,6 +2103,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       if (valorTotal != null) 'valor_total': valorTotal,
       if (qtdParcelas != null) 'qtd_parcelas': qtdParcelas,
       if (mensal != null) 'mensal': mensal,
+      if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
     });
   }
 
@@ -1404,6 +2114,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Value<int>? valorTotal,
     Value<int>? qtdParcelas,
     Value<bool>? mensal,
+    Value<String?>? ultimaCompetencia,
   }) {
     return ComprasCompanion(
       id: id ?? this.id,
@@ -1412,6 +2123,7 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       valorTotal: valorTotal ?? this.valorTotal,
       qtdParcelas: qtdParcelas ?? this.qtdParcelas,
       mensal: mensal ?? this.mensal,
+      ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
     );
   }
 
@@ -1438,6 +2150,9 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     if (mensal.present) {
       map['mensal'] = Variable<bool>(mensal.value);
     }
+    if (ultimaCompetencia.present) {
+      map['ultima_competencia'] = Variable<String>(ultimaCompetencia.value);
+    }
     return map;
   }
 
@@ -1449,7 +2164,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
           ..write('dataCompra: $dataCompra, ')
           ..write('valorTotal: $valorTotal, ')
           ..write('qtdParcelas: $qtdParcelas, ')
-          ..write('mensal: $mensal')
+          ..write('mensal: $mensal, ')
+          ..write('ultimaCompetencia: $ultimaCompetencia')
           ..write(')'))
         .toString();
   }
@@ -2881,24 +3597,31 @@ abstract class _$Banco extends GeneratedDatabase {
   _$Banco(QueryExecutor e) : super(e);
   $BancoManager get managers => $BancoManager(this);
   late final $PessoasTable pessoas = $PessoasTable(this);
+  late final $RecorrenciasTable recorrencias = $RecorrenciasTable(this);
   late final $BoletosTable boletos = $BoletosTable(this);
   late final $ComprasTable compras = $ComprasTable(this);
   late final $ParcelasTable parcelas = $ParcelasTable(this);
   late final $CobrancasTable cobrancas = $CobrancasTable(this);
   late final $RecebimentosTable recebimentos = $RecebimentosTable(this);
   late final $ChavesPixTable chavesPix = $ChavesPixTable(this);
+  late final Index boletoPorCompetencia = Index(
+    'boleto_por_competencia',
+    'CREATE UNIQUE INDEX boleto_por_competencia ON boletos (recorrencia_id, competencia)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
     pessoas,
+    recorrencias,
     boletos,
     compras,
     parcelas,
     cobrancas,
     recebimentos,
     chavesPix,
+    boletoPorCompetencia,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2944,6 +3667,24 @@ typedef $$PessoasTableUpdateCompanionBuilder = PessoasCompanion Function({
 final class $$PessoasTableReferences
     extends BaseReferences<_$Banco, $PessoasTable, Pessoa> {
   $$PessoasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RecorrenciasTable, List<Recorrencia>>
+  _recorrenciasRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.recorrencias,
+    aliasName: 'pessoas__id__recorrencias__responsavel_id',
+  );
+
+  $$RecorrenciasTableProcessedTableManager get recorrenciasRefs {
+    final manager = $$RecorrenciasTableTableManager(
+      $_db,
+      $_db.recorrencias,
+    ).filter((f) => f.responsavelId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recorrenciasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 
   static MultiTypedResultKey<$BoletosTable, List<Boleto>> _boletosRefsTable(
     _$Banco db,
@@ -3015,6 +3756,31 @@ class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
     column: $table.ehEu,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> recorrenciasRefs(
+    Expression<bool> Function($$RecorrenciasTableFilterComposer f) f,
+  ) {
+    final $$RecorrenciasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recorrencias,
+      getReferencedColumn: (t) => t.responsavelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecorrenciasTableFilterComposer(
+            $db: $db,
+            $table: $db.recorrencias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 
   Expression<bool> boletosRefs(
     Expression<bool> Function($$BoletosTableFilterComposer f) f,
@@ -3125,6 +3891,31 @@ class $$PessoasTableAnnotationComposer
   GeneratedColumn<bool> get ehEu =>
       $composableBuilder(column: $table.ehEu, builder: (column) => column);
 
+  Expression<T> recorrenciasRefs<T extends Object>(
+    Expression<T> Function($$RecorrenciasTableAnnotationComposer a) f,
+  ) {
+    final $$RecorrenciasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recorrencias,
+      getReferencedColumn: (t) => t.responsavelId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecorrenciasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recorrencias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> boletosRefs<T extends Object>(
     Expression<T> Function($$BoletosTableAnnotationComposer a) f,
   ) {
@@ -3189,7 +3980,11 @@ class $$PessoasTableTableManager
           $$PessoasTableUpdateCompanionBuilder,
           (Pessoa, $$PessoasTableReferences),
           Pessoa,
-          PrefetchHooks Function({bool boletosRefs, bool cobrancasRefs})
+          PrefetchHooks Function({
+            bool recorrenciasRefs,
+            bool boletosRefs,
+            bool cobrancasRefs,
+          })
         > {
   $$PessoasTableTableManager(_$Banco db, $PessoasTable table)
     : super(
@@ -3239,16 +4034,41 @@ class $$PessoasTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({boletosRefs = false, cobrancasRefs = false}) {
+              ({
+                recorrenciasRefs = false,
+                boletosRefs = false,
+                cobrancasRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (recorrenciasRefs) db.recorrencias,
                     if (boletosRefs) db.boletos,
                     if (cobrancasRefs) db.cobrancas,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (recorrenciasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Pessoa,
+                          $PessoasTable,
+                          Recorrencia,
+                          $RecorrenciasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PessoasTableReferences
+                              ._recorrenciasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PessoasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recorrenciasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'responsavel_id',
+                          typedResults: items,
+                        ),
                       if (boletosRefs)
                         await $_getPrefetchedDataByColumns<
                           Pessoa,
@@ -3309,7 +4129,475 @@ typedef $$PessoasTableProcessedTableManager =
       $$PessoasTableUpdateCompanionBuilder,
       (Pessoa, $$PessoasTableReferences),
       Pessoa,
-      PrefetchHooks Function({bool boletosRefs, bool cobrancasRefs})
+      PrefetchHooks Function({
+        bool recorrenciasRefs,
+        bool boletosRefs,
+        bool cobrancasRefs,
+      })
+    >;
+typedef $$RecorrenciasTableCreateCompanionBuilder =
+    RecorrenciasCompanion Function({
+      Value<int> id,
+      required String nome,
+      required int diaVencimento,
+      Value<int?> valorEstimado,
+      Value<int?> responsavelId,
+      required QuemArca quemArca,
+      Value<bool> ativa,
+      required String ultimaCompetencia,
+    });
+typedef $$RecorrenciasTableUpdateCompanionBuilder =
+    RecorrenciasCompanion Function({
+      Value<int> id,
+      Value<String> nome,
+      Value<int> diaVencimento,
+      Value<int?> valorEstimado,
+      Value<int?> responsavelId,
+      Value<QuemArca> quemArca,
+      Value<bool> ativa,
+      Value<String> ultimaCompetencia,
+    });
+
+final class $$RecorrenciasTableReferences
+    extends BaseReferences<_$Banco, $RecorrenciasTable, Recorrencia> {
+  $$RecorrenciasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $PessoasTable _responsavelIdTable(_$Banco db) =>
+      db.pessoas.createAlias('recorrencias__responsavel_id__pessoas__id');
+
+  $$PessoasTableProcessedTableManager? get responsavelId {
+    final $_column = $_itemColumn<int>('responsavel_id');
+    if ($_column == null) return null;
+    final manager = $$PessoasTableTableManager(
+      $_db,
+      $_db.pessoas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_responsavelIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$BoletosTable, List<Boleto>> _boletosRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.boletos,
+    aliasName: 'recorrencias__id__boletos__recorrencia_id',
+  );
+
+  $$BoletosTableProcessedTableManager get boletosRefs {
+    final manager = $$BoletosTableTableManager(
+      $_db,
+      $_db.boletos,
+    ).filter((f) => f.recorrenciaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_boletosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$RecorrenciasTableFilterComposer
+    extends Composer<_$Banco, $RecorrenciasTable> {
+  $$RecorrenciasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valorEstimado => $composableBuilder(
+    column: $table.valorEstimado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<QuemArca, QuemArca, String> get quemArca =>
+      $composableBuilder(
+        column: $table.quemArca,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PessoasTableFilterComposer get responsavelId {
+    final $$PessoasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableFilterComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> boletosRefs(
+    Expression<bool> Function($$BoletosTableFilterComposer f) f,
+  ) {
+    final $$BoletosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.boletos,
+      getReferencedColumn: (t) => t.recorrenciaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BoletosTableFilterComposer(
+            $db: $db,
+            $table: $db.boletos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RecorrenciasTableOrderingComposer
+    extends Composer<_$Banco, $RecorrenciasTable> {
+  $$RecorrenciasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valorEstimado => $composableBuilder(
+    column: $table.valorEstimado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quemArca => $composableBuilder(
+    column: $table.quemArca,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ativa => $composableBuilder(
+    column: $table.ativa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PessoasTableOrderingComposer get responsavelId {
+    final $$PessoasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableOrderingComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecorrenciasTableAnnotationComposer
+    extends Composer<_$Banco, $RecorrenciasTable> {
+  $$RecorrenciasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<int> get diaVencimento => $composableBuilder(
+    column: $table.diaVencimento,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get valorEstimado => $composableBuilder(
+    column: $table.valorEstimado,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<QuemArca, String> get quemArca =>
+      $composableBuilder(column: $table.quemArca, builder: (column) => column);
+
+  GeneratedColumn<bool> get ativa =>
+      $composableBuilder(column: $table.ativa, builder: (column) => column);
+
+  GeneratedColumn<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
+    builder: (column) => column,
+  );
+
+  $$PessoasTableAnnotationComposer get responsavelId {
+    final $$PessoasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.responsavelId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> boletosRefs<T extends Object>(
+    Expression<T> Function($$BoletosTableAnnotationComposer a) f,
+  ) {
+    final $$BoletosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.boletos,
+      getReferencedColumn: (t) => t.recorrenciaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BoletosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.boletos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$RecorrenciasTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $RecorrenciasTable,
+          Recorrencia,
+          $$RecorrenciasTableFilterComposer,
+          $$RecorrenciasTableOrderingComposer,
+          $$RecorrenciasTableAnnotationComposer,
+          $$RecorrenciasTableCreateCompanionBuilder,
+          $$RecorrenciasTableUpdateCompanionBuilder,
+          (Recorrencia, $$RecorrenciasTableReferences),
+          Recorrencia,
+          PrefetchHooks Function({bool responsavelId, bool boletosRefs})
+        > {
+  $$RecorrenciasTableTableManager(_$Banco db, $RecorrenciasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecorrenciasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecorrenciasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecorrenciasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<int> diaVencimento = const Value.absent(),
+                Value<int?> valorEstimado = const Value.absent(),
+                Value<int?> responsavelId = const Value.absent(),
+                Value<QuemArca> quemArca = const Value.absent(),
+                Value<bool> ativa = const Value.absent(),
+                Value<String> ultimaCompetencia = const Value.absent(),
+              }) => RecorrenciasCompanion(
+                id: id,
+                nome: nome,
+                diaVencimento: diaVencimento,
+                valorEstimado: valorEstimado,
+                responsavelId: responsavelId,
+                quemArca: quemArca,
+                ativa: ativa,
+                ultimaCompetencia: ultimaCompetencia,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nome,
+                required int diaVencimento,
+                Value<int?> valorEstimado = const Value.absent(),
+                Value<int?> responsavelId = const Value.absent(),
+                required QuemArca quemArca,
+                Value<bool> ativa = const Value.absent(),
+                required String ultimaCompetencia,
+              }) => RecorrenciasCompanion.insert(
+                id: id,
+                nome: nome,
+                diaVencimento: diaVencimento,
+                valorEstimado: valorEstimado,
+                responsavelId: responsavelId,
+                quemArca: quemArca,
+                ativa: ativa,
+                ultimaCompetencia: ultimaCompetencia,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecorrenciasTable, Recorrencia>(table),
+                  $$RecorrenciasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({responsavelId = false, boletosRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [if (boletosRefs) db.boletos],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (responsavelId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.responsavelId,
+                            referencedTable: $$RecorrenciasTableReferences
+                                ._responsavelIdTable(db),
+                            referencedColumn: $$RecorrenciasTableReferences
+                                ._responsavelIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (boletosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Recorrencia,
+                          $RecorrenciasTable,
+                          Boleto,
+                          $BoletosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecorrenciasTableReferences
+                              ._boletosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecorrenciasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).boletosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'recorrencia_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$RecorrenciasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $RecorrenciasTable,
+      Recorrencia,
+      $$RecorrenciasTableFilterComposer,
+      $$RecorrenciasTableOrderingComposer,
+      $$RecorrenciasTableAnnotationComposer,
+      $$RecorrenciasTableCreateCompanionBuilder,
+      $$RecorrenciasTableUpdateCompanionBuilder,
+      (Recorrencia, $$RecorrenciasTableReferences),
+      Recorrencia,
+      PrefetchHooks Function({bool responsavelId, bool boletosRefs})
     >;
 typedef $$BoletosTableCreateCompanionBuilder = BoletosCompanion Function({
   Value<int> id,
@@ -3323,6 +4611,8 @@ typedef $$BoletosTableCreateCompanionBuilder = BoletosCompanion Function({
   Value<DateTime?> enviadoEm,
   Value<DateTime?> pagoEm,
   Value<DateTime?> repasseEm,
+  Value<int?> recorrenciaId,
+  Value<String?> competencia,
 });
 typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<int> id,
@@ -3336,6 +4626,8 @@ typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<DateTime?> enviadoEm,
   Value<DateTime?> pagoEm,
   Value<DateTime?> repasseEm,
+  Value<int?> recorrenciaId,
+  Value<String?> competencia,
 });
 
 final class $$BoletosTableReferences
@@ -3353,6 +4645,23 @@ final class $$BoletosTableReferences
       $_db.pessoas,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_responsavelIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $RecorrenciasTable _recorrenciaIdTable(_$Banco db) =>
+      db.recorrencias.createAlias('boletos__recorrencia_id__recorrencias__id');
+
+  $$RecorrenciasTableProcessedTableManager? get recorrenciaId {
+    final $_column = $_itemColumn<int>('recorrencia_id');
+    if ($_column == null) return null;
+    final manager = $$RecorrenciasTableTableManager(
+      $_db,
+      $_db.recorrencias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recorrenciaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -3422,6 +4731,11 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
 
+  ColumnFilters<String> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PessoasTableFilterComposer get responsavelId {
     final $$PessoasTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -3436,6 +4750,29 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
           }) => $$PessoasTableFilterComposer(
             $db: $db,
             $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecorrenciasTableFilterComposer get recorrenciaId {
+    final $$RecorrenciasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recorrenciaId,
+      referencedTable: $db.recorrencias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecorrenciasTableFilterComposer(
+            $db: $db,
+            $table: $db.recorrencias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3504,6 +4841,11 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PessoasTableOrderingComposer get responsavelId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -3518,6 +4860,29 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
           }) => $$PessoasTableOrderingComposer(
             $db: $db,
             $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecorrenciasTableOrderingComposer get recorrenciaId {
+    final $$RecorrenciasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recorrenciaId,
+      referencedTable: $db.recorrencias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecorrenciasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recorrencias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3576,6 +4941,11 @@ class $$BoletosTableAnnotationComposer
   GeneratedColumnWithTypeConverter<DateTime?, String> get repasseEm =>
       $composableBuilder(column: $table.repasseEm, builder: (column) => column);
 
+  GeneratedColumn<String> get competencia => $composableBuilder(
+    column: $table.competencia,
+    builder: (column) => column,
+  );
+
   $$PessoasTableAnnotationComposer get responsavelId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -3590,6 +4960,29 @@ class $$BoletosTableAnnotationComposer
           }) => $$PessoasTableAnnotationComposer(
             $db: $db,
             $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecorrenciasTableAnnotationComposer get recorrenciaId {
+    final $$RecorrenciasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recorrenciaId,
+      referencedTable: $db.recorrencias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecorrenciasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recorrencias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3613,7 +5006,7 @@ class $$BoletosTableTableManager
           $$BoletosTableUpdateCompanionBuilder,
           (Boleto, $$BoletosTableReferences),
           Boleto,
-          PrefetchHooks Function({bool responsavelId})
+          PrefetchHooks Function({bool responsavelId, bool recorrenciaId})
         > {
   $$BoletosTableTableManager(_$Banco db, $BoletosTable table)
     : super(
@@ -3639,6 +5032,8 @@ class $$BoletosTableTableManager
                 Value<DateTime?> enviadoEm = const Value.absent(),
                 Value<DateTime?> pagoEm = const Value.absent(),
                 Value<DateTime?> repasseEm = const Value.absent(),
+                Value<int?> recorrenciaId = const Value.absent(),
+                Value<String?> competencia = const Value.absent(),
               }) => BoletosCompanion(
                 id: id,
                 descricao: descricao,
@@ -3651,6 +5046,8 @@ class $$BoletosTableTableManager
                 enviadoEm: enviadoEm,
                 pagoEm: pagoEm,
                 repasseEm: repasseEm,
+                recorrenciaId: recorrenciaId,
+                competencia: competencia,
               ),
           createCompanionCallback:
               ({
@@ -3665,6 +5062,8 @@ class $$BoletosTableTableManager
                 Value<DateTime?> enviadoEm = const Value.absent(),
                 Value<DateTime?> pagoEm = const Value.absent(),
                 Value<DateTime?> repasseEm = const Value.absent(),
+                Value<int?> recorrenciaId = const Value.absent(),
+                Value<String?> competencia = const Value.absent(),
               }) => BoletosCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -3677,6 +5076,8 @@ class $$BoletosTableTableManager
                 enviadoEm: enviadoEm,
                 pagoEm: pagoEm,
                 repasseEm: repasseEm,
+                recorrenciaId: recorrenciaId,
+                competencia: competencia,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -3686,45 +5087,57 @@ class $$BoletosTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({responsavelId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (responsavelId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.responsavelId,
-                        referencedTable: $$BoletosTableReferences
-                            ._responsavelIdTable(db),
-                        referencedColumn: $$BoletosTableReferences
-                            ._responsavelIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({responsavelId = false, recorrenciaId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (responsavelId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.responsavelId,
+                            referencedTable: $$BoletosTableReferences
+                                ._responsavelIdTable(db),
+                            referencedColumn: $$BoletosTableReferences
+                                ._responsavelIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (recorrenciaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.recorrenciaId,
+                            referencedTable: $$BoletosTableReferences
+                                ._recorrenciaIdTable(db),
+                            referencedColumn: $$BoletosTableReferences
+                                ._recorrenciaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -3741,7 +5154,7 @@ typedef $$BoletosTableProcessedTableManager =
       $$BoletosTableUpdateCompanionBuilder,
       (Boleto, $$BoletosTableReferences),
       Boleto,
-      PrefetchHooks Function({bool responsavelId})
+      PrefetchHooks Function({bool responsavelId, bool recorrenciaId})
     >;
 typedef $$ComprasTableCreateCompanionBuilder = ComprasCompanion Function({
   Value<int> id,
@@ -3750,6 +5163,7 @@ typedef $$ComprasTableCreateCompanionBuilder = ComprasCompanion Function({
   required int valorTotal,
   Value<int> qtdParcelas,
   Value<bool> mensal,
+  Value<String?> ultimaCompetencia,
 });
 typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<int> id,
@@ -3758,6 +5172,7 @@ typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<int> valorTotal,
   Value<int> qtdParcelas,
   Value<bool> mensal,
+  Value<String?> ultimaCompetencia,
 });
 
 final class $$ComprasTableReferences
@@ -3820,6 +5235,11 @@ class $$ComprasTableFilterComposer extends Composer<_$Banco, $ComprasTable> {
 
   ColumnFilters<bool> get mensal => $composableBuilder(
     column: $table.mensal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3886,6 +5306,11 @@ class $$ComprasTableOrderingComposer extends Composer<_$Banco, $ComprasTable> {
     column: $table.mensal,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ComprasTableAnnotationComposer
@@ -3921,6 +5346,11 @@ class $$ComprasTableAnnotationComposer
 
   GeneratedColumn<bool> get mensal =>
       $composableBuilder(column: $table.mensal, builder: (column) => column);
+
+  GeneratedColumn<String> get ultimaCompetencia => $composableBuilder(
+    column: $table.ultimaCompetencia,
+    builder: (column) => column,
+  );
 
   Expression<T> parcelasRefs<T extends Object>(
     Expression<T> Function($$ParcelasTableAnnotationComposer a) f,
@@ -3982,6 +5412,7 @@ class $$ComprasTableTableManager
                 Value<int> valorTotal = const Value.absent(),
                 Value<int> qtdParcelas = const Value.absent(),
                 Value<bool> mensal = const Value.absent(),
+                Value<String?> ultimaCompetencia = const Value.absent(),
               }) => ComprasCompanion(
                 id: id,
                 descricao: descricao,
@@ -3989,6 +5420,7 @@ class $$ComprasTableTableManager
                 valorTotal: valorTotal,
                 qtdParcelas: qtdParcelas,
                 mensal: mensal,
+                ultimaCompetencia: ultimaCompetencia,
               ),
           createCompanionCallback:
               ({
@@ -3998,6 +5430,7 @@ class $$ComprasTableTableManager
                 required int valorTotal,
                 Value<int> qtdParcelas = const Value.absent(),
                 Value<bool> mensal = const Value.absent(),
+                Value<String?> ultimaCompetencia = const Value.absent(),
               }) => ComprasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -4005,6 +5438,7 @@ class $$ComprasTableTableManager
                 valorTotal: valorTotal,
                 qtdParcelas: qtdParcelas,
                 mensal: mensal,
+                ultimaCompetencia: ultimaCompetencia,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -5468,6 +6902,8 @@ class $BancoManager {
   $BancoManager(this._db);
   $$PessoasTableTableManager get pessoas =>
       $$PessoasTableTableManager(_db, _db.pessoas);
+  $$RecorrenciasTableTableManager get recorrencias =>
+      $$RecorrenciasTableTableManager(_db, _db.recorrencias);
   $$BoletosTableTableManager get boletos =>
       $$BoletosTableTableManager(_db, _db.boletos);
   $$ComprasTableTableManager get compras =>

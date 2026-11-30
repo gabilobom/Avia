@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:avia/app/avia_app.dart';
 import 'package:avia/app/provedores.dart';
+import 'package:avia/app/rotina.dart';
+import 'package:avia/core/datas.dart';
+import 'package:avia/dominio/avisos.dart';
+import 'package:avia/servicos/arquivos.dart';
+import 'package:avia/servicos/avisos.dart';
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/parcelamento.dart';
@@ -41,11 +46,52 @@ class ContaFalsa implements Autenticacao {
   }
 }
 
+class AvisosFalsos implements Avisos {
+  var agendados = <Aviso>[];
+  var testes = 0;
+  var cancelamentos = 0;
+
+  @override
+  Future<bool> pedirPermissao() async => true;
+
+  @override
+  Future<void> reagendar(List<Aviso> lista) async => agendados = lista;
+
+  @override
+  Future<void> cancelar() async => cancelamentos++;
+
+  @override
+  Future<void> testar() async => testes++;
+}
+
+class ArquivosFalsos implements ArquivosDeBackup {
+  String? compartilhado;
+  String? paraEscolher;
+  String? copia;
+
+  @override
+  Future<bool> compartilhar(String nome, String conteudo) async {
+    compartilhado = conteudo;
+    return true;
+  }
+
+  @override
+  Future<String?> escolher() async => paraEscolher;
+
+  @override
+  Future<void> guardarCopia(String nome, String conteudo) async =>
+      copia = conteudo;
+}
+
 void main() {
   late Banco banco;
   late ContaFalsa conta;
+  late AvisosFalsos avisos;
+  late ArquivosFalsos arquivos;
 
   setUp(() {
+    avisos = AvisosFalsos();
+    arquivos = ArquivosFalsos();
     conta = ContaFalsa(const Usuario(id: 'u1', email: 'ana@exemplo.com'));
     SharedPreferences.setMockInitialValues({});
     banco = Banco(
@@ -64,6 +110,8 @@ void main() {
       ProviderScope(
         overrides: [
           autenticacaoProvider.overrideWithValue(conta),
+          avisosProvider.overrideWithValue(avisos),
+          arquivosProvider.overrideWithValue(arquivos),
           bancoProvider.overrideWithValue(banco),
           abrirLinkProvider.overrideWithValue((link) async {
             links?.add(link);
@@ -150,6 +198,74 @@ void main() {
 
     expect(find.text('Continuar com Google'), findsOneWidget);
     expect(find.byType(Principal), findsNothing);
+    expect(avisos.cancelamentos, greaterThan(0));
+
+    await fechar(tester);
+  });
+
+  testWidgets('agenda avisos e faz e restaura o backup', (tester) async {
+    await abrir(tester);
+    final repositorio = Repositorio(banco);
+    await repositorio.salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Água',
+        vencimento: somarDias(DateTime.now(), 3),
+        quemArca: QuemArca.familia,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(avisos.agendados, isNotEmpty);
+    expect(find.text('Faça seu primeiro backup'), findsOneWidget);
+
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await tocar(find.byTooltip('Ajustes'));
+    await tocar(find.text('Testar notificação'));
+    expect(avisos.testes, 1);
+    await tocar(find.text('Fazer backup'));
+    expect(arquivos.compartilhado, contains('Água'));
+    expect(find.textContaining('Último backup'), findsOneWidget);
+
+    final id = (await banco.select(banco.boletos).getSingle()).id;
+    await repositorio.excluirBoleto(id);
+    arquivos.paraEscolher = arquivos.compartilhado;
+    await tocar(find.text('Restaurar backup'));
+    await tocar(find.text('Substituir'));
+
+    expect(arquivos.copia, isNotNull);
+    expect((await banco.select(banco.boletos).getSingle()).descricao, 'Água');
+
+    await tocar(find.text('Receber lembretes'));
+    expect(avisos.agendados, isEmpty);
+
+    await fechar(tester);
+  });
+
+  testWidgets('cria boleto mensal e o próximo aparece sozinho', (tester) async {
+    await abrir(tester);
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await abrirNova(tester, 'Boleto');
+    await tester.enterText(campo('Conta'), 'Internet');
+    await tocar(find.text('Toque para escolher'));
+    await tocar(find.text('OK'));
+    await tocar(find.text('Repetir todo mês'));
+    await tocar(find.text('Salvar'));
+
+    final salvos = await banco.select(banco.boletos).get();
+    expect(salvos, hasLength(2));
+    expect(salvos.map((b) => b.recorrenciaId).toSet(), hasLength(1));
 
     await fechar(tester);
   });

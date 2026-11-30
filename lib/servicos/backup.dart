@@ -1,0 +1,152 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../dados/banco.dart';
+
+const _identificacao = 'avia';
+
+class BackupInvalido implements Exception {
+  const BackupInvalido(this.motivo);
+
+  final String motivo;
+
+  @override
+  String toString() => motivo;
+}
+
+class ConteudoDoBackup {
+  const ConteudoDoBackup({
+    required this.criadoEm,
+    required this.pessoas,
+    required this.recorrencias,
+    required this.boletos,
+    required this.compras,
+    required this.parcelas,
+    required this.cobrancas,
+    required this.recebimentos,
+    required this.chaves,
+  });
+
+  final DateTime criadoEm;
+  final List<Pessoa> pessoas;
+  final List<Recorrencia> recorrencias;
+  final List<Boleto> boletos;
+  final List<Compra> compras;
+  final List<Parcela> parcelas;
+  final List<Cobranca> cobrancas;
+  final List<Recebimento> recebimentos;
+  final List<ChavePix> chaves;
+}
+
+Future<String> gerarBackup(Banco banco, DateTime agora) =>
+    banco.transaction(() async {
+      Future<List<Map<String, dynamic>>> linhas<T extends Table, D>(
+        TableInfo<T, D> tabela,
+      ) async => [
+        for (final linha in await banco.select(tabela).get())
+          (linha as DataClass).toJson(),
+      ];
+
+      return jsonEncode({
+        'app': _identificacao,
+        'versao': banco.schemaVersion,
+        'criadoEm': agora.toIso8601String(),
+        'pessoas': await linhas(banco.pessoas),
+        'recorrencias': await linhas(banco.recorrencias),
+        'boletos': await linhas(banco.boletos),
+        'compras': await linhas(banco.compras),
+        'parcelas': await linhas(banco.parcelas),
+        'cobrancas': await linhas(banco.cobrancas),
+        'recebimentos': await linhas(banco.recebimentos),
+        'chavesPix': await linhas(banco.chavesPix),
+      });
+    });
+
+ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
+  final ConteudoDoBackup conteudo;
+  try {
+    final dados = jsonDecode(texto) as Map<String, dynamic>;
+    if (dados['app'] != _identificacao) {
+      throw const BackupInvalido('Este arquivo não é um backup do Avia!.');
+    }
+    if (dados['versao'] != versaoAtual) {
+      throw const BackupInvalido(
+        'Backup de uma versão diferente do app. Atualize o Avia!.',
+      );
+    }
+    List<D> ler<D>(String nome, D Function(Map<String, dynamic>) criar) => [
+      for (final linha in dados[nome] as List)
+        criar(linha as Map<String, dynamic>),
+    ];
+    conteudo = ConteudoDoBackup(
+      criadoEm: DateTime.parse(dados['criadoEm'] as String),
+      pessoas: ler('pessoas', Pessoa.fromJson),
+      recorrencias: ler('recorrencias', Recorrencia.fromJson),
+      boletos: ler('boletos', Boleto.fromJson),
+      compras: ler('compras', Compra.fromJson),
+      parcelas: ler('parcelas', Parcela.fromJson),
+      cobrancas: ler('cobrancas', Cobranca.fromJson),
+      recebimentos: ler('recebimentos', Recebimento.fromJson),
+      chaves: ler('chavesPix', ChavePix.fromJson),
+    );
+  } on BackupInvalido {
+    rethrow;
+  } catch (_) {
+    throw const BackupInvalido('O arquivo está incompleto ou corrompido.');
+  }
+  _conferir(conteudo);
+  return conteudo;
+}
+
+void _conferir(ConteudoDoBackup c) {
+  final valoresValidos =
+      c.boletos.every((b) => (b.valorCentavos ?? 0) >= 0) &&
+      c.recorrencias.every(
+        (r) =>
+            (r.valorEstimado ?? 0) >= 0 &&
+            r.diaVencimento >= 1 &&
+            r.diaVencimento <= 31,
+      ) &&
+      c.compras.every((x) => x.valorTotal > 0) &&
+      c.parcelas.every((x) => x.valor > 0) &&
+      c.cobrancas.every((x) => x.valor > 0) &&
+      c.recebimentos.every((x) => x.valor > 0);
+  if (!valoresValidos || c.pessoas.where((p) => p.ehEu).length != 1) {
+    throw const BackupInvalido('O arquivo tem dados inválidos.');
+  }
+}
+
+Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
+  try {
+    await banco.transaction(() async {
+      for (final tabela in <TableInfo>[
+        banco.recebimentos,
+        banco.cobrancas,
+        banco.parcelas,
+        banco.compras,
+        banco.boletos,
+        banco.recorrencias,
+        banco.chavesPix,
+        banco.pessoas,
+      ]) {
+        await banco.delete(tabela).go();
+      }
+      await banco.batch((lote) {
+        lote
+          ..insertAll(banco.pessoas, c.pessoas)
+          ..insertAll(banco.recorrencias, c.recorrencias)
+          ..insertAll(banco.boletos, c.boletos)
+          ..insertAll(banco.compras, c.compras)
+          ..insertAll(banco.parcelas, c.parcelas)
+          ..insertAll(banco.cobrancas, c.cobrancas)
+          ..insertAll(banco.recebimentos, c.recebimentos)
+          ..insertAll(banco.chavesPix, c.chaves);
+      });
+    });
+  } catch (_) {
+    throw const BackupInvalido(
+      'Não foi possível restaurar. Seus dados foram mantidos.',
+    );
+  }
+}

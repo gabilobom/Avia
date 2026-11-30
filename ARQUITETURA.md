@@ -24,7 +24,7 @@ Aplicativo Android de uso pessoal para:
 | Estado | `flutter_riverpod` | Simples de testar |
 | Login | Google, via Firebase Authentication | Identifica a pessoa sem servidor próprio |
 | Avisos | Notificações locais | Sem servidor e sem custo |
-| Backup | Arquivo `.zip` salvo no Google Drive | Sem configuração na primeira versão |
+| Backup | Arquivo `.json` salvo no Google Drive | Sem configuração, legível e validado na restauração |
 | Distribuição | APK assinado, instalado direto | Uso pessoal |
 
 ## 3. Pacotes
@@ -199,39 +199,40 @@ Vencimento: {data}
 
 ## 9. Notificações
 
-| Aviso | Quando (padrão ajustável) | Ação |
-|---|---|---|
-| Pegar o código | 7 dias antes, diário até informar | Adicionar código |
-| Enviar boleto | 5 dias antes, se não enviado | Enviar |
-| Confirmar pagamento | No vencimento | Marcar como pago |
-| Cobrar no Pix | Dia escolhido no mês | Cobrar |
-| Atrasados | Diário até resolver | Ver |
+No máximo **um aviso por dia**, no horário escolhido (padrão 9h), reunindo as pendências.
 
-Funcionamento:
+| Motivo | Quando |
+|---|---|
+| Venceu ou atrasou | Todo dia até resolver |
+| Vence hoje, ou confirmar se a pessoa pagou | No vencimento |
+| Falta o código | 7 dias antes, diário até informar |
+| Enviar o boleto | 5 dias antes, se há responsável e não foi enviado |
+| Cobrar | 5 dias antes, se não foi enviada |
 
-1. Uma única função recebe os dados e devolve a lista de avisos futuros.
-2. A agenda cobre os próximos 30 dias e é refeita ao abrir o app, ao alterar dados, ao reiniciar o celular e em uma tarefa diária.
-3. Ao resolver uma pendência, os avisos dela são cancelados.
-4. Avisos do mesmo dia são agrupados para não gerar excesso.
-5. Os botões abrem o app na tela certa; o envio no WhatsApp é sempre confirmado por mim.
+- A regra está em `dominio/avisos.dart` e cobre os próximos 30 dias.
+- A agenda é refeita ao abrir ou retomar o app e a cada alteração. **Não há tarefa em segundo plano**: sem abrir o app por 30 dias, os avisos acabam.
+- Alarmes não exatos, sem permissão especial; o Android pode atrasar alguns minutos.
+- Reagendados pelo sistema após reiniciar o celular.
+- Tocar no aviso abre o app. Não há botões de ação.
+- Sair da conta cancela os avisos.
 
-Android:
+### Contas mensais
 
-- pedir permissão de notificação (Android 13+) e de alarme exato (Android 12+);
-- orientar a retirar o app da economia de bateria;
-- "Forçar parada" cancela os avisos até o app ser aberto novamente;
-- oferecer **Testar notificação** nos ajustes.
+- Boleto com "Repetir todo mês" gera os próximos até o mês seguinte, com o valor como estimativa e sem código.
+- Cobrança mensal copia a divisão do último mês gerado.
+- Mês já gerado não é recriado se o lançamento for apagado.
+- A geração ocorre ao abrir o app, ao mudar o dia e após salvar.
+- Editar o boleto mais recente da série atualiza o modelo dos próximos.
 
 ## 10. Backup e segurança
 
-- Backup: `.zip` com cópia consistente do banco (`VACUUM INTO`), anexos e versão do esquema.
-- Salvar pelo compartilhamento do Android, escolhendo o Google Drive.
-- Restaurar: validar o arquivo e a versão, e guardar uma cópia dos dados atuais antes de substituir.
-- Avisar quando o último backup tiver mais de 7 dias.
-- O arquivo tem dados pessoais e não é criptografado na primeira versão: não compartilhar.
-- Bloqueio por biometria (fase 6).
+- Backup: JSON com todas as tabelas e a versão do banco, salvo pelo compartilhamento do Android.
+- Restauração: valida identificação, versão, valores e vínculos; guarda uma cópia dos dados atuais antes; tudo em uma transação.
+- Só restaura backup da mesma versão do banco. Antes de mudar o esquema, tratar versões anteriores.
+- Lembrete no Painel quando não há backup ou ele tem mais de 7 dias.
+- O arquivo não é criptografado: não compartilhar.
 - **Chave de assinatura do APK:** guardar uma cópia segura, fora do Git. Sem ela, não dá para atualizar o app sem desinstalar, o que apaga os dados.
-- O identificador do app (`applicationId`) não deve mudar depois da primeira instalação.
+- O `applicationId` não deve mudar depois da primeira instalação.
 
 ## 11. Telas
 
@@ -267,7 +268,7 @@ Android:
   *Pronto quando:* os dados continuam após fechar o app.
 - [ ] **2. Códigos e WhatsApp** (implementada, falta conferir com boleto real)**:** linha digitável, parcelas, divisão, envio.
   *Pronto quando:* testes das regras passam e um boleto real é enviado corretamente.
-- [ ] **3. Rotina:** notificações, recorrências, backup e restauração.
+- [ ] **3. Rotina** (implementada, falta conferir no celular)**:** notificações, recorrências, backup e restauração.
   *Pronto quando:* avisos chegam após reiniciar o celular e um backup é restaurado. **A partir daqui, uso no dia a dia.**
 - [ ] **4. Captura:** câmera, PDF, foto e comprovantes.
 - [ ] **5. Financeiro:** painéis, gráficos, CSV e Pix Copia e Cola.

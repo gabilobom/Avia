@@ -11,6 +11,8 @@ import '../../dominio/codigo.dart';
 import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
 
+enum _Exclusao { somente, eParar }
+
 class FormularioBoleto extends ConsumerStatefulWidget {
   const FormularioBoleto({super.key, this.item});
 
@@ -35,6 +37,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   late String _digitosLidos = apenasDigitos(widget.item?.codigo ?? '');
   late int? _responsavelId = _boleto?.responsavelId;
   late bool _meuDinheiro = _boleto?.quemArca == QuemArca.eu;
+  bool? _repetirEscolhido;
+
+  Recorrencia? get _recorrencia =>
+      (ref.read(recorrenciasProvider).value ?? const <Recorrencia>[])
+          .where((r) => r.id == _boleto?.recorrenciaId)
+          .firstOrNull;
+
+  bool get _repetir => _repetirEscolhido ?? _recorrencia?.ativa ?? false;
 
   @override
   void dispose() {
@@ -94,8 +104,9 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
         lido?.linhaDigitavel ?? (digitos.isEmpty || ehBarras ? null : digitos);
     final mudouCodigo = (linha ?? barras) != widget.item?.codigo;
     final valor = lerCentavos(_valor.text);
-    return ref
-        .read(repositorioProvider)
+    final repositorio = ref.read(repositorioProvider);
+    final hoje = ref.read(hojeProvider);
+    return repositorio
         .salvarBoleto(
           BoletosCompanion(
             descricao: Value(_descricao.text.trim()),
@@ -108,13 +119,47 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             quemArca: Value(_meuDinheiro ? QuemArca.eu : QuemArca.familia),
           ),
           id: _boleto?.id,
-        );
+          repetirTodoMes:
+              _repetirEscolhido ??
+              ((_recorrencia?.ativa ?? false) ? true : null),
+          hoje: hoje,
+        )
+        .then((_) => repositorio.gerarRecorrencias(hoje));
   }
 
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
     final repositorio = ref.read(repositorioProvider);
-    if (!await confirmarExclusao(context, 'O boleto será apagado.')) return;
+    final recorrencia = _recorrencia;
+    final repete = recorrencia?.ativa ?? false;
+    final escolha = await showDialog<_Exclusao>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Excluir?'),
+        content: Text(
+          repete ? 'Este boleto se repete todo mês.' : 'O boleto será apagado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogo),
+            child: const Text('Cancelar'),
+          ),
+          if (repete)
+            TextButton(
+              onPressed: () => Navigator.pop(dialogo, _Exclusao.eParar),
+              child: const Text('Excluir e parar'),
+            ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogo, _Exclusao.somente),
+            child: Text(repete ? 'Só este' : 'Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (escolha == null) return;
+    if (escolha == _Exclusao.eParar) {
+      await repositorio.pararRepeticao(recorrencia!.id);
+    }
     await repositorio.excluirBoleto(_boleto!.id);
     navegador.pop();
   }
@@ -127,6 +172,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(recorrenciasProvider);
     final pessoas = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
         .where((p) => p.ativo || p.id == _responsavelId)
         .toList();
@@ -204,6 +250,13 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             _responsavelId = id;
             _meuDinheiro = pessoas.any((p) => p.id == id && p.ehEu);
           }),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Repetir todo mês'),
+          subtitle: const Text('Cria o próximo já como falta o código'),
+          value: _repetir,
+          onChanged: (valor) => setState(() => _repetirEscolhido = valor),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

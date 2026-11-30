@@ -16,6 +16,7 @@ part 'banco.g.dart';
     Cobrancas,
     Recebimentos,
     ChavesPix,
+    Recorrencias,
   ],
 )
 class Banco extends _$Banco {
@@ -24,7 +25,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -35,6 +36,13 @@ class Banco extends _$Banco {
     },
     onUpgrade: (m, de, _) async {
       if (de < 2) await m.createTable(chavesPix);
+      if (de < 3) {
+        await m.createTable(recorrencias);
+        await m.addColumn(boletos, boletos.recorrenciaId);
+        await m.addColumn(boletos, boletos.competencia);
+        await m.addColumn(compras, compras.ultimaCompetencia);
+        await m.createIndex(boletoPorCompetencia);
+      }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );

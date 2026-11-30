@@ -1,0 +1,236 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../../app/rotina.dart';
+import '../../core/datas.dart';
+import '../../dominio/avisos.dart';
+import '../../servicos/backup.dart';
+import '../comum/componentes.dart';
+
+class TelaAjustes extends ConsumerStatefulWidget {
+  const TelaAjustes({super.key});
+
+  @override
+  ConsumerState<TelaAjustes> createState() => _TelaAjustesState();
+}
+
+class _TelaAjustesState extends ConsumerState<TelaAjustes> {
+  bool _ocupado = false;
+
+  Future<void> _executar(Future<String?> Function() tarefa) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    setState(() => _ocupado = true);
+    String? mensagem;
+    try {
+      mensagem = await tarefa();
+    } on BackupInvalido catch (erro) {
+      mensagem = erro.motivo;
+    } on Exception catch (erro) {
+      debugPrint('Falha nos ajustes: $erro');
+      mensagem = 'Não foi possível concluir. Tente de novo.';
+    }
+    if (mensagem != null) {
+      mensageiro
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(mensagem)));
+    }
+    if (mounted) setState(() => _ocupado = false);
+  }
+
+  Future<String?> _fazerBackup() async {
+    final agora = ref.read(agoraProvider)();
+    final registro = ref.read(ultimoBackupProvider.notifier);
+    final arquivos = ref.read(arquivosProvider);
+    final conteudo = await gerarBackup(ref.read(bancoProvider), agora);
+    final enviado = await arquivos.compartilhar(
+      'avia-backup-${dataParaTexto(agora)}.json',
+      conteudo,
+    );
+    if (!enviado) return 'Backup cancelado.';
+    await registro.registrar(agora);
+    return null;
+  }
+
+  Future<String?> _restaurar() async {
+    final banco = ref.read(bancoProvider);
+    final arquivos = ref.read(arquivosProvider);
+    final repositorio = ref.read(repositorioProvider);
+    final agora = ref.read(agoraProvider)();
+    final hoje = ref.read(hojeProvider);
+    final texto = await arquivos.escolher();
+    if (texto == null) return null;
+    final conteudo = lerBackup(texto, versaoAtual: banco.schemaVersion);
+    if (!mounted) return null;
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Restaurar backup?'),
+        content: Text(
+          'Backup de ${formatarData(conteudo.criadoEm)}, com '
+          '${conteudo.boletos.length} boleto(s) e '
+          '${conteudo.cobrancas.length} cobrança(s).\n\n'
+          'Os dados atuais serão substituídos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogo, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogo, true),
+            child: const Text('Substituir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true) return null;
+    await arquivos.guardarCopia(
+      'antes-de-restaurar.json',
+      await gerarBackup(banco, agora),
+    );
+    await restaurarBackup(banco, conteudo);
+    await repositorio.gerarRecorrencias(hoje);
+    return 'Backup restaurado.';
+  }
+
+  Future<void> _ligarAvisos(ConfigAvisos config, bool ligar) async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    final avisos = ref.read(avisosProvider);
+    await ref
+        .read(configAvisosProvider.notifier)
+        .salvar(config.copiar(ativos: ligar));
+    if (ligar && !await avisos.pedirPermissao()) {
+      mensageiro.showSnackBar(
+        const SnackBar(
+          content: Text('Permita as notificações do Avia! no Android.'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _escolherHorario(ConfigAvisos config) async {
+    final escolhido = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: config.hora, minute: config.minuto),
+    );
+    if (escolhido == null) return;
+    await ref
+        .read(configAvisosProvider.notifier)
+        .salvar(config.copiar(hora: escolhido.hour, minuto: escolhido.minute));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = ref.watch(configAvisosProvider).value;
+    final ultimo = ref.watch(ultimoBackupProvider).value;
+    final textos = Theme.of(context).textTheme;
+    String doisDigitos(int n) => n.toString().padLeft(2, '0');
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ajustes')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Avisos', style: textos.titleLarge),
+            if (config != null) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Receber lembretes'),
+                value: config.ativos,
+                onChanged: (ligar) => _ligarAvisos(config, ligar),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                enabled: config.ativos,
+                leading: const Icon(Icons.schedule),
+                title: const Text('Horário do aviso'),
+                subtitle: Text(
+                  'Por volta de ${doisDigitos(config.hora)}:'
+                  '${doisDigitos(config.minuto)}',
+                ),
+                onTap: () => _escolherHorario(config),
+              ),
+            ],
+            OutlinedButton.icon(
+              onPressed: _ocupado
+                  ? null
+                  : () => _executar(() async {
+                      final avisos = ref.read(avisosProvider);
+                      if (!await avisos.pedirPermissao()) {
+                        return 'Permita as notificações do Avia! no Android.';
+                      }
+                      await avisos.testar();
+                      return null;
+                    }),
+              icon: const Icon(Icons.notifications_active),
+              label: const Text('Testar notificação'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Os avisos cobrem os próximos $diasAgendados dias e são '
+              'renovados quando o app é aberto. Se atrasarem, tire o Avia! '
+              'da economia de bateria.',
+              style: textos.bodySmall,
+            ),
+            const SizedBox(height: 24),
+            Text('Backup', style: textos.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              ultimo == null
+                  ? 'Nenhum backup feito neste celular.'
+                  : 'Último backup: ${formatarData(ultimo)}',
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _ocupado ? null : () => _executar(_fazerBackup),
+              icon: const Icon(Icons.upload_file),
+              label: const Text('Fazer backup'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _ocupado ? null : () => _executar(_restaurar),
+              icon: const Icon(Icons.restore),
+              label: const Text('Restaurar backup'),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Salve o arquivo no seu Google Drive. Ele tem seus dados sem '
+              'senha: não compartilhe com outras pessoas.',
+              style: textos.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class LembreteDeBackup extends ConsumerWidget {
+  const LembreteDeBackup({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final registro = ref.watch(ultimoBackupProvider);
+    if (!registro.hasValue) return const SizedBox.shrink();
+    final ultimo = registro.value;
+    final hoje = ref.watch(hojeProvider);
+    if (ultimo != null &&
+        hoje.difference(ultimo).inDays < diasParaLembrarDoBackup) {
+      return const SizedBox.shrink();
+    }
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const Icon(Icons.upload_file),
+        title: Text(
+          ultimo == null ? 'Faça seu primeiro backup' : 'Backup antigo',
+        ),
+        subtitle: const Text('Sem ele, perder o celular apaga os dados.'),
+        onTap: () => abrirTela(context, const TelaAjustes()),
+      ),
+    );
+  }
+}

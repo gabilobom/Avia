@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
 import '../telas/pessoas/tela_pessoas.dart';
 import 'provedores.dart';
+import 'rotina.dart';
 import 'tema.dart';
 
 class AviaApp extends ConsumerWidget {
@@ -29,6 +32,8 @@ class AviaApp extends ConsumerWidget {
   }
 }
 
+void _registrar(Object erro) => debugPrint('Falha na rotina: $erro');
+
 class Entrada extends ConsumerWidget {
   const Entrada({super.key});
 
@@ -36,6 +41,7 @@ class Entrada extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.listen(sessaoProvider, (_, sessao) {
       if (sessao.hasValue && sessao.value == null) {
+        unawaited(ref.read(avisosProvider).cancelar().catchError(_registrar));
         Navigator.of(context).popUntil((rota) => rota.isFirst);
       }
     });
@@ -69,8 +75,40 @@ class _PrincipalState extends ConsumerState<Principal> {
   void initState() {
     super.initState();
     _cicloDeVida = AppLifecycleListener(
-      onResume: () => ref.read(hojeProvider.notifier).atualizar(),
+      onResume: () {
+        ref.read(hojeProvider.notifier).atualizar();
+        ref.invalidate(planoDeAvisosProvider);
+        _gerarRecorrencias();
+      },
     );
+    ref.listenManual(hojeProvider, (_, _) => _gerarRecorrencias());
+    ref.listenManual(planoDeAvisosProvider, (_, plano) {
+      if (plano == null) return;
+      unawaited(
+        ref.read(avisosProvider).reagendar(plano).catchError(_registrar),
+      );
+    }, fireImmediately: true);
+    _gerarRecorrencias();
+    unawaited(_pedirPermissao());
+  }
+
+  void _gerarRecorrencias() {
+    unawaited(
+      ref
+          .read(repositorioProvider)
+          .gerarRecorrencias(ref.read(hojeProvider))
+          .catchError(_registrar),
+    );
+  }
+
+  Future<void> _pedirPermissao() async {
+    try {
+      final config = await ref.read(configAvisosProvider.future);
+      if (!mounted || !config.ativos) return;
+      await ref.read(avisosProvider).pedirPermissao();
+    } on Exception catch (erro) {
+      _registrar(erro);
+    }
   }
 
   @override

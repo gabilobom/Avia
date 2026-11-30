@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../core/datas.dart';
 import '../dominio/modelos.dart';
 import '../dominio/parcelamento.dart';
+import '../dominio/recorrencia.dart';
 import 'banco.dart';
 
 class DadosCompra {
@@ -13,7 +14,10 @@ class DadosCompra {
     required this.dataCompra,
     required this.primeiroVencimento,
     required this.partes,
+    this.mensal = false,
   });
+
+  final bool mensal;
 
   final String descricao;
   final int valorTotal;
@@ -90,8 +94,13 @@ class Repositorio {
               ..where((c) => c.pessoaId.equals(id))
               ..limit(1))
             .getSingleOrNull();
+    final recorrencia =
+        await (banco.select(banco.recorrencias)
+              ..where((r) => r.responsavelId.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
     final alvo = banco.pessoas;
-    if (boleto == null && cobranca == null) {
+    if (boleto == null && cobranca == null && recorrencia == null) {
       await (banco.delete(
         alvo,
       )..where((p) => p.id.equals(id) & p.ehEu.equals(false))).go();
@@ -120,13 +129,208 @@ class Repositorio {
     );
   }
 
-  Future<void> salvarBoleto(BoletosCompanion dados, {int? id}) async {
+  Future<void> salvarBoleto(
+    BoletosCompanion dados, {
+    int? id,
+    bool? repetirTodoMes,
+    DateTime? hoje,
+  }) => banco.transaction(() async {
+    final int boletoId;
     if (id == null) {
-      await banco.into(banco.boletos).insert(dados);
+      boletoId = await banco.into(banco.boletos).insert(dados);
     } else {
+      boletoId = id;
       await (banco.update(
         banco.boletos,
       )..where((b) => b.id.equals(id))).write(dados);
+    }
+    if (repetirTodoMes == null) return;
+    await _ajustarRepeticao(boletoId, repetirTodoMes, hoje ?? DateTime.now());
+  });
+
+  Future<void> _ajustarRepeticao(
+    int boletoId,
+    bool repetir,
+    DateTime hoje,
+  ) async {
+    final boleto = await (banco.select(
+      banco.boletos,
+    )..where((b) => b.id.equals(boletoId))).getSingle();
+    final atualId = boleto.recorrenciaId;
+    final atual = atualId == null
+        ? null
+        : await (banco.select(
+            banco.recorrencias,
+          )..where((r) => r.id.equals(atualId))).getSingle();
+    if (atual == null && !repetir) return;
+
+    final competencia = boleto.competencia ?? competenciaDe(boleto.vencimento);
+    if (atual == null) {
+      final novaId = await banco
+          .into(banco.recorrencias)
+          .insert(
+            RecorrenciasCompanion.insert(
+              nome: boleto.descricao,
+              diaVencimento: boleto.vencimento.day,
+              valorEstimado: Value(boleto.valorCentavos),
+              responsavelId: Value(boleto.responsavelId),
+              quemArca: boleto.quemArca,
+              ultimaCompetencia: competencia,
+            ),
+          );
+      await (banco.update(
+        banco.boletos,
+      )..where((b) => b.id.equals(boletoId))).write(
+        BoletosCompanion(
+          recorrenciaId: Value(novaId),
+          competencia: Value(competencia),
+        ),
+      );
+      return;
+    }
+
+    final alvo = banco.update(banco.recorrencias)
+      ..where((r) => r.id.equals(atual.id));
+    if (!repetir) {
+      await alvo.write(const RecorrenciasCompanion(ativa: Value(false)));
+      return;
+    }
+    final ehOMaisNovo = competencia.compareTo(atual.ultimaCompetencia) >= 0;
+    await alvo.write(
+      RecorrenciasCompanion(
+        ativa: const Value(true),
+        ultimaCompetencia: Value(
+          atual.ativa
+              ? atual.ultimaCompetencia
+              : maiorCompetencia(atual.ultimaCompetencia, competenciaDe(hoje)),
+        ),
+        nome: ehOMaisNovo || !atual.ativa
+            ? Value(boleto.descricao)
+            : const Value.absent(),
+        diaVencimento: ehOMaisNovo
+            ? Value(boleto.vencimento.day)
+            : const Value.absent(),
+        valorEstimado: ehOMaisNovo
+            ? Value(boleto.valorCentavos)
+            : const Value.absent(),
+        responsavelId: ehOMaisNovo
+            ? Value(boleto.responsavelId)
+            : const Value.absent(),
+        quemArca: ehOMaisNovo ? Value(boleto.quemArca) : const Value.absent(),
+      ),
+    );
+  }
+
+  Stream<List<Recorrencia>> observarRecorrencias() =>
+      banco.select(banco.recorrencias).watch();
+
+  Future<void> pararRepeticao(int recorrenciaId) =>
+      (banco.update(banco.recorrencias)
+            ..where((r) => r.id.equals(recorrenciaId)))
+          .write(const RecorrenciasCompanion(ativa: Value(false)));
+
+  Future<void> pararCompraMensal(int compraId) =>
+      (banco.update(banco.compras)..where((c) => c.id.equals(compraId))).write(
+        const ComprasCompanion(mensal: Value(false)),
+      );
+
+  Future<void> gerarRecorrencias(DateTime hoje) => banco.transaction(() async {
+    await _gerarBoletos(hoje);
+    await _gerarCobrancas(hoje);
+  });
+
+  Future<void> _gerarBoletos(DateTime hoje) async {
+    final ativas = await (banco.select(
+      banco.recorrencias,
+    )..where((r) => r.ativa.equals(true))).get();
+    for (final modelo in ativas) {
+      final pendentes = competenciasPendentes(modelo.ultimaCompetencia, hoje);
+      if (pendentes.isEmpty) continue;
+      for (final competencia in pendentes) {
+        await banco
+            .into(banco.boletos)
+            .insert(
+              BoletosCompanion.insert(
+                descricao: modelo.nome,
+                valorCentavos: Value(modelo.valorEstimado),
+                vencimento: dataNaCompetencia(
+                  competencia,
+                  modelo.diaVencimento,
+                ),
+                responsavelId: Value(modelo.responsavelId),
+                quemArca: modelo.quemArca,
+                recorrenciaId: Value(modelo.id),
+                competencia: Value(competencia),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      await (banco.update(
+        banco.recorrencias,
+      )..where((r) => r.id.equals(modelo.id))).write(
+        RecorrenciasCompanion(ultimaCompetencia: Value(pendentes.last)),
+      );
+    }
+  }
+
+  Future<void> _gerarCobrancas(DateTime hoje) async {
+    final mensais = await (banco.select(
+      banco.compras,
+    )..where((c) => c.mensal.equals(true))).get();
+    for (final compra in mensais) {
+      final ultima = compra.ultimaCompetencia;
+      if (ultima == null) continue;
+      final pendentes = competenciasPendentes(ultima, hoje);
+      if (pendentes.isEmpty) continue;
+      final linhas =
+          await (banco.select(banco.cobrancas).join([
+                  innerJoin(
+                    banco.parcelas,
+                    banco.parcelas.id.equalsExp(banco.cobrancas.parcelaId),
+                  ),
+                ])
+                ..where(banco.parcelas.compraId.equals(compra.id))
+                ..orderBy([OrderingTerm.asc(banco.parcelas.numero)]))
+              .get();
+      if (linhas.isEmpty) continue;
+      final diaDoVencimento = linhas.first
+          .readTable(banco.cobrancas)
+          .vencimento
+          .day;
+      final modelo = linhas.last.readTable(banco.parcelas);
+      final partes = [
+        for (final linha in linhas)
+          if (linha.readTable(banco.parcelas).id == modelo.id)
+            linha.readTable(banco.cobrancas),
+      ];
+      var numero = modelo.numero;
+      for (final competencia in pendentes) {
+        numero++;
+        final parcelaId = await banco
+            .into(banco.parcelas)
+            .insert(
+              ParcelasCompanion.insert(
+                compraId: compra.id,
+                numero: numero,
+                competencia: competencia,
+                valor: modelo.valor,
+              ),
+            );
+        for (final parte in partes) {
+          await banco
+              .into(banco.cobrancas)
+              .insert(
+                CobrancasCompanion.insert(
+                  parcelaId: parcelaId,
+                  pessoaId: parte.pessoaId,
+                  valor: parte.valor,
+                  vencimento: dataNaCompetencia(competencia, diaDoVencimento),
+                ),
+              );
+        }
+      }
+      await (banco.update(banco.compras)..where((c) => c.id.equals(compra.id)))
+          .write(ComprasCompanion(ultimaCompetencia: Value(pendentes.last)));
     }
   }
 
@@ -180,7 +384,7 @@ class Repositorio {
   Future<void> criarCompra(DadosCompra dados) {
     final plano = planejarParcelas(
       total: dados.valorTotal,
-      quantidade: dados.quantidade,
+      quantidade: dados.mensal ? 1 : dados.quantidade,
       primeiroVencimento: dados.primeiroVencimento,
       partes: dados.partes,
     );
@@ -192,7 +396,11 @@ class Repositorio {
               descricao: dados.descricao,
               dataCompra: dados.dataCompra,
               valorTotal: dados.valorTotal,
-              qtdParcelas: Value(dados.quantidade),
+              qtdParcelas: Value(plano.length),
+              mensal: Value(dados.mensal),
+              ultimaCompetencia: Value(
+                dados.mensal ? competenciaDe(dados.primeiroVencimento) : null,
+              ),
             ),
           );
       for (final parcela in plano) {

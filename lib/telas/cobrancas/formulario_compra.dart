@@ -6,6 +6,7 @@ import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../dominio/parcelamento.dart';
+import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
@@ -25,6 +26,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   bool _partesIguais = true;
   bool _euEntro = false;
   bool _mensal = false;
+  int? _categoriaId;
   late DateTime? _dataCompra = ref.read(hojeProvider);
   DateTime? _vencimento;
 
@@ -82,6 +84,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         primeiroVencimento: _vencimento!,
         partes: _partes()!,
         mensal: _mensal,
+        categoriaId: _categoriaId,
       ),
     );
     await repositorio.gerarRecorrencias(hoje);
@@ -137,6 +140,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
           onChanged: (_) => setState(() {}),
           validator: (texto) =>
               (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
+        ),
+        CampoCategoria(
+          id: _categoriaId,
+          aoMudar: (id) => setState(() => _categoriaId = id),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

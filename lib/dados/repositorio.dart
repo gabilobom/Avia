@@ -134,7 +134,7 @@ class Repositorio {
     );
   }
 
-  Future<void> salvarBoleto(
+  Future<int> salvarBoleto(
     BoletosCompanion dados, {
     int? id,
     bool? repetirTodoMes,
@@ -149,8 +149,10 @@ class Repositorio {
         banco.boletos,
       )..where((b) => b.id.equals(id))).write(dados);
     }
-    if (repetirTodoMes == null) return;
-    await _ajustarRepeticao(boletoId, repetirTodoMes, hoje ?? DateTime.now());
+    if (repetirTodoMes != null) {
+      await _ajustarRepeticao(boletoId, repetirTodoMes, hoje ?? DateTime.now());
+    }
+    return boletoId;
   });
 
   Future<void> _ajustarRepeticao(

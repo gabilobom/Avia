@@ -7,6 +7,7 @@ import '../core/datas.dart';
 import '../dados/banco.dart';
 import '../dados/repositorio.dart';
 import '../dominio/modelos.dart';
+import '../servicos/aparelho.dart';
 import '../servicos/autenticacao.dart';
 import '../servicos/banco_da_conta.dart';
 
@@ -103,6 +104,33 @@ final abrirLinkProvider = Provider<Future<bool> Function(Uri)>(
 final recorrenciasProvider = StreamProvider<List<Recorrencia>>(
   (ref) => ref.watch(repositorioProvider).observarRecorrencias(),
 );
+
+final categoriasProvider = StreamProvider<List<Categoria>>(
+  (ref) => ref.watch(repositorioProvider).observarCategorias(),
+);
+
+final entradasProvider = StreamProvider<List<Entrada>>(
+  (ref) => ref.watch(repositorioProvider).observarEntradas(),
+);
+
+final recebimentosProvider = StreamProvider<List<Recebimento>>(
+  (ref) => ref.watch(repositorioProvider).observarRecebimentos(),
+);
+
+final parcelasProvider = StreamProvider<List<ParcelaDaCompra>>(
+  (ref) => ref.watch(repositorioProvider).observarParcelas(),
+);
+
+typedef DonoDosAnexos = ({int? boletoId, int? cobrancaId});
+
+final anexosProvider = StreamProvider.autoDispose
+    .family<List<Anexo>, DonoDosAnexos>(
+      (ref, dono) => ref
+          .watch(repositorioProvider)
+          .observarAnexos(boletoId: dono.boletoId, cobrancaId: dono.cobrancaId),
+    );
+
+final aparelhoProvider = Provider<Aparelho>((ref) => AparelhoAndroid());
 
 final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(
   (ref) => ref.watch(repositorioProvider).observarCobrancas(),

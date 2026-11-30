@@ -9,12 +9,32 @@ import '../../dados/banco.dart';
 import '../../dominio/boleto.dart';
 import '../../dominio/codigo.dart';
 import '../../dominio/modelos.dart';
+import '../captura/secao_de_anexos.dart';
+import '../captura/tela_codigo_de_barras.dart';
+import '../captura/tela_leitor.dart';
+import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 
 enum _Exclusao { somente, eParar }
 
+class BoletoInicial {
+  const BoletoInicial({
+    required this.codigo,
+    this.descricao,
+    this.anexoNome,
+    this.anexo,
+  });
+
+  final String codigo;
+  final String? descricao;
+  final String? anexoNome;
+  final Uint8List? anexo;
+}
+
 class FormularioBoleto extends ConsumerStatefulWidget {
-  const FormularioBoleto({super.key, this.item});
+  const FormularioBoleto({super.key, this.item, this.inicial});
+
+  final BoletoInicial? inicial;
 
   final BoletoDetalhado? item;
 
@@ -25,7 +45,9 @@ class FormularioBoleto extends ConsumerStatefulWidget {
 class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   final _chave = GlobalKey<FormState>();
   late final Boleto? _boleto = widget.item?.boleto;
-  late final _descricao = TextEditingController(text: _boleto?.descricao);
+  late final _descricao = TextEditingController(
+    text: _boleto?.descricao ?? widget.inicial?.descricao,
+  );
   late final _valor = TextEditingController(
     text: switch (_boleto?.valorCentavos) {
       final int centavos => centavosParaCampo(centavos),
@@ -37,6 +59,23 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   late String _digitosLidos = apenasDigitos(widget.item?.codigo ?? '');
   late int? _responsavelId = _boleto?.responsavelId;
   late bool _meuDinheiro = _boleto?.quemArca == QuemArca.eu;
+  late int? _categoriaId = _boleto?.categoriaId;
+  late bool _repassado = _boleto?.repasseEm != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final inicial = widget.inicial;
+    if (inicial == null) return;
+    _codigo.text = inicial.codigo;
+    final lido = lerCodigoBoleto(inicial.codigo, ref.read(hojeProvider));
+    _digitosLidos = apenasDigitos(inicial.codigo);
+    if (lido?.valorCentavos case final valor?) {
+      _valor.text = centavosParaCampo(valor);
+    }
+    _vencimento = lido?.vencimento;
+  }
+
   bool? _repetirEscolhido;
 
   Recorrencia? get _recorrencia =>
@@ -68,6 +107,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
       }
       _vencimento = lido?.vencimento ?? _vencimento;
     });
+  }
+
+  Future<void> _lerComCamera() async {
+    final lido = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const TelaLeitor()));
+    if (lido == null || !mounted) return;
+    _codigo.text = lido;
+    _aoMudarCodigo(lido);
   }
 
   Future<bool> _confirmarCodigo() async {
@@ -116,6 +163,10 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             linhaDigitavel: Value(linha),
             enviadoEm: mudouCodigo ? const Value(null) : const Value.absent(),
             responsavelId: Value(_responsavelId),
+            categoriaId: Value(_categoriaId),
+            repasseEm: Value(
+              _meuDinheiro && _repassado ? _boleto?.repasseEm ?? hoje : null,
+            ),
             quemArca: Value(_meuDinheiro ? QuemArca.eu : QuemArca.familia),
           ),
           id: _boleto?.id,
@@ -124,7 +175,18 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               ((_recorrencia?.ativa ?? false) ? true : null),
           hoje: hoje,
         )
-        .then((_) => repositorio.gerarRecorrencias(hoje));
+        .then((id) async {
+          final inicial = widget.inicial;
+          if (inicial?.anexo case final dados?) {
+            await repositorio.anexar(
+              boletoId: id,
+              tipo: TipoDeAnexo.documento,
+              nome: inicial!.anexoNome ?? 'boleto.pdf',
+              dados: dados,
+            );
+          }
+          await repositorio.gerarRecorrencias(hoje);
+        });
   }
 
   Future<void> _excluir() async {
@@ -221,6 +283,11 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
                 ? 'Pode deixar em branco e preencher depois'
                 : 'Código conferido. Revise valor e vencimento.',
             helperMaxLines: 2,
+            prefixIcon: IconButton(
+              tooltip: 'Ler com a câmera',
+              onPressed: _lerComCamera,
+              icon: const Icon(Icons.photo_camera),
+            ),
             suffixIcon: IconButton(
               tooltip: 'Copiar código',
               onPressed: _copiarCodigo,
@@ -234,6 +301,19 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             }
             return 'Tem ${digitos.length} dígitos. Use 44, 47 ou 48.';
           },
+        ),
+        if (_lido case final lido?)
+          OutlinedButton.icon(
+            onPressed: () => abrirTela(
+              context,
+              TelaCodigoDeBarras(codigoBarras: lido.codigoBarras),
+            ),
+            icon: const Icon(Icons.view_week),
+            label: const Text('Mostrar código de barras'),
+          ),
+        CampoCategoria(
+          id: _categoriaId,
+          aoMudar: (id) => setState(() => _categoriaId = id),
         ),
         DropdownButtonFormField<int?>(
           key: ValueKey(pessoas.length),
@@ -264,6 +344,15 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           value: _meuDinheiro,
           onChanged: (valor) => setState(() => _meuDinheiro = valor),
         ),
+        if (_meuDinheiro &&
+            pessoas.any((p) => p.id == _responsavelId && !p.ehEu))
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Já passei o dinheiro'),
+            value: _repassado,
+            onChanged: (valor) => setState(() => _repassado = valor),
+          ),
+        if (_boleto != null) SecaoDeAnexos(boletoId: _boleto.id),
       ],
     );
   }

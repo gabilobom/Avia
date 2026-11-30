@@ -6,6 +6,8 @@ import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
+import '../captura/secao_de_anexos.dart';
+import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 
 enum _Exclusao { cobranca, compra }
@@ -27,6 +29,7 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     text: centavosParaCampo(_atual.cobranca.valor),
   );
   late int? _pessoaId = _atual.pessoa.id;
+  late int? _categoriaId = _atual.compra.categoriaId;
   late DateTime? _dataCompra = _atual.compra.dataCompra;
   late DateTime? _vencimento = _atual.cobranca.vencimento;
 
@@ -56,8 +59,51 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           pessoaId: _pessoaId!,
           dataCompra: _dataCompra!,
           vencimento: _vencimento!,
+          categoriaId: _categoriaId,
         ),
       );
+
+  Future<void> _receberParte() async {
+    final repositorio = ref.read(repositorioProvider);
+    final hoje = ref.read(hojeProvider);
+    final navegador = Navigator.of(context);
+    final mensageiro = ScaffoldMessenger.of(context);
+    var texto = '';
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (dialogo) => AlertDialog(
+        title: const Text('Quanto você recebeu?'),
+        content: TextField(
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(prefixText: 'R\$ '),
+          onChanged: (valor) => texto = valor,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogo, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogo, true),
+            child: const Text('Registrar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true) return;
+    try {
+      await repositorio.receberParte(
+        _atual.cobranca.id,
+        lerCentavos(texto) ?? 0,
+        hoje,
+      );
+    } on AlteracaoNaoPermitida catch (erro) {
+      mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
+      return;
+    }
+    navegador.pop();
+  }
 
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
@@ -160,6 +206,19 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),
+        CampoCategoria(
+          id: _categoriaId,
+          aoMudar: (id) => setState(() => _categoriaId = id),
+        ),
+        if (_atual.saldo > 0)
+          OutlinedButton.icon(
+            onPressed: _receberParte,
+            icon: const Icon(Icons.payments),
+            label: Text(
+              'Receber uma parte (falta ${formatarCentavos(_atual.saldo)})',
+            ),
+          ),
+        SecaoDeAnexos(cobrancaId: _atual.cobranca.id),
         if (_atual.compra.mensal)
           OutlinedButton.icon(
             onPressed: () async {

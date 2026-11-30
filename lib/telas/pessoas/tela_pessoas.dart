@@ -1,0 +1,44 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../comum/componentes.dart';
+import 'formulario_pessoa.dart';
+
+class TelaPessoas extends ConsumerWidget {
+  const TelaPessoas({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pessoas')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => abrirTela(context, const FormularioPessoa()),
+        icon: const Icon(Icons.person_add),
+        label: const Text('Pessoa'),
+      ),
+      body: Carregado(
+        valor: ref.watch(pessoasProvider),
+        construir: (todas) {
+          final pessoas = todas.where((p) => p.ativo && !p.ehEu).toList();
+          if (pessoas.isEmpty) {
+            return const Vazio('Cadastre quem paga ou deve para você.');
+          }
+          return ListView(
+            padding: const EdgeInsets.only(bottom: 96),
+            children: [
+              for (final pessoa in pessoas)
+                ListTile(
+                  leading: const Icon(Icons.person),
+                  title: Text(pessoa.nome),
+                  subtitle: Text(pessoa.telefone ?? 'Sem telefone'),
+                  onTap: () =>
+                      abrirTela(context, FormularioPessoa(pessoa: pessoa)),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

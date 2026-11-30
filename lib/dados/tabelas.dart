@@ -1,0 +1,79 @@
+import 'package:drift/drift.dart';
+
+import '../core/datas.dart';
+
+enum QuemArca { familia, eu }
+
+class ConversorDia extends TypeConverter<DateTime, String> {
+  const ConversorDia();
+
+  @override
+  DateTime fromSql(String fromDb) => DateTime.parse(fromDb);
+
+  @override
+  String toSql(DateTime value) => dataParaTexto(value);
+}
+
+class Pessoas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+  TextColumn get telefone => text().nullable()();
+  BoolColumn get ativo => boolean().withDefault(const Constant(true))();
+  BoolColumn get ehEu => boolean().withDefault(const Constant(false))();
+}
+
+class Boletos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get descricao => text().withLength(min: 1, max: 120)();
+  IntColumn get valorCentavos => integer().nullable()();
+  TextColumn get vencimento => text().map(const ConversorDia())();
+  TextColumn get codigoBarras => text().nullable()();
+  TextColumn get linhaDigitavel => text().nullable()();
+  IntColumn get responsavelId =>
+      integer().nullable().references(Pessoas, #id)();
+  TextColumn get quemArca => textEnum<QuemArca>()();
+  DateTimeColumn get enviadoEm => dateTime().nullable()();
+  TextColumn get pagoEm => text().map(const ConversorDia()).nullable()();
+  TextColumn get repasseEm => text().map(const ConversorDia()).nullable()();
+}
+
+class Compras extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get descricao => text().withLength(min: 1, max: 120)();
+  TextColumn get dataCompra => text().map(const ConversorDia())();
+  IntColumn get valorTotal => integer()();
+  IntColumn get qtdParcelas => integer().withDefault(const Constant(1))();
+  BoolColumn get mensal => boolean().withDefault(const Constant(false))();
+}
+
+class Parcelas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get compraId =>
+      integer().references(Compras, #id, onDelete: KeyAction.cascade)();
+  IntColumn get numero => integer()();
+  TextColumn get competencia => text()();
+  IntColumn get valor => integer()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {compraId, numero},
+  ];
+}
+
+class Cobrancas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get parcelaId =>
+      integer().references(Parcelas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pessoaId => integer().references(Pessoas, #id)();
+  IntColumn get valor => integer()();
+  TextColumn get vencimento => text().map(const ConversorDia())();
+  DateTimeColumn get enviadaEm => dateTime().nullable()();
+}
+
+class Recebimentos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get cobrancaId =>
+      integer().references(Cobrancas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get valor => integer()();
+  TextColumn get recebidoEm => text().map(const ConversorDia())();
+}

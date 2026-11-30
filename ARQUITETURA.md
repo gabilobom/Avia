@@ -1,0 +1,304 @@
+# Avia! — Arquitetura
+
+> App de boletos e cobranças. "Avia!" é a expressão cearense para "anda logo!".
+> Nome exibido: **Avia!** · Pacote Dart: `avia` · `applicationId`: `app.avia.pessoal`
+
+## 1. Objetivo
+
+Aplicativo Android de uso pessoal para:
+
+- guardar boletos, códigos de barras e vencimentos;
+- distribuir boletos para a família pelo WhatsApp;
+- cobrar por Pix as compras feitas no meu cartão;
+- lembrar de cada etapa com notificações no celular;
+- controlar o que foi pago, recebido e o que está pendente.
+
+**Fora do escopo:** iPhone, Play Store, servidor próprio, login, integração com bancos e leitura de mensagens do WhatsApp.
+
+## 2. Decisões
+
+| Tema | Escolha | Motivo |
+|---|---|---|
+| Plataforma | Flutter (somente Android) | Leve, boa câmera e notificações, permite iOS no futuro |
+| Banco | SQLite com `drift` | Funciona sem internet, consultas tipadas e migrações |
+| Estado | `flutter_riverpod` | Simples de testar |
+| Avisos | Notificações locais | Sem servidor e sem custo |
+| Backup | Arquivo `.zip` salvo no Google Drive | Sem configuração na primeira versão |
+| Distribuição | APK assinado, instalado direto | Uso pessoal |
+
+## 3. Pacotes
+
+| Função | Pacote |
+|---|---|
+| Banco | `drift`, `drift_flutter` |
+| Estado | `flutter_riverpod` |
+| Notificações | `flutter_local_notifications`, `timezone`, `flutter_timezone` |
+| Tarefa em segundo plano | `workmanager` |
+| WhatsApp | `url_launcher` |
+| Compartilhar arquivos | `share_plus` |
+| Câmera | `mobile_scanner` |
+| Desenhar código de barras | `barcode_widget` |
+| Anexos e restauração | `file_picker`, `image_picker`, `path_provider` |
+| Backup | `archive` |
+| Bloqueio | `local_auth` |
+| Gráficos | `fl_chart` |
+| Datas e moeda | `intl` |
+
+Conferir versões e manutenção de cada um no pub.dev antes de adicionar. Cada pacote entra só na fase em que é usado.
+
+## 4. Camadas
+
+```
+Telas (widgets)
+   ↓
+Controladores (Riverpod)
+   ↓
+Regras de negócio (Dart puro, sem Flutter)
+   ↓
+Repositórios
+   ↓
+SQLite · Notificações · WhatsApp · Arquivos
+```
+
+As regras (boleto, parcelas, situação, agenda de avisos) ficam em Dart puro para serem testadas sem celular. Telas não acessam o banco diretamente.
+
+```
+avia/
+├── ARQUITETURA.md
+├── lib/
+│   ├── main.dart
+│   ├── app/              # tema, rotas, inicialização
+│   ├── core/             # dinheiro, datas, erros
+│   ├── dados/            # banco drift, migrações, repositórios
+│   ├── dominio/          # boleto, parcelas, situação, agenda, mensagens
+│   ├── servicos/         # notificações, whatsapp, backup
+│   └── telas/
+│       ├── inicio/
+│       ├── boletos/
+│       ├── cobrancas/
+│       ├── pessoas/
+│       ├── financeiro/
+│       └── ajustes/
+└── test/
+```
+
+## 5. Modelo de dados
+
+Convenções: dinheiro em **centavos** (inteiro), vencimento como data sem hora (`AAAA-MM-DD`), mês de referência como `AAAA-MM`.
+
+| Tabela | Campos principais |
+|---|---|
+| `pessoas` | id, nome, telefone, ativo, eh_eu |
+| `chaves_pix` | id, apelido, tipo, chave, padrao |
+| `categorias` | id, nome |
+| `recorrencias` | id, nome, categoria_id, dia_vencimento, valor_estimado, responsavel_id, quem_arca, ativa |
+| `boletos` | id, recorrencia_id, competencia, descricao, categoria_id, valor (opcional), vencimento, codigo_barras, linha_digitavel, responsavel_id, quem_arca, enviado_em, pago_em, repasse_em |
+| `compras` | id, descricao, categoria_id, data_compra, valor_total, qtd_parcelas, mensal, ativa |
+| `compra_divisoes` | id, compra_id, pessoa_id, valor |
+| `parcelas` | id, compra_id, numero, competencia, valor |
+| `cobrancas` | id, parcela_id, pessoa_id, valor, vencimento, enviada_em |
+| `recebimentos` | id, cobranca_id, valor, recebido_em |
+| `entradas` | id, descricao, valor, data |
+| `anexos` | id, boleto_id ou cobranca_id, tipo, caminho |
+| `configuracoes` | chave, valor |
+
+Regras de integridade:
+
+- `recorrencia_id + competencia` é único, para não gerar o mesmo boleto duas vezes.
+- Pessoa com histórico é desativada, não apagada.
+- A parte própria de uma parcela é o valor dela menos a soma das cobranças.
+- Na divisão em parcelas, os centavos que sobram vão para as primeiras. A soma sempre fecha com o total.
+- Recorrência no dia 29, 30 ou 31 usa o último dia em meses mais curtos.
+
+## 6. Situações
+
+A situação é **calculada** a partir dos campos, sem coluna própria.
+
+**Boleto**
+
+| Situação | Condição |
+|---|---|
+| Paga | `pago_em` preenchido |
+| Falta o código | sem código |
+| Repassada | com código e `enviado_em` preenchido |
+| Pronta | com código, ainda não enviada |
+
+**Cobrança**
+
+| Situação | Condição |
+|---|---|
+| Recebida | soma dos recebimentos cobre o valor |
+| Parcial | há recebimento, mas falta saldo |
+| Enviada | `enviada_em` preenchido |
+| A cobrar | demais casos |
+
+**Vencida** é um marcador adicional: não quitada e com vencimento anterior a hoje.
+
+**Quem arca** (`familia` ou `eu`): padrão `familia`. Só boletos com `eu` entram nos meus gastos. Se outra pessoa paga com o meu dinheiro, `repasse_em` registra que já transferi.
+
+## 7. Leitura de boletos
+
+Aceitar entrada digitada, colada ou lida pela câmera, ignorando espaços e pontos.
+
+### Boleto bancário
+
+- Linha digitável: 47 dígitos. Código de barras: 44 (ITF).
+- Conversão (índices a partir de 0, fim não incluído):
+  `barras = L[0:4] + L[32] + L[33:47] + L[4:9] + L[10:20] + L[21:31]`
+- No código de barras: fator em `[5:9]`, valor em `[9:19]`.
+- Campos 1 a 3 da linha: dígito por módulo 10.
+- Dígito geral (posição `[4]`): módulo 11, pesos 2 a 9. Resultado 0, 10 ou 11 vira 1.
+- Fator `0000`: sem vencimento. Valor zerado: pedir o valor.
+
+### Fator de vencimento
+
+O fator chegou a 9999 em 21/02/2025 e voltou a 1000 em 22/02/2025. Há duas datas possíveis:
+
+- ciclo antigo: `07/10/1997 + fator dias`
+- ciclo novo: `22/02/2025 + (fator − 1000) dias`
+
+Usar a mais próxima de hoje e sempre mostrar para confirmação.
+
+### Arrecadação (começa com 8)
+
+- Linha digitável: 48 dígitos, em 4 blocos de 11 + 1 verificador.
+- O terceiro dígito define o cálculo: 6 ou 7 usam módulo 10; 8 ou 9 usam módulo 11.
+- Com terceiro dígito 6 ou 8, o valor em reais está em `[4:15]` do código de barras. Com 7 ou 9, pedir o valor.
+- Vencimento: sem posição padronizada, informado manualmente.
+
+Validar estas regras contra a documentação da FEBRABAN e com boletos reais antes de fechar a fase. Dados reais de teste não devem ir para o Git.
+
+## 8. WhatsApp
+
+- Texto: `https://wa.me/55<DDD+número>?text=<mensagem codificada>`.
+- Arquivo (PDF ou foto): compartilhamento do Android, escolhendo a conversa.
+- O código de barras e a chave Pix vão **sozinhos em uma segunda mensagem**, para copiar sem erro.
+- O app não sabe se a mensagem foi enviada. Ao voltar, pergunta "Enviou?" antes de gravar `enviado_em`.
+
+**Boleto**
+
+```
+Oi, {nome}! Segue boleto para pagamento:
+Conta: {descricao}
+Valor: {valor}
+Vencimento: {data}
+```
+
+**Cobrança mensal (uma por pessoa)**
+
+```
+Oi, {nome}! Segue o que ficou no meu cartão em {mes}:
+
+• {descricao} ({n}/{total}): {valor}
+
+Total: {soma}
+Vencimento: {data}
+```
+
+**Pix Copia e Cola (fase 5):** gerar o BR Code estático no próprio app (formato EMV com CRC16), com chave e valor.
+
+## 9. Notificações
+
+| Aviso | Quando (padrão ajustável) | Ação |
+|---|---|---|
+| Pegar o código | 7 dias antes, diário até informar | Adicionar código |
+| Enviar boleto | 5 dias antes, se não enviado | Enviar |
+| Confirmar pagamento | No vencimento | Marcar como pago |
+| Cobrar no Pix | Dia escolhido no mês | Cobrar |
+| Atrasados | Diário até resolver | Ver |
+
+Funcionamento:
+
+1. Uma única função recebe os dados e devolve a lista de avisos futuros.
+2. A agenda cobre os próximos 30 dias e é refeita ao abrir o app, ao alterar dados, ao reiniciar o celular e em uma tarefa diária.
+3. Ao resolver uma pendência, os avisos dela são cancelados.
+4. Avisos do mesmo dia são agrupados para não gerar excesso.
+5. Os botões abrem o app na tela certa; o envio no WhatsApp é sempre confirmado por mim.
+
+Android:
+
+- pedir permissão de notificação (Android 13+) e de alarme exato (Android 12+);
+- orientar a retirar o app da economia de bateria;
+- "Forçar parada" cancela os avisos até o app ser aberto novamente;
+- oferecer **Testar notificação** nos ajustes.
+
+## 10. Backup e segurança
+
+- Backup: `.zip` com cópia consistente do banco (`VACUUM INTO`), anexos e versão do esquema.
+- Salvar pelo compartilhamento do Android, escolhendo o Google Drive.
+- Restaurar: validar o arquivo e a versão, e guardar uma cópia dos dados atuais antes de substituir.
+- Avisar quando o último backup tiver mais de 7 dias.
+- O arquivo tem dados pessoais e não é criptografado na primeira versão: não compartilhar.
+- Bloqueio por biometria (fase 6).
+- **Chave de assinatura do APK:** guardar uma cópia segura, fora do Git. Sem ela, não dá para atualizar o app sem desinstalar, o que apaga os dados.
+- O identificador do app (`applicationId`) não deve mudar depois da primeira instalação.
+
+## 11. Telas
+
+| Tela | Conteúdo |
+|---|---|
+| Início | Sem código, a enviar, a confirmar, a cobrar, a receber, vencidos |
+| Boletos | Lista por mês, filtro por situação e pessoa, detalhe com envio e pagamento |
+| Cobranças | Compras, parcelas, divisão, envio e recebimento |
+| Pessoas | Cadastro e extrato de cada uma |
+| Financeiro | Fatura do cartão, a receber, recebido, gastos por categoria, saldo, CSV |
+| Ajustes | Chaves Pix, categorias, avisos, backup, bloqueio |
+
+## 12. Fases
+
+- [x] **0. Ambiente:** instalar JDK, Flutter e Android SDK no WSL; rodar um app vazio no celular.
+  *Pronto quando:* o APK abre no aparelho.
+- [ ] **1. Base** (implementada, falta conferir no celular)**:** banco, pessoas, boletos, cobranças simples, marcar como pago ou recebido.
+  *Pronto quando:* os dados continuam após fechar o app.
+- [ ] **2. Códigos e WhatsApp:** linha digitável, parcelas, divisão, envio.
+  *Pronto quando:* testes das regras passam e um boleto real é enviado corretamente.
+- [ ] **3. Rotina:** notificações, recorrências, backup e restauração.
+  *Pronto quando:* avisos chegam após reiniciar o celular e um backup é restaurado. **A partir daqui, uso no dia a dia.**
+- [ ] **4. Captura:** câmera, PDF, foto e comprovantes.
+- [ ] **5. Financeiro:** painéis, gráficos, CSV e Pix Copia e Cola.
+- [ ] **6. Extras:** biometria e backup automático no Drive.
+- [ ] **7. PDF compartilhado:** receber o PDF pelo compartilhamento do Android (Gmail ou outro app) e extrair código, valor e vencimento.
+- [ ] **8. Busca no Gmail:** procurar boletos pela API do Gmail (ver seção 16).
+
+## 13. Testes
+
+| O que | Como |
+|---|---|
+| Boleto, fator, parcelas, situação, agenda, mensagens | Testes unitários |
+| Repositórios e migrações | Banco em memória |
+| Fluxos principais | Testes de widget |
+| Notificações, câmera, WhatsApp, backup | Manual no celular |
+
+## 14. Riscos
+
+| Risco | Prevenção |
+|---|---|
+| Perder dados | Backup já na fase 3 e aviso de backup antigo |
+| Aviso não chegar | Permissões, bateria, teste nos ajustes e painel de pendências |
+| Código lido errado | Dígitos verificadores e confirmação na tela |
+| Data errada pelo fator | Testes nos dois ciclos e confirmação |
+| Trocar de celular | Restauração do backup |
+
+## 15. Tom das mensagens
+
+As notificações usam o jeito cearense, sempre deixando claro qual é a conta e a ação.
+
+| Momento | Texto |
+|---|---|
+| Vence hoje | "Avia! {conta} vence hoje." |
+| Falta o código | "Eita, falta o código de barras: {conta}." |
+| Atrasada | "Vixe, venceu: {conta}." |
+| Tudo pago | "Pai d'égua! Tudo pago este mês." |
+
+As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
+
+## 16. Boletos vindos do Gmail
+
+- Acesso direto do app à API do Gmail, sem servidor, com escopo somente de leitura (`gmail.readonly`).
+- Exige projeto no Google Cloud e cliente OAuth Android. O escopo é restrito: para uso pessoal, sem verificação, há um aviso no login. Em modo "Teste", o acesso expira a cada 7 dias. Conferir as regras vigentes antes de implementar.
+- Busca ao abrir o app e em tarefa periódica, filtrando por remetentes cadastrados e anexos PDF.
+- Resultados entram numa caixa de revisão. Nada é salvo como boleto ou repassado sem confirmação.
+- Mostrar remetente e beneficiário para reduzir o risco de boleto falso.
+- Evitar duplicados pelo identificador do e-mail e pelo código de barras.
+- Casos que podem exigir preenchimento manual: link no lugar do anexo, PDF com senha e boleto em imagem.
+

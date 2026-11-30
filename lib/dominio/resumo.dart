@@ -1,0 +1,65 @@
+import '../core/datas.dart';
+import 'modelos.dart';
+import 'situacao.dart';
+
+class Pendencias {
+  final boletos = <BoletoDetalhado>[];
+  final cobrancas = <CobrancaDetalhada>[];
+
+  bool get vazia => boletos.isEmpty && cobrancas.isEmpty;
+}
+
+class Resumo {
+  final vencidas = Pendencias();
+  final hoje = Pendencias();
+  final proximas = Pendencias();
+  final semCodigo = <BoletoDetalhado>[];
+  int totalBoletos = 0;
+  int boletosSemValor = 0;
+  int totalAReceber = 0;
+
+  bool get semPendencias =>
+      vencidas.vazia && hoje.vazia && proximas.vazia && semCodigo.isEmpty;
+}
+
+const diasProximos = 7;
+
+Resumo montarResumo({
+  required List<BoletoDetalhado> boletos,
+  required List<CobrancaDetalhada> cobrancas,
+  required DateTime hoje,
+}) {
+  final resumo = Resumo();
+  final limite = somarDias(hoje, diasProximos);
+
+  Pendencias? grupoDe(DateTime vencimento) {
+    if (estaVencido(vencimento, hoje)) return resumo.vencidas;
+    if (vencimento == hoje) return resumo.hoje;
+    if (!vencimento.isAfter(limite)) return resumo.proximas;
+    return null;
+  }
+
+  for (final item in boletos) {
+    if (item.boleto.pagoEm != null) continue;
+    final valor = item.boleto.valorCentavos;
+    if (valor == null) {
+      resumo.boletosSemValor++;
+    } else {
+      resumo.totalBoletos += valor;
+    }
+    final grupo = grupoDe(item.boleto.vencimento);
+    if (grupo != null) {
+      grupo.boletos.add(item);
+    } else if (item.codigo == null) {
+      resumo.semCodigo.add(item);
+    }
+  }
+
+  for (final item in cobrancas) {
+    if (item.saldo == 0) continue;
+    resumo.totalAReceber += item.saldo;
+    grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
+  }
+
+  return resumo;
+}

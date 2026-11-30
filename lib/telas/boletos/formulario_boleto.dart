@@ -1,0 +1,163 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/provedores.dart';
+import '../../core/dinheiro.dart';
+import '../../dados/banco.dart';
+import '../../dominio/codigo.dart';
+import '../../dominio/modelos.dart';
+import '../comum/componentes.dart';
+
+class FormularioBoleto extends ConsumerStatefulWidget {
+  const FormularioBoleto({super.key, this.item});
+
+  final BoletoDetalhado? item;
+
+  @override
+  ConsumerState<FormularioBoleto> createState() => _FormularioBoletoState();
+}
+
+class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
+  final _chave = GlobalKey<FormState>();
+  late final Boleto? _boleto = widget.item?.boleto;
+  late final _descricao = TextEditingController(text: _boleto?.descricao);
+  late final _valor = TextEditingController(
+    text: switch (_boleto?.valorCentavos) {
+      final int centavos => centavosParaCampo(centavos),
+      null => '',
+    },
+  );
+  late final _codigo = TextEditingController(text: widget.item?.codigo);
+  late DateTime? _vencimento = _boleto?.vencimento;
+  late int? _responsavelId = _boleto?.responsavelId;
+  late bool _meuDinheiro = _boleto?.quemArca == QuemArca.eu;
+
+  @override
+  void dispose() {
+    _descricao.dispose();
+    _valor.dispose();
+    _codigo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvar() {
+    final digitos = apenasDigitos(_codigo.text);
+    final ehBarras = digitos.length == tamanhoCodigoBarras;
+    final valor = lerCentavos(_valor.text);
+    return ref
+        .read(repositorioProvider)
+        .salvarBoleto(
+          BoletosCompanion(
+            descricao: Value(_descricao.text.trim()),
+            valorCentavos: Value(valor),
+            vencimento: Value(_vencimento!),
+            codigoBarras: Value(ehBarras ? digitos : null),
+            linhaDigitavel: Value(digitos.isEmpty || ehBarras ? null : digitos),
+            responsavelId: Value(_responsavelId),
+            quemArca: Value(_meuDinheiro ? QuemArca.eu : QuemArca.familia),
+          ),
+          id: _boleto?.id,
+        );
+  }
+
+  Future<void> _excluir() async {
+    final navegador = Navigator.of(context);
+    final repositorio = ref.read(repositorioProvider);
+    if (!await confirmarExclusao(context, 'O boleto será apagado.')) return;
+    await repositorio.excluirBoleto(_boleto!.id);
+    navegador.pop();
+  }
+
+  Future<void> _copiarCodigo() async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: apenasDigitos(_codigo.text)));
+    mensageiro.showSnackBar(const SnackBar(content: Text('Código copiado')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pessoas = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
+        .where((p) => p.ativo || p.id == _responsavelId)
+        .toList();
+
+    return Formulario(
+      titulo: _boleto == null ? 'Novo boleto' : 'Boleto',
+      chave: _chave,
+      aoSalvar: _salvar,
+      aoExcluir: _boleto == null ? null : _excluir,
+      campos: [
+        TextFormField(
+          controller: _descricao,
+          maxLength: 120,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Conta'),
+          validator: (texto) =>
+              texto!.trim().isEmpty ? 'Informe o nome da conta' : null,
+        ),
+        TextFormField(
+          controller: _valor,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(
+            labelText: 'Valor (opcional)',
+            prefixText: 'R\$ ',
+          ),
+          validator: (texto) =>
+              texto!.trim().isNotEmpty && lerCentavos(texto) == null
+              ? 'Valor inválido'
+              : null,
+        ),
+        CampoData(
+          rotulo: 'Vencimento',
+          data: _vencimento,
+          aoMudar: (data) => setState(() => _vencimento = data),
+        ),
+        TextFormField(
+          controller: _codigo,
+          keyboardType: TextInputType.number,
+          minLines: 1,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: 'Código de barras ou linha digitável',
+            helperText: 'Pode deixar em branco e preencher depois',
+            suffixIcon: IconButton(
+              tooltip: 'Copiar código',
+              onPressed: _copiarCodigo,
+              icon: const Icon(Icons.copy),
+            ),
+          ),
+          validator: (texto) {
+            final digitos = apenasDigitos(texto!);
+            if (texto.trim().isEmpty || codigoTemTamanhoValido(digitos)) {
+              return null;
+            }
+            return 'Tem ${digitos.length} dígitos. Use 44, 47 ou 48.';
+          },
+        ),
+        DropdownButtonFormField<int?>(
+          key: ValueKey(pessoas.length),
+          initialValue: pessoas.any((p) => p.id == _responsavelId)
+              ? _responsavelId
+              : null,
+          decoration: const InputDecoration(labelText: 'Quem vai pagar'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('A definir')),
+            for (final pessoa in pessoas)
+              DropdownMenuItem(value: pessoa.id, child: Text(pessoa.nome)),
+          ],
+          onChanged: (id) => setState(() {
+            _responsavelId = id;
+            _meuDinheiro = pessoas.any((p) => p.id == id && p.ehEu);
+          }),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Sai do meu dinheiro'),
+          value: _meuDinheiro,
+          onChanged: (valor) => setState(() => _meuDinheiro = valor),
+        ),
+      ],
+    );
+  }
+}

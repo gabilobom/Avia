@@ -64,61 +64,64 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
       await repositorio.marcarCobrancasEnviadas(ids, DateTime.now());
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 12,
-        children: [
-          Text(
-            'Cobrar ${pessoa.nome}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (itens.isEmpty)
-            const Text('Nada em aberto até este mês.')
-          else
-            Text(mensagem),
-          FilledButton.icon(
-            onPressed: itens.isEmpty ? null : enviarCobranca,
-            icon: const Icon(Icons.message),
-            label: const Text('1. Enviar cobrança'),
-          ),
-          if (chave == null)
-            OutlinedButton.icon(
-              onPressed: () => abrirTela(context, const FormularioChave()),
-              icon: const Icon(Icons.add),
-              label: const Text('Cadastrar chave Pix'),
-            )
-          else ...[
-            DropdownButtonFormField<int>(
-              key: ValueKey((chaves.length, chave.id)),
-              initialValue: chave.id,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Chave Pix'),
-              items: [
-                for (final c in chaves)
-                  DropdownMenuItem(
-                    value: c.id,
-                    child: Text(
-                      '${c.apelido} · ${c.chave}',
-                      overflow: TextOverflow.ellipsis,
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text(
+              'Cobrar ${pessoa.nome}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (itens.isEmpty)
+              const Text('Nada em aberto até este mês.')
+            else
+              Text(mensagem),
+            FilledButton.icon(
+              onPressed: itens.isEmpty ? null : enviarCobranca,
+              icon: const Icon(Icons.message),
+              label: const Text('1. Enviar cobrança'),
+            ),
+            if (chave == null)
+              OutlinedButton.icon(
+                onPressed: () => abrirTela(context, const FormularioChave()),
+                icon: const Icon(Icons.add),
+                label: const Text('Cadastrar chave Pix'),
+              )
+            else ...[
+              DropdownButtonFormField<int>(
+                key: ValueKey((chaves.length, chave.id)),
+                initialValue: chave.id,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Chave Pix'),
+                items: [
+                  for (final c in chaves)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                        '${c.apelido} · ${c.chave}',
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-              ],
-              onChanged: (id) => setState(() => _chaveId = id),
-            ),
-            OutlinedButton.icon(
-              onPressed: () => enviarNoWhatsApp(
-                context,
-                ref,
-                chave.chave,
-                telefone: pessoa.telefone,
+                ],
+                onChanged: (id) => setState(() => _chaveId = id),
               ),
-              icon: const Icon(Icons.pix),
-              label: const Text('2. Enviar só a chave Pix'),
-            ),
+              OutlinedButton.icon(
+                onPressed: () => enviarNoWhatsApp(
+                  context,
+                  ref,
+                  chave.chave,
+                  telefone: pessoa.telefone,
+                ),
+                icon: const Icon(Icons.pix),
+                label: const Text('2. Enviar só a chave Pix'),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -10,6 +10,7 @@ import '../../dominio/situacao.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
+import '../comum/menu_da_conta.dart';
 import '../contas/nova_conta.dart';
 
 class TelaInicio extends ConsumerWidget {
@@ -53,6 +54,7 @@ class TelaInicio extends ConsumerWidget {
               PopupMenuItem(value: ThemeMode.dark, child: Text('Escuro')),
             ],
           ),
+          const MenuDaConta(),
         ],
       ),
       floatingActionButton: const BotaoNovaConta(),

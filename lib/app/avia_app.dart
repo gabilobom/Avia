@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
 import '../telas/ajustes/tela_chaves.dart';
+import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
+import '../telas/entrar/tela_entrar.dart';
 import '../telas/pessoas/tela_pessoas.dart';
 import 'provedores.dart';
 import 'tema.dart';
@@ -22,8 +24,33 @@ class AviaApp extends ConsumerWidget {
       theme: temaAvia(Brightness.light),
       darkTheme: temaAvia(Brightness.dark),
       themeMode: ref.watch(modoDoTemaProvider),
-      home: const Principal(),
+      home: const Entrada(),
     );
+  }
+}
+
+class Entrada extends ConsumerWidget {
+  const Entrada({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen(sessaoProvider, (_, sessao) {
+      if (sessao.hasValue && sessao.value == null) {
+        Navigator.of(context).popUntil((rota) => rota.isFirst);
+      }
+    });
+    return ref
+        .watch(sessaoProvider)
+        .when(
+          data: (sessao) => sessao == null
+              ? const TelaEntrar()
+              : Principal(key: ValueKey(sessao.usuario.id)),
+          loading: () =>
+              const Scaffold(body: Center(child: CircularProgressIndicator())),
+          error: (_, _) => const Scaffold(
+            body: Vazio('Não foi possível verificar sua conta. Abra de novo.'),
+          ),
+        );
   }
 }
 

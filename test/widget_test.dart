@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:avia/app/avia_app.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/parcelamento.dart';
+import 'package:avia/servicos/autenticacao.dart';
 import 'package:avia/telas/comum/componentes.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -11,10 +14,39 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+class ContaFalsa implements Autenticacao {
+  ContaFalsa(this.atual);
+
+  Usuario? atual;
+  Exception? falha;
+  final _mudancas = StreamController<Usuario?>.broadcast();
+
+  @override
+  Stream<Usuario?> get mudancas async* {
+    yield atual;
+    yield* _mudancas.stream;
+  }
+
+  @override
+  Future<void> entrar() async {
+    if (falha case final erro?) throw erro;
+    atual = const Usuario(id: 'u1', email: 'ana@exemplo.com');
+    _mudancas.add(atual);
+  }
+
+  @override
+  Future<void> sair() async {
+    atual = null;
+    _mudancas.add(null);
+  }
+}
+
 void main() {
   late Banco banco;
+  late ContaFalsa conta;
 
   setUp(() {
+    conta = ContaFalsa(const Usuario(id: 'u1', email: 'ana@exemplo.com'));
     SharedPreferences.setMockInitialValues({});
     banco = Banco(
       DatabaseConnection(
@@ -31,6 +63,7 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          autenticacaoProvider.overrideWithValue(conta),
           bancoProvider.overrideWithValue(banco),
           abrirLinkProvider.overrideWithValue((link) async {
             links?.add(link);
@@ -79,6 +112,44 @@ void main() {
     expect(Theme.of(contexto).brightness, Brightness.dark);
     final preferencias = await SharedPreferences.getInstance();
     expect(preferencias.getString('tema'), 'dark');
+
+    await fechar(tester);
+  });
+
+  testWidgets('pede login, mostra o erro e entra com a conta Google', (
+    tester,
+  ) async {
+    conta
+      ..atual = null
+      ..falha = const EntradaCancelada();
+    await abrir(tester);
+
+    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.byType(Principal), findsNothing);
+
+    await tester.tap(find.text('Continuar com Google'));
+    await tester.pumpAndSettle();
+    expect(find.text('Entrada cancelada.'), findsOneWidget);
+
+    conta.falha = null;
+    await tester.tap(find.text('Continuar com Google'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Principal), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('sai da conta e volta para o login', (tester) async {
+    await abrir(tester);
+
+    await tester.tap(find.byTooltip('Conta'));
+    await tester.pumpAndSettle();
+    expect(find.text('ana@exemplo.com'), findsOneWidget);
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.byType(Principal), findsNothing);
 
     await fechar(tester);
   });

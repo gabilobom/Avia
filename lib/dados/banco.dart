@@ -19,8 +19,9 @@ part 'banco.g.dart';
   ],
 )
 class Banco extends _$Banco {
-  Banco([QueryExecutor? executor])
-    : super(executor ?? driftDatabase(name: 'avia'));
+  Banco(super.executor);
+
+  Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
   int get schemaVersion => 2;

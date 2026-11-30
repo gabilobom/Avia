@@ -7,6 +7,8 @@ import '../core/datas.dart';
 import '../dados/banco.dart';
 import '../dados/repositorio.dart';
 import '../dominio/modelos.dart';
+import '../servicos/autenticacao.dart';
+import '../servicos/banco_da_conta.dart';
 
 class ModoDoTema extends Notifier<ThemeMode> {
   static const _chave = 'tema';
@@ -35,8 +37,32 @@ final modoDoTemaProvider = NotifierProvider<ModoDoTema, ThemeMode>(
   ModoDoTema.new,
 );
 
+final autenticacaoProvider = Provider<Autenticacao>(
+  (ref) => AutenticacaoGoogle(),
+);
+
+typedef Sessao = ({Usuario usuario, String nomeDoBanco});
+
+final sessaoProvider = StreamProvider<Sessao?>(
+  (ref) => ref
+      .watch(autenticacaoProvider)
+      .mudancas
+      .asyncMap(
+        (usuario) async => usuario == null
+            ? null
+            : (
+                usuario: usuario,
+                nomeDoBanco: await nomeDoBancoDaConta(usuario.id),
+              ),
+      ),
+);
+
 final bancoProvider = Provider<Banco>((ref) {
-  final banco = Banco();
+  final nome = ref.watch(
+    sessaoProvider.select((sessao) => sessao.value?.nomeDoBanco),
+  );
+  if (nome == null) throw StateError('Nenhuma conta conectada');
+  final banco = Banco.noAparelho(nome);
   ref.onDispose(banco.close);
   return banco;
 });

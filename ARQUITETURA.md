@@ -13,7 +13,7 @@ Aplicativo Android de uso pessoal para:
 - lembrar de cada etapa com notificações no celular;
 - controlar o que foi pago, recebido e o que está pendente.
 
-**Fora do escopo:** iPhone, Play Store, servidor próprio, login, integração com bancos e leitura de mensagens do WhatsApp.
+**Fora do escopo:** iPhone, Play Store, servidor próprio, integração com bancos e leitura de mensagens do WhatsApp.
 
 ## 2. Decisões
 
@@ -22,6 +22,7 @@ Aplicativo Android de uso pessoal para:
 | Plataforma | Flutter (somente Android) | Leve, boa câmera e notificações, permite iOS no futuro |
 | Banco | SQLite com `drift` | Funciona sem internet, consultas tipadas e migrações |
 | Estado | `flutter_riverpod` | Simples de testar |
+| Login | Google, via Firebase Authentication | Identifica a pessoa sem servidor próprio |
 | Avisos | Notificações locais | Sem servidor e sem custo |
 | Backup | Arquivo `.zip` salvo no Google Drive | Sem configuração na primeira versão |
 | Distribuição | APK assinado, instalado direto | Uso pessoal |
@@ -249,6 +250,14 @@ Android:
 - Logo em `assets/logo/` (clara e escura). Ícone: a exclamação com a moeda.
 - Fontes: Baloo 2 nos títulos e valores, Nunito no texto (licença OFL).
 - Cores em `lib/app/tema.dart`. O tema segue o celular ou a escolha no Painel.
+
+### Login e dados por conta
+
+- O login registra nome e e-mail no Firebase. Boletos e cobranças continuam só no celular.
+- A primeira conta que entra fica com o banco `avia`, incluindo o que já existia. Outras contas no mesmo celular usam um banco separado.
+- Depois do primeiro acesso, o app abre sem internet.
+- `android/app/google-services.json` fica fora do Git.
+- Sem Analytics, Firestore ou Storage.
 
 ## 12. Fases
 

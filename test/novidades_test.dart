@@ -193,7 +193,7 @@ void main() {
     await outro.close();
 
     final antigo = copia
-        .replaceFirst('"versao":7', '"versao":5')
+        .replaceFirst('"versao":8', '"versao":5')
         .replaceFirst(RegExp(r'"reservas":\[[^\]]*\],'), '')
         .replaceFirst(RegExp(r'"movimentosDeReserva":\[[^\]]*\],'), '')
         .replaceFirst(RegExp(r'"pagamentosDeGrupo":\[[^\]]*\],'), '')

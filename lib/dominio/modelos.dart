@@ -11,6 +11,10 @@ class BoletoDetalhado {
   String? get paraPagar => codigo ?? boleto.chavePix;
 
   bool get ehPix => codigo == null && boleto.chavePix != null;
+
+  bool get ehFatura => boleto.cartaoId != null;
+
+  bool get faltaCodigo => paraPagar == null && !ehFatura;
 }
 
 class CobrancaDetalhada {

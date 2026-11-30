@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
 import '../servicos/compartilhados.dart';
-import '../telas/ajustes/tela_chaves.dart';
+import '../telas/grupos/tela_grupos.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
 import '../telas/boletos/formulario_boleto.dart';
 import '../telas/importar/abrir_recebido.dart';
@@ -95,6 +95,25 @@ class _PrincipalState extends ConsumerState<Principal> {
       },
     );
     ref.listenManual(hojeProvider, (_, _) => _gerarRecorrencias());
+    ref.listenManual(
+      parcelasProvider.select(
+        (valor) => valor.value
+            ?.map(
+              (p) =>
+                  '${p.parcela.id}:${p.parcela.valor}:'
+                  '${p.parcela.competencia}:${p.compra.cartaoId}',
+            )
+            .join(','),
+      ),
+      (antes, depois) {
+        if (antes != null && antes != depois) _gerarRecorrencias();
+      },
+    );
+    unawaited(
+      migrarCartaoAntigo(ref.read(repositorioProvider))
+          .then((_) => _gerarRecorrencias())
+          .catchError(_registrar),
+    );
     ref.listenManual(planoDeAvisosProvider, (_, plano) {
       if (plano == null) return;
       unawaited(
@@ -241,7 +260,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         1 => const TelaContas(),
         2 => const TelaFinancas(),
         3 => const TelaPessoas(),
-        _ => const TelaChaves(),
+        _ => const TelaGrupos(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _aba,
@@ -251,7 +270,7 @@ class _PrincipalState extends ConsumerState<Principal> {
           NavigationDestination(icon: Icon(Icons.receipt), label: 'Contas'),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Finanças'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),
-          NavigationDestination(icon: Icon(Icons.pix), label: 'Pix'),
+          NavigationDestination(icon: Icon(Icons.luggage), label: 'Grupos'),
         ],
       ),
     );

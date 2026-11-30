@@ -357,3 +357,14 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Aviso de um único boleto Pix traz o botão "Copiar Pix", que abre o app, copia a chave e mostra a conta.
 - Anexos são apagados 30 dias depois de o boleto ser pago, de a cobrança ser recebida por inteiro ou de o grupo ser encerrado (`grupos.encerrado_em`). Ligado por padrão em Ajustes; roda ao abrir o app e faz `VACUUM` quando apaga algo.
 - A aba inicial passou a se chamar "Resumo".
+
+## Cartões, cores, busca e Gmail pelo corpo (2.4.0)
+
+- Vários cartões (`cartoes_de_credito`: nome, fechamento, vencimento, cor). Cada compra pode apontar para um cartão; o formulário preenche a 1ª parcela com o vencimento da fatura.
+- A fatura vira um boleto em Contas (`boletos.cartao_id`, único por cartão e competência), gerada para o mês atual, o próximo e os meses com parcelas. O valor é a soma das parcelas do cartão naquela competência, salvo quando a pessoa digita outro (`valor_digitado`). Faturas ficam fora de "Meus boletos" em Finanças para não somar duas vezes com o total da fatura.
+- O cartão único que ficava nas preferências vira cadastro "Cartão" na primeira abertura e leva as compras sem cartão.
+- Categorias ganham cor e tela própria de cadastro; a cor aparece numa faixa na lista e no gráfico de pizza. Acesso por Ajustes, Contas e Finanças.
+- Abas: Resumo, Contas, Finanças, Pessoas e Grupos. As chaves Pix ficam dentro de Pessoas.
+- Busca geral no Resumo: contas, cobranças, entradas, pessoas, grupos, categorias e chaves Pix.
+- Gmail lê também o texto do e-mail (texto puro e HTML) e acha linha digitável e Pix copia e cola, além dos PDFs.
+- Backup no Drive passou para o escopo `drive.file`: cada envio cria `Avia_controle_financeiro_AAAA-MM-DD_HH-MM-SS.json` na pasta visível "Avia" e mantém os 10 mais recentes. A restauração usa o mais recente.

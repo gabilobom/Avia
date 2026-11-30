@@ -132,7 +132,10 @@ class CartaoDeLancamento extends StatelessWidget {
     required this.situacao,
     required this.acoes,
     required this.aoTocar,
+    this.cor,
   });
+
+  final Color? cor;
 
   final DateTime vencimento;
   final DateTime hoje;
@@ -154,7 +157,13 @@ class CartaoDeLancamento extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: aoTocar,
-        child: Padding(
+        child: Container(
+          decoration: switch (cor) {
+            final Color faixa => BoxDecoration(
+              border: Border(left: BorderSide(color: faixa, width: 6)),
+            ),
+            null => null,
+          },
           padding: const EdgeInsets.all(12),
           child: Column(
             spacing: 8,

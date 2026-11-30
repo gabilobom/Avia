@@ -7,6 +7,7 @@ import '../servicos/bloqueio.dart';
 import '../servicos/compartilhados.dart';
 import '../servicos/nuvem.dart';
 import '../servicos/widget_da_tela.dart';
+import '../dados/repositorio.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 
@@ -101,4 +102,14 @@ Future<bool> enviarBackupAoDrive(
   );
   await registro.registrar(agora);
   return true;
+}
+
+Future<void> migrarCartaoAntigo(Repositorio repositorio) async {
+  final preferencias = await SharedPreferences.getInstance();
+  final fechamento = preferencias.getInt('cartao_fechamento');
+  final vencimento = preferencias.getInt('cartao_vencimento');
+  if (fechamento == null || vencimento == null) return;
+  await repositorio.migrarCartao(fechamento, vencimento);
+  await preferencias.remove('cartao_fechamento');
+  await preferencias.remove('cartao_vencimento');
 }

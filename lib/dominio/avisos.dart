@@ -83,14 +83,14 @@ _Linha? _linhaDoBoleto(BoletoDetalhado item, DateTime dia, int diasAntes) {
   }
   if (faltam <= diasAntes) {
     final prazo = faltam == 1 ? 'amanhã' : 'em $faltam dias';
-    final pendencia = item.paraPagar == null ? ' Falta o código.' : '';
+    final pendencia = item.faltaCodigo ? ' Falta o código.' : '';
     return _Linha(
       2,
       'Avia! $conta vence $prazo.$pendencia',
       'boleto:${boleto.id}',
     );
   }
-  if (item.paraPagar == null) {
+  if (item.faltaCodigo) {
     return faltam <= ConfigAvisos.diasParaPedirCodigo
         ? _Linha(
             2,

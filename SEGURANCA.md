@@ -81,3 +81,8 @@ Tem banco online próprio, separado do app, e **não foi testado**. Se for conti
 ## Não coberto
 
 Busca de vulnerabilidades conhecidas nas dependências, análise do APK por ferramenta especializada, teste do backup automático no aparelho e teste do backend do Lovable.
+
+## Atualização na 2.4.0
+
+- O backup no Drive agora fica visível na pasta "Avia" (escopo `drive.file`, que só enxerga arquivos criados pelo app). O arquivo não é criptografado: quem acessar o seu Drive consegue ler os dados financeiros. Compartilhar a pasta compartilha os dados.
+- O Gmail passou a ler o corpo dos e-mails, além dos PDFs, ainda só para leitura e sempre com revisão antes de salvar.

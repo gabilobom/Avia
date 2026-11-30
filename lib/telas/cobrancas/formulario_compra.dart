@@ -9,7 +9,7 @@ import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
-import '../comum/sugestao_de_fatura.dart';
+import '../comum/campo_cartao.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
   const FormularioCompra({super.key, this.modelo});
@@ -32,7 +32,15 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   bool _mensal = false;
   int? _categoriaId;
   late DateTime? _dataCompra = ref.read(hojeProvider);
-  DateTime? _vencimento;
+  late int? _cartaoId = switch (ref.read(cartoesProvider).value) {
+    [final unico] => unico.id,
+    _ => null,
+  };
+  late DateTime? _vencimento = vencimentoNoCartao(_cartao, _dataCompra);
+
+  CartaoDeCredito? get _cartao => (ref.read(cartoesProvider).value ?? const [])
+      .where((c) => c.id == _cartaoId)
+      .firstOrNull;
 
   @override
   void initState() {
@@ -44,6 +52,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     _valor.text = centavosParaCampo(compra.valorTotal);
     _parcelas.text = '${compra.qtdParcelas}';
     _categoriaId = compra.categoriaId;
+    _cartaoId = compra.cartaoId;
     final porPessoa = <int, int>{};
     for (final CobrancaDetalhada item
         in ref.read(cobrancasProvider).value ?? const []) {
@@ -118,6 +127,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         partes: _partes()!,
         mensal: _mensal,
         categoriaId: _categoriaId,
+        cartaoId: _cartaoId,
       ),
     );
     await repositorio.gerarRecorrencias(hoje);
@@ -197,7 +207,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         CampoData(
           rotulo: 'Data da compra',
           data: _dataCompra,
-          aoMudar: (data) => setState(() => _dataCompra = data),
+          aoMudar: (data) => setState(() {
+            _dataCompra = data;
+            _vencimento = vencimentoNoCartao(_cartao, data) ?? _vencimento;
+          }),
         ),
         CampoData(
           rotulo: _mensal
@@ -206,9 +219,13 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),
-        SugestaoDeFatura(
-          dataDaCompra: _dataCompra,
-          aoUsar: (data) => setState(() => _vencimento = data),
+        CampoCartao(
+          id: _cartaoId,
+          aoMudar: (cartao) => setState(() {
+            _cartaoId = cartao?.id;
+            _vencimento =
+                vencimentoNoCartao(cartao, _dataCompra) ?? _vencimento;
+          }),
         ),
         FormField<void>(
           validator: (_) {

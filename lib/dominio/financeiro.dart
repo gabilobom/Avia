@@ -57,7 +57,7 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
 
   for (final item in dados.boletos) {
     final boleto = item.boleto;
-    if (!noMes(boleto.vencimento)) continue;
+    if (!noMes(boleto.vencimento) || boleto.cartaoId != null) continue;
     final valor = boleto.valorCentavos ?? 0;
     if (boleto.quemArca == QuemArca.familia) {
       financas.boletosDaFamilia += valor;
@@ -115,7 +115,7 @@ String csvDoMes(DadosFinanceiros dados, DateTime mes) {
   final linhas = <List<String>>[
     ['Tipo', 'Descrição', 'Pessoa', 'Categoria', 'Data', 'Valor', 'Situação'],
     for (final item in dados.boletos)
-      if (noMes(item.boleto.vencimento))
+      if (noMes(item.boleto.vencimento) && item.boleto.cartaoId == null)
         [
           'Boleto',
           item.boleto.descricao,

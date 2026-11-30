@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
+import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../../dominio/rateio.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
-import '../comum/sugestao_de_fatura.dart';
+import '../comum/campo_cartao.dart';
 import 'contador_de_cotas.dart';
 
 class FormularioGasto extends ConsumerStatefulWidget {
@@ -31,7 +32,15 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
   };
   late final Set<int> _participam = _cotas.keys.toSet();
   late DateTime? _data = ref.read(hojeProvider);
-  DateTime? _vencimento;
+  late int? _cartaoId = switch (ref.read(cartoesProvider).value) {
+    [final unico] => unico.id,
+    _ => null,
+  };
+  late DateTime? _vencimento = vencimentoNoCartao(_cartao, _data);
+
+  CartaoDeCredito? get _cartao => (ref.read(cartoesProvider).value ?? const [])
+      .where((c) => c.id == _cartaoId)
+      .firstOrNull;
   int? _categoriaId;
   int? _pagadorId;
 
@@ -95,6 +104,7 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
         primeiroVencimento: _vencimento!,
         categoriaId: _categoriaId,
         grupoId: widget.grupo.grupo.id,
+        cartaoId: _euPaguei ? _cartaoId : null,
         partes: [
           for (final parte in _partes().entries)
             if (!eu.contains(parte.key) && parte.value > 0)
@@ -160,7 +170,10 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
         CampoData(
           rotulo: 'Data do gasto',
           data: _data,
-          aoMudar: (data) => setState(() => _data = data),
+          aoMudar: (data) => setState(() {
+            _data = data;
+            _vencimento = vencimentoNoCartao(_cartao, data) ?? _vencimento;
+          }),
         ),
         if (_euPaguei) ...[
           CampoData(
@@ -168,9 +181,12 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
             data: _vencimento,
             aoMudar: (data) => setState(() => _vencimento = data),
           ),
-          SugestaoDeFatura(
-            dataDaCompra: _data,
-            aoUsar: (data) => setState(() => _vencimento = data),
+          CampoCartao(
+            id: _cartaoId,
+            aoMudar: (cartao) => setState(() {
+              _cartaoId = cartao?.id;
+              _vencimento = vencimentoNoCartao(cartao, _data) ?? _vencimento;
+            }),
           ),
           CampoCategoria(
             id: _categoriaId,

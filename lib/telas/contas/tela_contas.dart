@@ -9,7 +9,7 @@ import '../cobrancas/item_cobranca.dart';
 import '../calendario/tela_calendario.dart';
 import '../comum/componentes.dart';
 import '../comum/seletor_de_mes.dart';
-import '../grupos/tela_grupos.dart';
+import '../ajustes/tela_categorias.dart';
 import 'nova_conta.dart';
 
 enum FiltroDeContas {
@@ -102,9 +102,9 @@ class _TelaContasState extends ConsumerState<TelaContas> {
             icon: const Icon(Icons.calendar_view_month),
           ),
           IconButton(
-            tooltip: 'Grupos e viagens',
-            onPressed: () => abrirTela(context, const TelaGrupos()),
-            icon: const Icon(Icons.luggage),
+            tooltip: 'Categorias',
+            onPressed: () => abrirTela(context, const TelaCategorias()),
+            icon: const Icon(Icons.label),
           ),
         ],
       ),

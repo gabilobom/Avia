@@ -135,6 +135,10 @@ final pagamentosDeGrupoProvider = StreamProvider<List<PagamentoComPartes>>(
   (ref) => ref.watch(repositorioProvider).observarPagamentosDeGrupo(),
 );
 
+final cartoesProvider = StreamProvider<List<CartaoDeCredito>>(
+  (ref) => ref.watch(repositorioProvider).observarCartoes(),
+);
+
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(repositorioProvider).observarCategorias(),
 );

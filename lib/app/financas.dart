@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../dominio/financeiro.dart';
 import 'provedores.dart';
@@ -28,46 +27,6 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
     categorias: categorias,
   );
 });
-
-class ConfigCartao {
-  const ConfigCartao({this.fechamento, this.vencimento});
-
-  final int? fechamento;
-  final int? vencimento;
-
-  bool get completo => fechamento != null && vencimento != null;
-}
-
-class Cartao extends AsyncNotifier<ConfigCartao> {
-  static const _fechamento = 'cartao_fechamento';
-  static const _vencimento = 'cartao_vencimento';
-
-  @override
-  Future<ConfigCartao> build() async {
-    final preferencias = await SharedPreferences.getInstance();
-    return ConfigCartao(
-      fechamento: preferencias.getInt(_fechamento),
-      vencimento: preferencias.getInt(_vencimento),
-    );
-  }
-
-  Future<void> salvar(ConfigCartao config) async {
-    final preferencias = await SharedPreferences.getInstance();
-    for (final (chave, valor) in [
-      (_fechamento, config.fechamento),
-      (_vencimento, config.vencimento),
-    ]) {
-      if (valor == null) {
-        await preferencias.remove(chave);
-      } else {
-        await preferencias.setInt(chave, valor);
-      }
-    }
-    state = AsyncData(config);
-  }
-}
-
-final cartaoProvider = AsyncNotifierProvider<Cartao, ConfigCartao>(Cartao.new);
 
 class UsoDoOrcamento {
   const UsoDoOrcamento({

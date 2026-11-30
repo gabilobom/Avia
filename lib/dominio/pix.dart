@@ -143,3 +143,24 @@ String? validarPixDePagamento(String texto) {
   }
   return null;
 }
+
+List<String> encontrarPix(String texto) {
+  final achados = <String>{};
+  for (final fonte in [texto, texto.replaceAll(RegExp(r'[\r\n]+'), '')]) {
+    for (final inicio in RegExp('000201').allMatches(fonte)) {
+      final limite = inicio.start + 700;
+      var busca = inicio.start;
+      while (true) {
+        final crc = fonte.indexOf('6304', busca);
+        if (crc < 0 || crc + 8 > fonte.length || crc + 8 > limite) break;
+        final candidato = fonte.substring(inicio.start, crc + 8);
+        if (validarPixDePagamento(candidato) == null) {
+          achados.add(candidato);
+          break;
+        }
+        busca = crc + 1;
+      }
+    }
+  }
+  return achados.toList();
+}

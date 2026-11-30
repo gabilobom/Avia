@@ -30,9 +30,9 @@ bool codigoConferido(String codigo) =>
 
 SituacaoBoleto situacaoDoBoleto(BoletoDetalhado item) {
   if (item.boleto.pagoEm != null) return SituacaoBoleto.paga;
-  if (item.paraPagar == null) return SituacaoBoleto.faltaCodigo;
+  if (item.faltaCodigo) return SituacaoBoleto.faltaCodigo;
   if (item.boleto.enviadoEm != null) return SituacaoBoleto.repassada;
-  if (item.ehPix) return SituacaoBoleto.pronta;
+  if (item.codigo == null) return SituacaoBoleto.pronta;
   if (!codigoConferido(item.codigo!)) return SituacaoBoleto.naoConferido;
   return SituacaoBoleto.pronta;
 }

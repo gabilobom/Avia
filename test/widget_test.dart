@@ -109,7 +109,7 @@ const linhaDeConsumo = '846700000017435900240209024050002435842210108119';
 
 class NuvemFalsa implements Nuvem {
   String? salvo;
-  var emails = <PdfDeEmail>[];
+  var emails = <EmailDeConta>[];
 
   @override
   Future<void> enviarBackup(
@@ -121,7 +121,7 @@ class NuvemFalsa implements Nuvem {
   Future<String?> baixarBackup() async => salvo;
 
   @override
-  Future<List<PdfDeEmail>> buscarPdfsNoGmail() async => emails;
+  Future<List<EmailDeConta>> buscarContasNoGmail() async => emails;
 }
 
 class BloqueioFalso implements Bloqueio {
@@ -401,11 +401,18 @@ void main() {
   ) async {
     aparelho.texto = linhaDeConsumo;
     nuvem.emails = [
-      PdfDeEmail(
+      EmailDeConta(
         remetente: 'contas@exemplo.com',
         assunto: 'Sua fatura',
-        nome: 'fatura.pdf',
-        dados: Uint8List.fromList([1]),
+        texto: '',
+        pdfs: [
+          PdfDoEmail(nome: 'fatura.pdf', dados: Uint8List.fromList([1])),
+        ],
+      ),
+      const EmailDeConta(
+        remetente: 'agua@exemplo.com',
+        assunto: 'Conta de água',
+        texto: 'Pague pela linha digitável:\n$linhaDeConsumo',
       ),
     ];
     await abrir(tester);
@@ -415,6 +422,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('contas@exemplo.com'), findsOneWidget);
+    expect(find.textContaining('agua@exemplo.com'), findsOneWidget);
     expect(await banco.select(banco.boletos).get(), isEmpty);
 
     await fechar(tester);
@@ -476,8 +484,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tocar(find.text('Contas'));
-    await tocar(find.byTooltip('Grupos e viagens'));
+    await tocar(find.text('Grupos'));
     await tocar(find.byType(FloatingActionButton));
     await tester.enterText(
       campo('Nome do grupo (ex.: Viagem de dezembro)'),
@@ -620,9 +627,7 @@ void main() {
       data: DateTime.now(),
       partes: {pessoas[0].id: 5000, pessoas[1].id: 5000},
     );
-    await tester.tap(find.text('Contas'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Grupos e viagens'));
+    await tester.tap(find.text('Grupos'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Serra'));
     await tester.pumpAndSettle();

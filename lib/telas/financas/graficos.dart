@@ -15,14 +15,19 @@ const coresDosGraficos = [
 ];
 
 class GraficoPizza extends StatelessWidget {
-  const GraficoPizza({super.key, required this.fatias});
+  const GraficoPizza({super.key, required this.fatias, this.cores = const {}});
 
   final List<(String, int)> fatias;
+  final Map<String, Color> cores;
 
   @override
   Widget build(BuildContext context) {
     final total = fatias.fold(0, (s, f) => s + f.$2);
     if (total <= 0) return const Text('Sem gastos para mostrar.');
+    final corDaFatia = [
+      for (final (i, (nome, _)) in fatias.indexed)
+        cores[nome] ?? coresDosGraficos[i % coresDosGraficos.length],
+    ];
     return Column(
       spacing: 12,
       children: [
@@ -30,9 +35,11 @@ class GraficoPizza extends StatelessWidget {
           height: 180,
           child: CustomPaint(
             size: Size.infinite,
-            painter: _Pizza([
-              for (final f in fatias) f.$2 / total,
-            ], Theme.of(context).colorScheme.surfaceContainer),
+            painter: _Pizza(
+              [for (final f in fatias) f.$2 / total],
+              corDaFatia,
+              Theme.of(context).colorScheme.surfaceContainer,
+            ),
           ),
         ),
         for (final (i, (nome, valor)) in fatias.indexed)
@@ -43,7 +50,7 @@ class GraficoPizza extends StatelessWidget {
                 width: 12,
                 height: 12,
                 decoration: BoxDecoration(
-                  color: coresDosGraficos[i % coresDosGraficos.length],
+                  color: corDaFatia[i],
                   shape: BoxShape.circle,
                 ),
               ),
@@ -60,9 +67,10 @@ class GraficoPizza extends StatelessWidget {
 }
 
 class _Pizza extends CustomPainter {
-  _Pizza(this.partes, this.fundo);
+  _Pizza(this.partes, this.cores, this.fundo);
 
   final List<double> partes;
+  final List<Color> cores;
   final Color fundo;
 
   @override
@@ -75,13 +83,7 @@ class _Pizza extends CustomPainter {
     var inicio = -math.pi / 2;
     for (final (i, parte) in partes.indexed) {
       final angulo = parte * 2 * math.pi;
-      canvas.drawArc(
-        area,
-        inicio,
-        angulo,
-        true,
-        Paint()..color = coresDosGraficos[i % coresDosGraficos.length],
-      );
+      canvas.drawArc(area, inicio, angulo, true, Paint()..color = cores[i]);
       inicio += angulo;
     }
     canvas.drawCircle(area.center, raio * 0.55, Paint()..color = fundo);
@@ -89,7 +91,9 @@ class _Pizza extends CustomPainter {
 
   @override
   bool shouldRepaint(_Pizza antigo) =>
-      antigo.partes.toString() != partes.toString() || antigo.fundo != fundo;
+      antigo.partes.toString() != partes.toString() ||
+      antigo.cores.toString() != cores.toString() ||
+      antigo.fundo != fundo;
 }
 
 class GraficoEntradasSaidas extends StatelessWidget {

@@ -11,6 +11,7 @@ import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
+import '../ajustes/tela_categorias.dart';
 import '../comum/componentes.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_entrada.dart';
@@ -115,7 +116,26 @@ class TelaFinancas extends ConsumerWidget {
         ]),
         cartao(
           'Para onde foi o dinheiro',
-          GraficoPizza(fatias: [for (final c in categorias) (c.key, c.value)]),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              GraficoPizza(
+                fatias: [for (final c in categorias) (c.key, c.value)],
+                cores: {
+                  for (final c in dados.categorias)
+                    if (c.cor case final cor?) c.nome: Color(cor),
+                },
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => abrirTela(context, const TelaCategorias()),
+                  icon: const Icon(Icons.label),
+                  label: const Text('Categorias, cores e orçamento'),
+                ),
+              ),
+            ],
+          ),
         ),
         if (orcamento.isNotEmpty)
           cartao(

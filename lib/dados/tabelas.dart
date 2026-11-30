@@ -32,11 +32,21 @@ class MovimentosDeReserva extends Table {
   TextColumn get data => text().map(const ConversorDia())();
 }
 
+@DataClassName('CartaoDeCredito')
+class CartoesDeCredito extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 40)();
+  IntColumn get fechamento => integer()();
+  IntColumn get vencimento => integer()();
+  IntColumn get cor => integer().nullable()();
+}
+
 @DataClassName('Categoria')
 class Categorias extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text().withLength(min: 1, max: 40).unique()();
   IntColumn get limiteMensal => integer().nullable()();
+  IntColumn get cor => integer().nullable()();
 }
 
 class Entradas extends Table {
@@ -103,6 +113,11 @@ class Recorrencias extends Table {
   columns: {#recorrenciaId, #competencia},
   unique: true,
 )
+@TableIndex(
+  name: 'fatura_por_competencia',
+  columns: {#cartaoId, #competencia},
+  unique: true,
+)
 class Boletos extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get descricao => text().withLength(min: 1, max: 120)();
@@ -125,6 +140,13 @@ class Boletos extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+  IntColumn get cartaoId => integer().nullable().references(
+    CartoesDeCredito,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  BoolColumn get valorDigitado =>
+      boolean().withDefault(const Constant(false))();
 }
 
 class Grupos extends Table {
@@ -162,6 +184,11 @@ class Compras extends Table {
   )();
   IntColumn get grupoId => integer().nullable().references(
     Grupos,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get cartaoId => integer().nullable().references(
+    CartoesDeCredito,
     #id,
     onDelete: KeyAction.setNull,
   )();

@@ -8,6 +8,7 @@ import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
+import '../comum/cores.dart';
 import 'envio_boleto.dart';
 import 'formulario_boleto.dart';
 
@@ -48,8 +49,19 @@ class ItemBoleto extends ConsumerWidget {
       );
     }
 
+    final cor = boleto.cartaoId != null
+        ? (ref.watch(cartoesProvider).value ?? const [])
+              .where((c) => c.id == boleto.cartaoId)
+              .firstOrNull
+              ?.cor
+        : (ref.watch(categoriasProvider).value ?? const [])
+              .where((c) => c.id == boleto.categoriaId)
+              .firstOrNull
+              ?.cor;
+
     return CartaoDeLancamento(
       vencimento: boleto.vencimento,
+      cor: corDe(cor),
       hoje: ref.watch(hojeProvider),
       quitado: paga,
       titulo: boleto.descricao,

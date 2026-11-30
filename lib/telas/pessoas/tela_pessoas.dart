@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
+import '../ajustes/tela_chaves.dart';
 import '../comum/componentes.dart';
 import 'formulario_pessoa.dart';
 import 'tela_extrato.dart';
@@ -23,6 +24,13 @@ class TelaPessoas extends ConsumerWidget {
       appBar: Cabecalho(
         titulo: 'Pessoas',
         subtitulo: '$quantidade cadastrada(s)',
+        acoes: [
+          IconButton(
+            tooltip: 'Minhas chaves Pix',
+            onPressed: () => abrirTela(context, const TelaChaves()),
+            icon: const Icon(Icons.pix),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioPessoa()),
@@ -50,6 +58,20 @@ class TelaPessoas extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
+              Card(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(Icons.pix),
+                  title: const Text('Minhas chaves Pix'),
+                  subtitle: Text(
+                    '${ref.watch(chavesPixProvider).value?.length ?? 0} '
+                    'chave(s) · vão nas cobranças',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => abrirTela(context, const TelaChaves()),
+                ),
+              ),
               for (final pessoa in pessoas)
                 Card(
                   margin: const EdgeInsets.symmetric(

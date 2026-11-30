@@ -25,7 +25,10 @@ class BoletoInicial {
     this.descricao,
     this.anexoNome,
     this.anexo,
+    this.pix,
   });
+
+  final String? pix;
 
   final String codigo;
   final String? descricao;
@@ -56,11 +59,13 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
         widget.inicial?.descricao,
   );
   late final _valor = TextEditingController(
-    text: switch (_boleto?.valorCentavos ??
-        widget.modelo?.boleto.valorCentavos) {
-      final int centavos => centavosParaCampo(centavos),
-      null => '',
-    },
+    text: _boleto != null && _boleto.cartaoId != null && !_boleto.valorDigitado
+        ? ''
+        : switch (_boleto?.valorCentavos ??
+              widget.modelo?.boleto.valorCentavos) {
+            final int centavos => centavosParaCampo(centavos),
+            null => '',
+          },
   );
   late final _codigo = TextEditingController(text: widget.item?.codigo);
   late final _pix = TextEditingController(
@@ -91,6 +96,12 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     super.initState();
     final inicial = widget.inicial;
     if (inicial == null) return;
+    if (inicial.pix case final pix?) {
+      _pix.text = pix;
+      if (valorDoPixCopiaECola(pix) case final valor?) {
+        _valor.text = centavosParaCampo(valor);
+      }
+    }
     if (inicial.codigo.isEmpty) return;
     _codigo.text = inicial.codigo;
     final lido = lerCodigoBoleto(inicial.codigo, ref.read(hojeProvider));
@@ -201,6 +212,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             codigoBarras: Value(barras),
             linhaDigitavel: Value(linha),
             chavePix: Value(pix),
+            valorDigitado: Value(_boleto?.cartaoId != null && valor != null),
             enviadoEm: mudouCodigo ? const Value(null) : const Value.absent(),
             responsavelId: Value(_responsavelId),
             categoriaId: Value(_categoriaId),
@@ -284,7 +296,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
       chave: _chave,
       antesDeSalvar: _confirmarCodigo,
       aoSalvar: _salvar,
-      aoExcluir: _boleto == null ? null : _excluir,
+      aoExcluir: _boleto == null || _boleto.cartaoId != null ? null : _excluir,
       campos: [
         TextFormField(
           controller: _descricao,
@@ -297,9 +309,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
         TextFormField(
           controller: _valor,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Valor (opcional)',
             prefixText: 'R\$ ',
+            helperText: _boleto?.cartaoId == null
+                ? null
+                : 'Vazio = soma das compras deste cartão. Digite o valor '
+                      'da fatura se vier diferente.',
+            helperMaxLines: 2,
           ),
           validator: (texto) =>
               texto!.trim().isNotEmpty && lerCentavos(texto) == null
@@ -391,13 +408,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             _meuDinheiro = pessoas.any((p) => p.id == id && p.ehEu);
           }),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Repetir todo mês'),
-          subtitle: const Text('Cria o próximo já como falta o código'),
-          value: _repetir,
-          onChanged: (valor) => setState(() => _repetirEscolhido = valor),
-        ),
+        if (_boleto?.cartaoId == null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Repetir todo mês'),
+            subtitle: const Text('Cria o próximo já como falta o código'),
+            value: _repetir,
+            onChanged: (valor) => setState(() => _repetirEscolhido = valor),
+          ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Sai do meu dinheiro'),
@@ -412,7 +430,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             value: _repassado,
             onChanged: (valor) => setState(() => _repassado = valor),
           ),
-        if (widget.item case final item?)
+        if (widget.item case final item? when !item.ehFatura)
           OutlinedButton.icon(
             onPressed: () => abrirTela(context, FormularioBoleto(modelo: item)),
             icon: const Icon(Icons.copy_all),

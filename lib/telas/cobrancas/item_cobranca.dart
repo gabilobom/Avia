@@ -7,6 +7,7 @@ import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
+import '../comum/cores.dart';
 import 'envio_cobranca.dart';
 import 'formulario_cobranca.dart';
 
@@ -53,8 +54,14 @@ class ItemCobranca extends ConsumerWidget {
       );
     }
 
+    final cor = (ref.watch(categoriasProvider).value ?? const [])
+        .where((c) => c.id == item.compra.categoriaId)
+        .firstOrNull
+        ?.cor;
+
     return CartaoDeLancamento(
       vencimento: cobranca.vencimento,
+      cor: corDe(cor),
       hoje: ref.watch(hojeProvider),
       quitado: recebida,
       titulo: '${item.pessoa.nome} · ${item.titulo}',

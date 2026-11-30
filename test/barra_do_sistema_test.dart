@@ -111,6 +111,7 @@ void main() {
         BoletoDetalhado(
           boleto: Boleto(
             id: 1,
+            valorDigitado: false,
             descricao: 'Luz',
             vencimento: dia,
             linhaDigitavel: '1',

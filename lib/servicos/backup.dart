@@ -9,7 +9,8 @@ const _versaoMinima = 4;
 const _novasNaVersao5 = {'grupos', 'membrosDoGrupo'};
 bool _ausentePermitida(int versao, String nome) =>
     (versao < 5 && _novasNaVersao5.contains(nome)) ||
-    (versao < 6 && _novasNaVersao6.contains(nome));
+    (versao < 6 && _novasNaVersao6.contains(nome)) ||
+    (versao < 8 && nome == 'cartoesDeCredito');
 
 const _novasNaVersao6 = {
   'reservas',
@@ -47,7 +48,10 @@ class ConteudoDoBackup {
     required this.movimentos,
     required this.pagamentos,
     required this.partes,
+    required this.cartoes,
   });
+
+  final List<CartaoDeCredito> cartoes;
 
   final List<Reserva> reservas;
   final List<MovimentoDeReserva> movimentos;
@@ -94,6 +98,7 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'recebimentos': await linhas(banco.recebimentos),
         'chavesPix': await linhas(banco.chavesPix),
         'categorias': await linhas(banco.categorias),
+        'cartoesDeCredito': await linhas(banco.cartoesDeCredito),
         'grupos': await linhas(banco.grupos),
         'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
         'reservas': await linhas(banco.reservas),
@@ -134,7 +139,11 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       criadoEm: DateTime.parse(dados['criadoEm'] as String),
       pessoas: ler('pessoas', Pessoa.fromJson),
       recorrencias: ler('recorrencias', Recorrencia.fromJson),
-      boletos: ler('boletos', Boleto.fromJson),
+      boletos: ler(
+        'boletos',
+        (linha) => Boleto.fromJson({'valorDigitado': false, ...linha}),
+      ),
+      cartoes: ler('cartoesDeCredito', CartaoDeCredito.fromJson),
       compras: ler('compras', Compra.fromJson),
       parcelas: ler('parcelas', Parcela.fromJson),
       cobrancas: ler('cobrancas', Cobranca.fromJson),
@@ -187,7 +196,14 @@ void _conferir(ConteudoDoBackup c) {
       c.categorias.every((x) => (x.limiteMensal ?? 1) > 0) &&
       c.movimentos.every((x) => x.valor != 0) &&
       c.pagamentos.every((x) => x.valor > 0) &&
-      c.partes.every((x) => x.valor >= 0);
+      c.partes.every((x) => x.valor >= 0) &&
+      c.cartoes.every(
+        (x) =>
+            x.fechamento >= 1 &&
+            x.fechamento <= 31 &&
+            x.vencimento >= 1 &&
+            x.vencimento <= 31,
+      );
   if (!valoresValidos || c.pessoas.where((p) => p.ehEu).length != 1) {
     throw const BackupInvalido('O arquivo tem dados inválidos.');
   }
@@ -211,6 +227,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.grupos,
         banco.boletos,
         banco.recorrencias,
+        banco.cartoesDeCredito,
         banco.chavesPix,
         banco.pessoas,
         banco.categorias,
@@ -220,6 +237,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
       await banco.batch((lote) {
         lote
           ..insertAll(banco.categorias, c.categorias)
+          ..insertAll(banco.cartoesDeCredito, c.cartoes)
           ..insertAll(banco.pessoas, c.pessoas)
           ..insertAll(banco.recorrencias, c.recorrencias)
           ..insertAll(banco.boletos, c.boletos)

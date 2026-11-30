@@ -10,6 +10,7 @@ import '../../dominio/modelos.dart';
 import '../../dominio/resumo.dart';
 import '../../dominio/situacao.dart';
 import '../boletos/item_boleto.dart';
+import '../busca/tela_busca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
@@ -49,6 +50,11 @@ class TelaInicio extends ConsumerWidget {
         toolbarHeight: 72,
         title: const LogoAvia(),
         actions: [
+          IconButton(
+            tooltip: 'Buscar',
+            onPressed: () => abrirTela(context, const TelaBusca()),
+            icon: const Icon(Icons.search),
+          ),
           PopupMenuButton<ThemeMode>(
             tooltip: 'Tema',
             icon: const Icon(Icons.brightness_6),

@@ -82,11 +82,11 @@ void main() {
     expect(await gerarBackup(outro, dia), copia);
 
     final antigo = copia
-        .replaceFirst('"versao":7', '"versao":4')
+        .replaceFirst('"versao":8', '"versao":4')
         .replaceFirst(RegExp(r'"grupos":\[[^\]]*\],'), '')
         .replaceFirst(RegExp(r'"membrosDoGrupo":\[[^\]]*\],'), '')
         .replaceAll(RegExp(r',"grupoId":\d+'), '');
-    expect(lerBackup(antigo, versaoAtual: 7).grupos, isEmpty);
+    expect(lerBackup(antigo, versaoAtual: 8).grupos, isEmpty);
 
     await repositorio.excluirGrupo(grupo);
     expect(await banco.select(banco.membrosDoGrupo).get(), isEmpty);

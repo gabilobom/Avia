@@ -18,9 +18,12 @@ class DadosCompra {
     this.mensal = false,
     this.categoriaId,
     this.grupoId,
+    this.cartaoId,
   });
 
   final int? grupoId;
+
+  final int? cartaoId;
 
   final int? categoriaId;
 
@@ -263,7 +266,135 @@ class Repositorio {
     await _gerarBoletos(hoje);
     await _gerarCobrancas(hoje);
     await _gerarEntradas(hoje);
+    await _gerarFaturas(hoje);
   });
+
+  Future<void> _gerarFaturas(DateTime hoje) async {
+    final cartoes = await banco.select(banco.cartoesDeCredito).get();
+    if (cartoes.isEmpty) return;
+    final atual = competenciaDe(hoje);
+    final proxima = competenciaDe(DateTime(hoje.year, hoje.month + 1));
+    final consulta = banco.select(banco.parcelas).join([
+      innerJoin(
+        banco.compras,
+        banco.compras.id.equalsExp(banco.parcelas.compraId),
+      ),
+    ])..where(banco.compras.cartaoId.isNotNull());
+    final somas = <(int, String), int>{};
+    for (final linha in await consulta.get()) {
+      final parcela = linha.readTable(banco.parcelas);
+      final chave = (
+        linha.readTable(banco.compras).cartaoId!,
+        parcela.competencia,
+      );
+      somas[chave] = (somas[chave] ?? 0) + parcela.valor;
+    }
+    for (final cartao in cartoes) {
+      final descricao = 'Fatura ${cartao.nome}';
+      final competencias = {
+        atual,
+        proxima,
+        for (final chave in somas.keys)
+          if (chave.$1 == cartao.id && chave.$2.compareTo(atual) >= 0) chave.$2,
+      };
+      for (final competencia in competencias) {
+        await banco
+            .into(banco.boletos)
+            .insert(
+              BoletosCompanion.insert(
+                descricao: descricao,
+                vencimento: dataNaCompetencia(competencia, cartao.vencimento),
+                quemArca: QuemArca.eu,
+                cartaoId: Value(cartao.id),
+                competencia: Value(competencia),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      final abertas = await (banco.select(
+        banco.boletos,
+      )..where((b) => b.cartaoId.equals(cartao.id) & b.pagoEm.isNull())).get();
+      for (final fatura in abertas) {
+        final competencia = fatura.competencia;
+        if (competencia == null) continue;
+        final valor = fatura.valorDigitado
+            ? fatura.valorCentavos
+            : somas[(cartao.id, competencia)];
+        final vencimento = dataNaCompetencia(competencia, cartao.vencimento);
+        if (valor == fatura.valorCentavos &&
+            vencimento == fatura.vencimento &&
+            descricao == fatura.descricao) {
+          continue;
+        }
+        await (banco.update(
+          banco.boletos,
+        )..where((b) => b.id.equals(fatura.id))).write(
+          BoletosCompanion(
+            valorCentavos: Value(valor),
+            vencimento: Value(vencimento),
+            descricao: Value(descricao),
+          ),
+        );
+      }
+    }
+  }
+
+  Stream<List<CartaoDeCredito>> observarCartoes() => (banco.select(
+    banco.cartoesDeCredito,
+  )..orderBy([(c) => OrderingTerm.asc(c.nome)])).watch();
+
+  Future<int> salvarCartao(CartoesDeCreditoCompanion dados, {int? id}) async {
+    if (id == null) return banco.into(banco.cartoesDeCredito).insert(dados);
+    await (banco.update(
+      banco.cartoesDeCredito,
+    )..where((c) => c.id.equals(id))).write(dados);
+    return id;
+  }
+
+  Future<void> excluirCartao(int id) => banco.transaction(() async {
+    await (banco.delete(
+      banco.boletos,
+    )..where((b) => b.cartaoId.equals(id) & b.pagoEm.isNull())).go();
+    await (banco.delete(
+      banco.cartoesDeCredito,
+    )..where((c) => c.id.equals(id))).go();
+  });
+
+  Future<void> migrarCartao(int fechamento, int vencimento) =>
+      banco.transaction(() async {
+        if ((await banco.select(banco.cartoesDeCredito).get()).isNotEmpty) {
+          return;
+        }
+        final id = await banco
+            .into(banco.cartoesDeCredito)
+            .insert(
+              CartoesDeCreditoCompanion.insert(
+                nome: 'Cartão',
+                fechamento: fechamento,
+                vencimento: vencimento,
+              ),
+            );
+        await (banco.update(banco.compras)..where((c) => c.cartaoId.isNull()))
+            .write(ComprasCompanion(cartaoId: Value(id)));
+      });
+
+  Future<int> salvarCategoria({
+    int? id,
+    required String nome,
+    int? cor,
+    int? limite,
+  }) async {
+    final dados = CategoriasCompanion(
+      nome: Value(nome),
+      cor: Value(cor),
+      limiteMensal: Value(limite),
+    );
+    if (id == null) return banco.into(banco.categorias).insert(dados);
+    await (banco.update(
+      banco.categorias,
+    )..where((c) => c.id.equals(id))).write(dados);
+    return id;
+  }
 
   Future<void> _gerarBoletos(DateTime hoje) async {
     final ativas = await (banco.select(
@@ -432,6 +563,7 @@ class Repositorio {
               mensal: Value(dados.mensal),
               categoriaId: Value(dados.categoriaId),
               grupoId: Value(dados.grupoId),
+              cartaoId: Value(dados.cartaoId),
               ultimaCompetencia: Value(
                 dados.mensal ? competenciaDe(dados.primeiroVencimento) : null,
               ),

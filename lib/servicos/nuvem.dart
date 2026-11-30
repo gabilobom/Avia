@@ -1,3 +1,5 @@
+import '../dominio/importacao.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -14,18 +16,25 @@ class SemPermissaoGoogle implements Exception {
   const SemPermissaoGoogle();
 }
 
-class PdfDeEmail {
-  const PdfDeEmail({
+class PdfDoEmail {
+  const PdfDoEmail({required this.nome, required this.dados});
+
+  final String nome;
+  final Uint8List dados;
+}
+
+class EmailDeConta {
+  const EmailDeConta({
     required this.remetente,
     required this.assunto,
-    required this.nome,
-    required this.dados,
+    required this.texto,
+    this.pdfs = const [],
   });
 
   final String remetente;
   final String assunto;
-  final String nome;
-  final Uint8List dados;
+  final String texto;
+  final List<PdfDoEmail> pdfs;
 }
 
 abstract interface class Nuvem {
@@ -33,16 +42,26 @@ abstract interface class Nuvem {
 
   Future<String?> baixarBackup();
 
-  Future<List<PdfDeEmail>> buscarPdfsNoGmail();
+  Future<List<EmailDeConta>> buscarContasNoGmail();
 }
 
-const _arquivo = 'avia-backup.json';
+const pastaDoBackup = 'Avia';
+const prefixoDoBackup = 'Avia_controle_financeiro_';
+const backupsGuardados = 10;
+
+String nomeDoBackup(DateTime agora) {
+  String dois(int n) => n.toString().padLeft(2, '0');
+  return '$prefixoDoBackup${agora.year}-${dois(agora.month)}-${dois(agora.day)}'
+      '_${dois(agora.hour)}-${dois(agora.minute)}-${dois(agora.second)}.json';
+}
+
 const _tamanhoMaximoDoBackup = 80 * 1024 * 1024;
 const _tamanhoMaximoDoPdf = 5 * 1024 * 1024;
-const _maximoDeEmails = 20;
+const _maximoDeEmails = 25;
 const consultaDoGmail =
-    'has:attachment filename:pdf newer_than:60d '
-    '{boleto fatura vencimento cobrança}';
+    'newer_than:60d '
+    '{boleto fatura vencimento cobrança "linha digitável" '
+    '"pix copia e cola" "código de barras"}';
 
 class NuvemGoogle implements Nuvem {
   Future<T> _comAcesso<T>(
@@ -69,44 +88,60 @@ class NuvemGoogle implements Nuvem {
     }
   }
 
-  Future<String?> _idDoBackup(drive.DriveApi api) async {
+  Future<String> _pastaDoBackup(drive.DriveApi api) async {
     final lista = await api.files.list(
-      spaces: 'appDataFolder',
-      q: "name = '$_arquivo' and trashed = false",
-      orderBy: 'modifiedTime desc',
+      q:
+          "name = '$pastaDoBackup' and trashed = false and "
+          "mimeType = 'application/vnd.google-apps.folder'",
       $fields: 'files(id)',
     );
-    return lista.files?.firstOrNull?.id;
+    final existente = lista.files?.firstOrNull?.id;
+    if (existente != null) return existente;
+    final pasta = await api.files.create(
+      drive.File(
+        name: pastaDoBackup,
+        mimeType: 'application/vnd.google-apps.folder',
+      ),
+    );
+    return pasta.id!;
   }
+
+  Future<List<drive.File>> _backups(drive.DriveApi api) async =>
+      (await api.files.list(
+        q: "name contains '$prefixoDoBackup' and trashed = false",
+        orderBy: 'createdTime desc',
+        pageSize: 100,
+        $fields: 'files(id,name)',
+      )).files ??
+      const [];
 
   @override
   Future<void> enviarBackup(String conteudo, {required bool podePerguntar}) =>
-      _comAcesso(drive.DriveApi.driveAppdataScope, podePerguntar, (
-        cliente,
-      ) async {
+      _comAcesso(drive.DriveApi.driveFileScope, podePerguntar, (cliente) async {
         final api = drive.DriveApi(cliente);
         final bytes = utf8.encode(conteudo);
-        final midia = drive.Media(
-          Stream.value(bytes),
-          bytes.length,
-          contentType: 'application/json',
+        await api.files.create(
+          drive.File(
+            name: nomeDoBackup(DateTime.now()),
+            parents: [await _pastaDoBackup(api)],
+            mimeType: 'application/json',
+          ),
+          uploadMedia: drive.Media(
+            Stream.value(bytes),
+            bytes.length,
+            contentType: 'application/json',
+          ),
         );
-        final id = await _idDoBackup(api);
-        if (id == null) {
-          await api.files.create(
-            drive.File(name: _arquivo, parents: ['appDataFolder']),
-            uploadMedia: midia,
-          );
-        } else {
-          await api.files.update(drive.File(), id, uploadMedia: midia);
+        for (final antigo in (await _backups(api)).skip(backupsGuardados)) {
+          await api.files.delete(antigo.id!);
         }
       });
 
   @override
   Future<String?> baixarBackup() =>
-      _comAcesso(drive.DriveApi.driveAppdataScope, true, (cliente) async {
+      _comAcesso(drive.DriveApi.driveFileScope, true, (cliente) async {
         final api = drive.DriveApi(cliente);
-        final id = await _idDoBackup(api);
+        final id = (await _backups(api)).firstOrNull?.id;
         if (id == null) return null;
         final midia = await api.files.get(
           id,
@@ -123,50 +158,71 @@ class NuvemGoogle implements Nuvem {
       });
 
   @override
-  Future<List<PdfDeEmail>> buscarPdfsNoGmail() =>
-      _comAcesso(gmail.GmailApi.gmailReadonlyScope, true, (cliente) async {
-        final api = gmail.GmailApi(cliente);
-        final lista = await api.users.messages.list(
-          'me',
-          q: consultaDoGmail,
-          maxResults: _maximoDeEmails,
-        );
-        final achados = <PdfDeEmail>[];
-        for (final referencia in lista.messages ?? <gmail.Message>[]) {
-          final mensagem = await api.users.messages.get('me', referencia.id!);
-          String cabecalho(String nome) =>
-              mensagem.payload?.headers
-                  ?.where((h) => h.name?.toLowerCase() == nome)
-                  .firstOrNull
-                  ?.value ??
-              '';
-          final fila = <gmail.MessagePart>[?mensagem.payload];
-          while (fila.isNotEmpty) {
-            final parte = fila.removeLast();
-            fila.addAll(parte.parts ?? const []);
-            final nome = parte.filename ?? '';
-            final anexo = parte.body?.attachmentId;
-            if (!nome.toLowerCase().endsWith('.pdf') ||
-                anexo == null ||
-                (parte.body?.size ?? 0) > _tamanhoMaximoDoPdf) {
-              continue;
-            }
-            final corpo = await api.users.messages.attachments.get(
-              'me',
-              referencia.id!,
-              anexo,
+  Future<List<EmailDeConta>> buscarContasNoGmail() => _comAcesso(
+    gmail.GmailApi.gmailReadonlyScope,
+    true,
+    (cliente) async {
+      final api = gmail.GmailApi(cliente);
+      final lista = await api.users.messages.list(
+        'me',
+        q: consultaDoGmail,
+        maxResults: _maximoDeEmails,
+      );
+      final achados = <EmailDeConta>[];
+      for (final referencia in lista.messages ?? <gmail.Message>[]) {
+        final mensagem = await api.users.messages.get('me', referencia.id!);
+        String cabecalho(String nome) =>
+            mensagem.payload?.headers
+                ?.where((h) => h.name?.toLowerCase() == nome)
+                .firstOrNull
+                ?.value ??
+            '';
+        final textos = <String>[];
+        final pdfs = <PdfDoEmail>[];
+        final fila = <gmail.MessagePart>[?mensagem.payload];
+        while (fila.isNotEmpty) {
+          final parte = fila.removeLast();
+          fila.addAll(parte.parts ?? const []);
+          final tipo = parte.mimeType?.toLowerCase() ?? '';
+          if (parte.body?.data != null &&
+              (tipo == 'text/plain' || tipo == 'text/html')) {
+            final conteudo = utf8.decode(
+              parte.body!.dataAsBytes,
+              allowMalformed: true,
             );
-            if (corpo.data == null) continue;
-            achados.add(
-              PdfDeEmail(
-                remetente: cabecalho('from'),
-                assunto: cabecalho('subject'),
-                nome: nome,
-                dados: Uint8List.fromList(corpo.dataAsBytes),
-              ),
-            );
+            textos.add(tipo == 'text/html' ? textoDoHtml(conteudo) : conteudo);
+            continue;
           }
+          final nome = parte.filename ?? '';
+          final anexo = parte.body?.attachmentId;
+          if (!nome.toLowerCase().endsWith('.pdf') ||
+              anexo == null ||
+              (parte.body?.size ?? 0) > _tamanhoMaximoDoPdf) {
+            continue;
+          }
+          final corpo = await api.users.messages.attachments.get(
+            'me',
+            referencia.id!,
+            anexo,
+          );
+          if (corpo.data == null) continue;
+          pdfs.add(
+            PdfDoEmail(
+              nome: nome,
+              dados: Uint8List.fromList(corpo.dataAsBytes),
+            ),
+          );
         }
-        return achados;
-      });
+        achados.add(
+          EmailDeConta(
+            remetente: cabecalho('from'),
+            assunto: cabecalho('subject'),
+            texto: textos.join('\n'),
+            pdfs: pdfs,
+          ),
+        );
+      }
+      return achados;
+    },
+  );
 }

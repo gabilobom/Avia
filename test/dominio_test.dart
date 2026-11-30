@@ -13,6 +13,7 @@ BoletoDetalhado boleto({
 }) => BoletoDetalhado(
   boleto: Boleto(
     id: 1,
+    valorDigitado: false,
     descricao: 'Luz',
     valorCentavos: valor,
     vencimento: vencimento,

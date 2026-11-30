@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/extras.dart';
-import '../../app/financas.dart';
 import '../../app/provedores.dart';
 import '../../app/rotina.dart';
 import '../../core/datas.dart';
@@ -13,6 +12,7 @@ import '../../servicos/arquivos.dart';
 import '../../servicos/backup.dart';
 import '../../servicos/nuvem.dart';
 import '../comum/componentes.dart';
+import 'tela_cartoes.dart';
 import 'tela_categorias.dart';
 
 class TelaAjustes extends ConsumerStatefulWidget {
@@ -127,7 +127,7 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
 
   Future<String?> _enviarAoDrive() async =>
       await enviarBackupAoDrive(ref, podePerguntar: true)
-      ? 'Backup salvo no seu Drive.'
+      ? 'Backup salvo no Drive, na pasta Avia.'
       : 'Não há dados para salvar.';
 
   Future<String?> _ligarDriveAutomatico(bool ligar) async {
@@ -146,53 +146,6 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
     if (!await bloqueio.autenticar()) return 'Não foi possível confirmar.';
     await preferencia.definir(ligar);
     return null;
-  }
-
-  Future<void> _configurarCartao() async {
-    final atual = ref.read(cartaoProvider).value ?? const ConfigCartao();
-    var fechamento = atual.fechamento;
-    var vencimento = atual.vencimento;
-    DropdownButtonFormField<int> dia(
-      String rotulo,
-      int? valor,
-      ValueChanged<int?> aoMudar,
-    ) => DropdownButtonFormField<int>(
-      initialValue: valor,
-      decoration: InputDecoration(labelText: rotulo),
-      items: [
-        for (var d = 1; d <= 31; d++)
-          DropdownMenuItem(value: d, child: Text('Dia $d')),
-      ],
-      onChanged: aoMudar,
-    );
-    final salvar = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        title: const Text('Cartão de crédito'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            dia('Fecha no dia', fechamento, (d) => fechamento = d),
-            dia('Vence no dia', vencimento, (d) => vencimento = d),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogo, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogo, true),
-            child: const Text('Salvar'),
-          ),
-        ],
-      ),
-    );
-    if (salvar != true) return;
-    await ref
-        .read(cartaoProvider.notifier)
-        .salvar(ConfigCartao(fechamento: fechamento, vencimento: vencimento));
   }
 
   Future<void> _ligarAvisos(ConfigAvisos config, bool ligar) async {
@@ -243,13 +196,14 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.credit_card),
-              title: const Text('Cartão de crédito'),
-              subtitle: Text(switch (ref.watch(cartaoProvider).value) {
-                ConfigCartao(:final fechamento?, :final vencimento?) =>
-                  'Fecha dia $fechamento, vence dia $vencimento',
-                _ => 'Informe o fechamento e o vencimento da fatura',
+              title: const Text('Cartões de crédito'),
+              subtitle: Text(switch (ref.watch(cartoesProvider).value?.length ??
+                  0) {
+                0 => 'Cadastre para a fatura aparecer em Contas',
+                1 => '1 cartão',
+                final n => '$n cartões',
               }),
-              onTap: _configurarCartao,
+              onTap: () => abrirTela(context, const TelaCartoes()),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

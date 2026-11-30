@@ -86,3 +86,7 @@ Busca de vulnerabilidades conhecidas nas dependências, análise do APK por ferr
 
 - O backup no Drive agora fica visível na pasta "Avia" (escopo `drive.file`, que só enxerga arquivos criados pelo app). O arquivo não é criptografado: quem acessar o seu Drive consegue ler os dados financeiros. Compartilhar a pasta compartilha os dados.
 - O Gmail passou a ler o corpo dos e-mails, além dos PDFs, ainda só para leitura e sempre com revisão antes de salvar.
+
+## Atualização na 2.4.1
+
+- Item 3 resolvido: backup automático do Android desligado (`allowBackup="false"` e `fullBackupContent="false"`). O banco não vai mais para a conta Google do celular nem é copiado na transferência entre aparelhos. A cópia de segurança passa a ser só o backup do Drive, controlado pelo app.

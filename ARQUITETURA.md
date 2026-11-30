@@ -236,12 +236,19 @@ Android:
 
 | Tela | Conteúdo |
 |---|---|
-| Início | Sem código, a enviar, a confirmar, a cobrar, a receber, vencidos |
-| Boletos | Lista por mês, filtro por situação e pessoa, detalhe com envio e pagamento |
-| Cobranças | Compras, parcelas, divisão, envio e recebimento |
-| Pessoas | Cadastro e extrato de cada uma |
-| Financeiro | Fatura do cartão, a receber, recebido, gastos por categoria, saldo, CSV |
-| Ajustes | Chaves Pix, categorias, avisos, backup, bloqueio |
+| Painel | A pagar no mês, a receber, em atraso e próximas pendências |
+| Contas | Boletos e cobranças juntos, com filtros; envio, pagamento e recebimento |
+| Pessoas | Cadastro de quem paga ou deve |
+| Pix | Chaves, com cópia rápida |
+| Financeiro (fase 5) | Fatura do cartão, gráficos, gastos por categoria, saldo, CSV |
+| Ajustes (fases 3 e 6) | Categorias, avisos, backup, bloqueio |
+
+### Identidade visual
+
+- Origem: protótipo no Lovable, adaptado para celular.
+- Logo em `assets/logo/` (clara e escura). Ícone: a exclamação com a moeda.
+- Fontes: Baloo 2 nos títulos e valores, Nunito no texto (licença OFL).
+- Cores em `lib/app/tema.dart`. O tema segue o celular ou a escolha no Painel.
 
 ## 12. Fases
 

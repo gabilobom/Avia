@@ -2,16 +2,20 @@ import 'package:avia/app/avia_app.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
+import 'package:avia/dominio/parcelamento.dart';
+import 'package:avia/telas/comum/componentes.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   late Banco banco;
 
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     banco = Banco(
       DatabaseConnection(
         NativeDatabase.memory(),
@@ -21,6 +25,9 @@ void main() {
   });
 
   Future<void> abrir(WidgetTester tester, {List<Uri>? links}) async {
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -44,11 +51,34 @@ void main() {
 
   Finder campo(String rotulo) => find.widgetWithText(TextFormField, rotulo);
 
+  Future<void> abrirNova(WidgetTester tester, String tipo) async {
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tipo));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('abre a tela inicial sem contas', (tester) async {
     await abrir(tester);
 
-    expect(find.text('Avia!'), findsOneWidget);
+    expect(find.byType(LogoAvia), findsOneWidget);
     expect(find.text('Nenhuma conta cadastrada.'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('troca para o tema escuro e lembra a escolha', (tester) async {
+    await abrir(tester);
+
+    await tester.tap(find.byTooltip('Tema'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escuro'));
+    await tester.pumpAndSettle();
+
+    final contexto = tester.element(find.byType(LogoAvia));
+    expect(Theme.of(contexto).brightness, Brightness.dark);
+    final preferencias = await SharedPreferences.getInstance();
+    expect(preferencias.getString('tema'), 'dark');
 
     await fechar(tester);
   });
@@ -73,8 +103,7 @@ void main() {
   testWidgets('cadastra um boleto com data e marca como pago', (tester) async {
     await abrir(tester);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await abrirNova(tester, 'Boleto');
     await tester.enterText(campo('Conta'), 'Internet');
     await tester.enterText(campo('Valor (opcional)'), '119,90');
     await tester.tap(find.text('Toque para escolher'));
@@ -104,8 +133,7 @@ void main() {
     final links = <Uri>[];
     await abrir(tester, links: links);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await abrirNova(tester, 'Boleto');
     await tester.enterText(campo('Conta'), 'Energia');
     await tester.enterText(
       campo('Código de barras ou linha digitável'),
@@ -161,8 +189,8 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tocar(find.text('Cobranças'));
-    await tocar(find.byType(FloatingActionButton));
+    await tocar(find.text('Contas'));
+    await abrirNova(tester, 'Cobrança');
     await tester.enterText(campo('O que foi comprado'), 'Geladeira');
     await tester.enterText(campo('Valor total'), '600,00');
     await tester.enterText(campo('Parcelas'), '6');
@@ -194,11 +222,55 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('filtra boletos e cobranças na tela de contas', (tester) async {
+    await abrir(tester);
+    final repositorio = Repositorio(banco);
+    await repositorio.salvarPessoa(nome: 'Ana');
+    final ana = (await banco.select(banco.pessoas).get()).last.id;
+    await repositorio.salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Água',
+        vencimento: DateTime(2030, 1, 10),
+        quemArca: QuemArca.familia,
+      ),
+    );
+    await repositorio.criarCompra(
+      DadosCompra(
+        descricao: 'Mercado',
+        valorTotal: 5000,
+        quantidade: 1,
+        dataCompra: DateTime(2030),
+        primeiroVencimento: DateTime(2030, 1, 5),
+        partes: [Parte(pessoaId: ana, valor: 5000)],
+      ),
+    );
+    await tester.tap(find.text('Contas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Água'), findsOneWidget);
+    expect(find.text('Ana · Mercado'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Boletos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana · Mercado'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Cobranças'));
+    await tester.pumpAndSettle();
+    expect(find.text('Água'), findsNothing);
+
+    await tester.tap(find.byTooltip('Marcar como recebido'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Pagas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ana · Mercado'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
   testWidgets('não salva boleto sem nome e sem data', (tester) async {
     await abrir(tester);
 
-    await tester.tap(find.byType(FloatingActionButton));
-    await tester.pumpAndSettle();
+    await abrirNova(tester, 'Boleto');
     await tester.ensureVisible(find.text('Salvar'));
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();

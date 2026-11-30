@@ -15,14 +15,14 @@ class Resumo {
   final proximas = Pendencias();
   final semCodigo = <BoletoDetalhado>[];
   int totalBoletos = 0;
+  int totalDoMes = 0;
+  int atrasadas = 0;
   int boletosSemValor = 0;
   int totalAReceber = 0;
 
   bool get semPendencias =>
       vencidas.vazia && hoje.vazia && proximas.vazia && semCodigo.isEmpty;
 }
-
-const diasProximos = 7;
 
 Resumo montarResumo({
   required List<BoletoDetalhado> boletos,
@@ -31,6 +31,7 @@ Resumo montarResumo({
 }) {
   final resumo = Resumo();
   final limite = somarDias(hoje, diasProximos);
+  final fimDoMes = DateTime(hoje.year, hoje.month + 1, 0);
 
   Pendencias? grupoDe(DateTime vencimento) {
     if (estaVencido(vencimento, hoje)) return resumo.vencidas;
@@ -46,6 +47,9 @@ Resumo montarResumo({
       resumo.boletosSemValor++;
     } else {
       resumo.totalBoletos += valor;
+      if (!item.boleto.vencimento.isAfter(fimDoMes)) {
+        resumo.totalDoMes += valor;
+      }
     }
     final grupo = grupoDe(item.boleto.vencimento);
     if (grupo != null) {
@@ -61,5 +65,7 @@ Resumo montarResumo({
     grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
   }
 
+  resumo.atrasadas =
+      resumo.vencidas.boletos.length + resumo.vencidas.cobrancas.length;
   return resumo;
 }

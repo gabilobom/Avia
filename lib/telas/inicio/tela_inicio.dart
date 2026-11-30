@@ -2,13 +2,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/dinheiro.dart';
+import '../../dominio/mensagens.dart';
 import '../../dominio/resumo.dart';
-import '../ajustes/tela_chaves.dart';
-import '../boletos/formulario_boleto.dart';
+import '../../dominio/situacao.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
+import '../contas/nova_conta.dart';
 
 class TelaInicio extends ConsumerWidget {
   const TelaInicio({super.key});
@@ -37,20 +39,23 @@ class TelaInicio extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Avia!'),
+        toolbarHeight: 72,
+        title: const LogoAvia(),
         actions: [
-          IconButton(
-            tooltip: 'Chaves Pix',
-            onPressed: () => abrirTela(context, const TelaChaves()),
-            icon: const Icon(Icons.pix),
+          PopupMenuButton<ThemeMode>(
+            tooltip: 'Tema',
+            icon: const Icon(Icons.brightness_6),
+            initialValue: ref.watch(modoDoTemaProvider),
+            onSelected: ref.read(modoDoTemaProvider.notifier).escolher,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: ThemeMode.system, child: Text('Do celular')),
+              PopupMenuItem(value: ThemeMode.light, child: Text('Claro')),
+              PopupMenuItem(value: ThemeMode.dark, child: Text('Escuro')),
+            ],
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirTela(context, const FormularioBoleto()),
-        icon: const Icon(Icons.add),
-        label: const Text('Boleto'),
-      ),
+      floatingActionButton: const BotaoNovaConta(),
       body: Carregado(
         valor: dados,
         construir: (dados) {
@@ -59,6 +64,19 @@ class TelaInicio extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
             children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Painel',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    Text('${nomeDoMes(hoje)} de ${hoje.year}'),
+                  ],
+                ),
+              ),
               _Totais(resumo),
               if (resumo.semPendencias)
                 const Padding(
@@ -104,7 +122,7 @@ class _Titulo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(texto, style: Theme.of(context).textTheme.titleMedium),
+    child: Text(texto, style: Theme.of(context).textTheme.titleLarge),
   );
 }
 
@@ -115,28 +133,100 @@ class _Totais extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final escuro = cores.brightness == Brightness.dark;
+    final suave = cores.onPrimary.withValues(alpha: 0.1);
     final semValor = resumo.boletosSemValor;
-    return Card(
+    return Container(
       margin: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: cores.primary,
+        borderRadius: BorderRadius.circular(24),
+      ),
       child: Column(
+        spacing: 12,
         children: [
-          ListTile(
-            title: const Text('Boletos em aberto'),
-            subtitle: semValor == 0
-                ? null
-                : Text('$semValor sem valor informado'),
-            trailing: Text(
-              formatarCentavos(resumo.totalBoletos),
-              style: Theme.of(context).textTheme.titleMedium,
+          _Total(
+            rotulo: 'A pagar neste mês',
+            valor: formatarCentavos(resumo.totalDoMes),
+            nota: semValor == 0 ? null : '$semValor sem valor informado',
+            fundo: suave,
+            cor: cores.onPrimary,
+          ),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 12,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: _Total(
+                    rotulo: 'A receber',
+                    valor: formatarCentavos(resumo.totalAReceber),
+                    fundo: cores.tertiary,
+                    cor: cores.onTertiary,
+                  ),
+                ),
+                Expanded(
+                  flex: 2,
+                  child: _Total(
+                    rotulo: 'Em atraso',
+                    valor: '${resumo.atrasadas}',
+                    fundo: suave,
+                    cor: cores.onPrimary,
+                    corDoValor: escuro ? cores.onPrimary : ouro,
+                  ),
+                ),
+              ],
             ),
           ),
-          ListTile(
-            title: const Text('A receber'),
-            trailing: Text(
-              formatarCentavos(resumo.totalAReceber),
-              style: Theme.of(context).textTheme.titleMedium,
+        ],
+      ),
+    );
+  }
+}
+
+class _Total extends StatelessWidget {
+  const _Total({
+    required this.rotulo,
+    required this.valor,
+    required this.fundo,
+    required this.cor,
+    this.corDoValor,
+    this.nota,
+  });
+
+  final String rotulo;
+  final String valor;
+  final String? nota;
+  final Color fundo;
+  final Color cor;
+  final Color? corDoValor;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(rotulo, style: textos.bodyMedium?.copyWith(color: cor)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              valor,
+              style: textos.headlineMedium?.copyWith(color: corDoValor ?? cor),
             ),
           ),
+          if (nota != null)
+            Text(nota!, style: textos.bodySmall?.copyWith(color: cor)),
         ],
       ),
     );

@@ -1,4 +1,7 @@
+import '../core/datas.dart';
 import 'modelos.dart';
+
+const diasProximos = 7;
 
 enum SituacaoBoleto {
   faltaCodigo('Falta o código'),
@@ -36,3 +39,17 @@ SituacaoCobranca situacaoDaCobranca(CobrancaDetalhada item) {
 
 bool estaVencido(DateTime vencimento, DateTime hoje) =>
     vencimento.isBefore(hoje);
+
+enum Tom { neutro, apagado, alerta, hoje, breve }
+
+(String, Tom)? etiquetaDoPrazo({
+  required DateTime vencimento,
+  required DateTime hoje,
+}) {
+  if (estaVencido(vencimento, hoje)) return ('Em atraso', Tom.alerta);
+  if (vencimento == hoje) return ('Vence hoje', Tom.hoje);
+  if (!vencimento.isAfter(somarDias(hoje, diasProximos))) {
+    return ('Vence em breve', Tom.breve);
+  }
+  return null;
+}

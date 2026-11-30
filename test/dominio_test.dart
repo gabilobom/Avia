@@ -72,6 +72,8 @@ void main() {
     expect(resumo.proximas.boletos, hasLength(1));
     expect(resumo.semCodigo, hasLength(1));
     expect(resumo.totalBoletos, 4000);
+    expect(resumo.totalDoMes, 2000);
+    expect(resumo.atrasadas, 1);
     expect(resumo.boletosSemValor, 1);
   });
 }

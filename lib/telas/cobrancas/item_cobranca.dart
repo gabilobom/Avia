@@ -19,10 +19,6 @@ class ItemCobranca extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cobranca = item.cobranca;
     final recebida = item.saldo == 0;
-    final vencida =
-        !recebida && estaVencido(cobranca.vencimento, ref.watch(hojeProvider));
-    final situacao = situacaoDaCobranca(item).rotulo;
-
     Future<void> alternarRecebimento() async {
       final repositorio = ref.read(repositorioProvider);
       final hoje = ref.read(hojeProvider);
@@ -57,44 +53,38 @@ class ItemCobranca extends ConsumerWidget {
       );
     }
 
-    return ListTile(
-      leading: const Icon(Icons.pix),
-      title: Text('${item.pessoa.nome} · ${item.titulo}'),
-      subtitle: Text.rich(
-        TextSpan(
-          text:
-              '${formatarCentavos(cobranca.valor)} · '
-              'vence ${formatarData(cobranca.vencimento)}\n',
-          children: [
-            TextSpan(
-              text: vencida ? 'Vencida · $situacao' : situacao,
-              style: vencida
-                  ? TextStyle(color: Theme.of(context).colorScheme.error)
-                  : null,
-            ),
-          ],
-        ),
-      ),
-      isThreeLine: true,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!recebida)
-            IconButton(
-              tooltip: 'Cobrar no WhatsApp',
-              onPressed: () => abrirEnvioDeCobranca(context, item),
-              icon: const Icon(Icons.send),
-            ),
+    return CartaoDeLancamento(
+      vencimento: cobranca.vencimento,
+      hoje: ref.watch(hojeProvider),
+      quitado: recebida,
+      titulo: '${item.pessoa.nome} · ${item.titulo}',
+      detalhes:
+          '${formatarCentavos(cobranca.valor)} · '
+          'vence ${formatarData(cobranca.vencimento)}',
+      situacao: situacaoDaCobranca(item).rotulo,
+      aoTocar: () => abrirTela(context, FormularioCobranca(item: item)),
+      acoes: [
+        if (!recebida)
           IconButton(
-            tooltip: recebida ? 'Desfazer recebimento' : 'Marcar como recebido',
+            tooltip: 'Cobrar no WhatsApp',
+            onPressed: () => abrirEnvioDeCobranca(context, item),
+            icon: const Icon(Icons.send),
+          ),
+        if (recebida)
+          IconButton(
+            tooltip: 'Desfazer recebimento',
             onPressed: alternarRecebimento,
-            icon: Icon(
-              recebida ? Icons.check_circle : Icons.check_circle_outline,
+            icon: const Icon(Icons.check_circle),
+          )
+        else
+          Tooltip(
+            message: 'Marcar como recebido',
+            child: FilledButton(
+              onPressed: alternarRecebimento,
+              child: const Text('Recebido'),
             ),
           ),
-        ],
-      ),
-      onTap: () => abrirTela(context, FormularioCobranca(item: item)),
+      ],
     );
   }
 }

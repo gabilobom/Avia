@@ -2,27 +2,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
-import '../telas/boletos/tela_boletos.dart';
-import '../telas/cobrancas/tela_cobrancas.dart';
+import '../telas/ajustes/tela_chaves.dart';
+import '../telas/contas/tela_contas.dart';
 import '../telas/pessoas/tela_pessoas.dart';
 import 'provedores.dart';
+import 'tema.dart';
 
-class AviaApp extends StatelessWidget {
+class AviaApp extends ConsumerWidget {
   const AviaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
       title: 'Avia!',
       debugShowCheckedModeBanner: false,
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: Colors.deepOrange),
-      darkTheme: ThemeData(
-        colorSchemeSeed: Colors.deepOrange,
-        brightness: Brightness.dark,
-      ),
+      theme: temaAvia(Brightness.light),
+      darkTheme: temaAvia(Brightness.dark),
+      themeMode: ref.watch(modoDoTemaProvider),
       home: const Principal(),
     );
   }
@@ -58,18 +57,18 @@ class _PrincipalState extends ConsumerState<Principal> {
     return Scaffold(
       body: switch (_aba) {
         0 => const TelaInicio(),
-        1 => const TelaBoletos(),
-        2 => const TelaCobrancas(),
-        _ => const TelaPessoas(),
+        1 => const TelaContas(),
+        2 => const TelaPessoas(),
+        _ => const TelaChaves(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _aba,
         onDestinationSelected: (aba) => setState(() => _aba = aba),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Início'),
-          NavigationDestination(icon: Icon(Icons.receipt), label: 'Boletos'),
-          NavigationDestination(icon: Icon(Icons.pix), label: 'Cobranças'),
+          NavigationDestination(icon: Icon(Icons.home), label: 'Painel'),
+          NavigationDestination(icon: Icon(Icons.receipt), label: 'Contas'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),
+          NavigationDestination(icon: Icon(Icons.pix), label: 'Pix'),
         ],
       ),
     );

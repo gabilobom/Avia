@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/tema.dart';
 import '../../core/datas.dart';
+import '../../dominio/mensagens.dart';
+import '../../dominio/situacao.dart';
 
 class Carregado<T> extends StatelessWidget {
   const Carregado({super.key, required this.valor, required this.construir});
@@ -29,11 +32,202 @@ class Vazio extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Text(mensagem, textAlign: TextAlign.center),
+    child: Card(
+      margin: const EdgeInsets.all(24),
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(mensagem, textAlign: TextAlign.center),
+      ),
     ),
   );
+}
+
+class Cabecalho extends StatelessWidget implements PreferredSizeWidget {
+  const Cabecalho({super.key, required this.titulo, required this.subtitulo});
+
+  final String titulo;
+  final String subtitulo;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(88);
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return AppBar(
+      toolbarHeight: preferredSize.height,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(titulo),
+          Text(
+            subtitulo,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LogoAvia extends StatelessWidget {
+  const LogoAvia({super.key, this.altura = 40});
+
+  final double altura;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    Theme.of(context).brightness == Brightness.dark
+        ? 'assets/logo/avia-escura.png'
+        : 'assets/logo/avia.png',
+    height: altura,
+    semanticLabel: 'Avia!',
+  );
+}
+
+class Etiqueta extends StatelessWidget {
+  const Etiqueta(this.texto, {super.key, this.tom = Tom.neutro});
+
+  final String texto;
+  final Tom tom;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final (fundo, letra) = switch (tom) {
+      Tom.neutro => (cores.secondaryContainer, cores.onSecondaryContainer),
+      Tom.apagado => (cores.surfaceContainerHighest, cores.onSurfaceVariant),
+      Tom.alerta => (cores.error, cores.onError),
+      Tom.hoje => (cores.tertiary, cores.onTertiary),
+      Tom.breve => (ouro, marromEscuro),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: ShapeDecoration(color: fundo, shape: const StadiumBorder()),
+      child: Text(
+        texto,
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(color: letra, fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+class CartaoDeLancamento extends StatelessWidget {
+  const CartaoDeLancamento({
+    super.key,
+    required this.vencimento,
+    required this.hoje,
+    required this.quitado,
+    required this.titulo,
+    required this.detalhes,
+    required this.situacao,
+    required this.acoes,
+    required this.aoTocar,
+  });
+
+  final DateTime vencimento;
+  final DateTime hoje;
+  final bool quitado;
+  final String titulo;
+  final String detalhes;
+  final String situacao;
+  final List<Widget> acoes;
+  final VoidCallback aoTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final prazo = quitado
+        ? null
+        : etiquetaDoPrazo(vencimento: vencimento, hoje: hoje);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            spacing: 8,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Container(
+                    constraints: const BoxConstraints(
+                      minWidth: 56,
+                      minHeight: 56,
+                    ),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: tema.colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${vencimento.day}',
+                          style: tema.textTheme.titleLarge,
+                        ),
+                        Text(
+                          nomeDoMes(vencimento).substring(0, 3),
+                          style: tema.textTheme.labelMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          titulo,
+                          style: tema.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontVariations: const [FontVariation.weight(700)],
+                          ),
+                        ),
+                        Text(
+                          detalhes,
+                          style: tema.textTheme.bodyMedium?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (prazo != null) Etiqueta(prazo.$1, tom: prazo.$2),
+                        Etiqueta(
+                          situacao,
+                          tom: quitado ? Tom.apagado : Tom.neutro,
+                        ),
+                      ],
+                    ),
+                  ),
+                  ...acoes,
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class CampoData extends StatelessWidget {

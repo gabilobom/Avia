@@ -19,8 +19,6 @@ class ItemBoleto extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final boleto = item.boleto;
     final paga = boleto.pagoEm != null;
-    final vencida =
-        !paga && estaVencido(boleto.vencimento, ref.watch(hojeProvider));
     final valor = boleto.valorCentavos;
     final detalhes = [
       valor == null ? 'Sem valor' : formatarCentavos(valor),
@@ -41,42 +39,36 @@ class ItemBoleto extends ConsumerWidget {
       );
     }
 
-    return ListTile(
-      leading: const Icon(Icons.receipt),
-      title: Text(boleto.descricao),
-      subtitle: Text.rich(
-        TextSpan(
-          text: '$detalhes\n',
-          children: [
-            TextSpan(
-              text: vencida
-                  ? 'Vencida · ${situacaoDoBoleto(item).rotulo}'
-                  : situacaoDoBoleto(item).rotulo,
-              style: vencida
-                  ? TextStyle(color: Theme.of(context).colorScheme.error)
-                  : null,
-            ),
-          ],
-        ),
-      ),
-      isThreeLine: true,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!paga && item.codigo != null)
-            IconButton(
-              tooltip: 'Enviar no WhatsApp',
-              onPressed: () => abrirEnvioDeBoleto(context, item),
-              icon: const Icon(Icons.send),
-            ),
+    return CartaoDeLancamento(
+      vencimento: boleto.vencimento,
+      hoje: ref.watch(hojeProvider),
+      quitado: paga,
+      titulo: boleto.descricao,
+      detalhes: detalhes,
+      situacao: situacaoDoBoleto(item).rotulo,
+      aoTocar: () => abrirTela(context, FormularioBoleto(item: item)),
+      acoes: [
+        if (!paga && item.codigo != null)
           IconButton(
-            tooltip: paga ? 'Voltar para pendente' : 'Marcar como pago',
-            onPressed: alternarPagamento,
-            icon: Icon(paga ? Icons.check_circle : Icons.check_circle_outline),
+            tooltip: 'Enviar no WhatsApp',
+            onPressed: () => abrirEnvioDeBoleto(context, item),
+            icon: const Icon(Icons.send),
           ),
-        ],
-      ),
-      onTap: () => abrirTela(context, FormularioBoleto(item: item)),
+        if (paga)
+          IconButton(
+            tooltip: 'Voltar para pendente',
+            onPressed: alternarPagamento,
+            icon: const Icon(Icons.check_circle),
+          )
+        else
+          Tooltip(
+            message: 'Marcar como pago',
+            child: FilledButton(
+              onPressed: alternarPagamento,
+              child: const Text('Pago'),
+            ),
+          ),
+      ],
     );
   }
 }

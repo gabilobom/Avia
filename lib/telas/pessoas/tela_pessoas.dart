@@ -10,8 +10,18 @@ class TelaPessoas extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final quantidade =
+        ref
+            .watch(pessoasProvider)
+            .value
+            ?.where((p) => p.ativo && !p.ehEu)
+            .length ??
+        0;
     return Scaffold(
-      appBar: AppBar(title: const Text('Pessoas')),
+      appBar: Cabecalho(
+        titulo: 'Pessoas',
+        subtitulo: '$quantidade cadastrada(s)',
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioPessoa()),
         icon: const Icon(Icons.person_add),
@@ -28,12 +38,21 @@ class TelaPessoas extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: 96),
             children: [
               for (final pessoa in pessoas)
-                ListTile(
-                  leading: const Icon(Icons.person),
-                  title: Text(pessoa.nome),
-                  subtitle: Text(pessoa.telefone ?? 'Sem telefone'),
-                  onTap: () =>
-                      abrirTela(context, FormularioPessoa(pessoa: pessoa)),
+                Card(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      child: Text(pessoa.nome.characters.first.toUpperCase()),
+                    ),
+                    title: Text(pessoa.nome),
+                    subtitle: Text(pessoa.telefone ?? 'Sem telefone'),
+                    onTap: () =>
+                        abrirTela(context, FormularioPessoa(pessoa: pessoa)),
+                  ),
                 ),
             ],
           );

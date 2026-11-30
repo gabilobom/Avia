@@ -1,0 +1,53 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../boletos/formulario_boleto.dart';
+import '../cobrancas/formulario_compra.dart';
+import '../comum/componentes.dart';
+
+void abrirNovaConta(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (folha) {
+      void escolher(Widget formulario) {
+        Navigator.pop(folha);
+        abrirTela(context, formulario);
+      }
+
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.receipt),
+                title: const Text('Boleto'),
+                subtitle: const Text('Uma conta para pagar ou repassar'),
+                onTap: () => escolher(const FormularioBoleto()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.groups),
+                title: const Text('Cobrança'),
+                subtitle: const Text(
+                  'Compra no meu cartão: à vista, parcelada ou dividida',
+                ),
+                onTap: () => escolher(const FormularioCompra()),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class BotaoNovaConta extends StatelessWidget {
+  const BotaoNovaConta({super.key});
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton.extended(
+    onPressed: () => abrirNovaConta(context),
+    icon: const Icon(Icons.add),
+    label: const Text('Nova conta'),
+  );
+}

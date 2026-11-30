@@ -26,7 +26,14 @@ class ConteudoDoBackup {
     required this.cobrancas,
     required this.recebimentos,
     required this.chaves,
+    required this.categorias,
+    required this.entradas,
+    required this.anexos,
   });
+
+  final List<Categoria> categorias;
+  final List<Entrada> entradas;
+  final List<Anexo> anexos;
 
   final DateTime criadoEm;
   final List<Pessoa> pessoas;
@@ -60,6 +67,12 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'cobrancas': await linhas(banco.cobrancas),
         'recebimentos': await linhas(banco.recebimentos),
         'chavesPix': await linhas(banco.chavesPix),
+        'categorias': await linhas(banco.categorias),
+        'entradas': await linhas(banco.entradas),
+        'anexos': [
+          for (final anexo in await banco.select(banco.anexos).get())
+            {...anexo.toJson(), 'dados': base64Encode(anexo.dados)},
+        ],
       });
     });
 
@@ -89,6 +102,15 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       cobrancas: ler('cobrancas', Cobranca.fromJson),
       recebimentos: ler('recebimentos', Recebimento.fromJson),
       chaves: ler('chavesPix', ChavePix.fromJson),
+      categorias: ler('categorias', Categoria.fromJson),
+      entradas: ler('entradas', Entrada.fromJson),
+      anexos: ler(
+        'anexos',
+        (linha) => Anexo.fromJson({
+          ...linha,
+          'dados': base64Decode(linha['dados'] as String),
+        }),
+      ),
     );
   } on BackupInvalido {
     rethrow;
@@ -111,7 +133,8 @@ void _conferir(ConteudoDoBackup c) {
       c.compras.every((x) => x.valorTotal > 0) &&
       c.parcelas.every((x) => x.valor > 0) &&
       c.cobrancas.every((x) => x.valor > 0) &&
-      c.recebimentos.every((x) => x.valor > 0);
+      c.recebimentos.every((x) => x.valor > 0) &&
+      c.entradas.every((x) => x.valor > 0);
   if (!valoresValidos || c.pessoas.where((p) => p.ehEu).length != 1) {
     throw const BackupInvalido('O arquivo tem dados inválidos.');
   }
@@ -121,6 +144,8 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
   try {
     await banco.transaction(() async {
       for (final tabela in <TableInfo>[
+        banco.anexos,
+        banco.entradas,
         banco.recebimentos,
         banco.cobrancas,
         banco.parcelas,
@@ -129,11 +154,13 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.recorrencias,
         banco.chavesPix,
         banco.pessoas,
+        banco.categorias,
       ]) {
         await banco.delete(tabela).go();
       }
       await banco.batch((lote) {
         lote
+          ..insertAll(banco.categorias, c.categorias)
           ..insertAll(banco.pessoas, c.pessoas)
           ..insertAll(banco.recorrencias, c.recorrencias)
           ..insertAll(banco.boletos, c.boletos)
@@ -141,7 +168,9 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
           ..insertAll(banco.parcelas, c.parcelas)
           ..insertAll(banco.cobrancas, c.cobrancas)
           ..insertAll(banco.recebimentos, c.recebimentos)
-          ..insertAll(banco.chavesPix, c.chaves);
+          ..insertAll(banco.chavesPix, c.chaves)
+          ..insertAll(banco.entradas, c.entradas)
+          ..insertAll(banco.anexos, c.anexos);
       });
     });
   } catch (_) {

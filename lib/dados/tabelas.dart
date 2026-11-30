@@ -4,6 +4,38 @@ import '../core/datas.dart';
 
 enum QuemArca { familia, eu }
 
+enum TipoDeAnexo { documento, comprovante }
+
+@DataClassName('Categoria')
+class Categorias extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 40).unique()();
+}
+
+class Entradas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get descricao => text().withLength(min: 1, max: 120)();
+  IntColumn get valor => integer()();
+  TextColumn get data => text().map(const ConversorDia())();
+}
+
+class Anexos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get boletoId => integer().nullable().references(
+    Boletos,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get cobrancaId => integer().nullable().references(
+    Cobrancas,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get tipo => textEnum<TipoDeAnexo>()();
+  TextColumn get nome => text().withLength(min: 1, max: 160)();
+  BlobColumn get dados => blob()();
+}
+
 class ConversorDia extends TypeConverter<DateTime, String> {
   const ConversorDia();
 
@@ -55,6 +87,11 @@ class Boletos extends Table {
   IntColumn get recorrenciaId =>
       integer().nullable().references(Recorrencias, #id)();
   TextColumn get competencia => text().nullable()();
+  IntColumn get categoriaId => integer().nullable().references(
+    Categorias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 class Compras extends Table {
@@ -65,6 +102,11 @@ class Compras extends Table {
   IntColumn get qtdParcelas => integer().withDefault(const Constant(1))();
   BoolColumn get mensal => boolean().withDefault(const Constant(false))();
   TextColumn get ultimaCompetencia => text().nullable()();
+  IntColumn get categoriaId => integer().nullable().references(
+    Categorias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 class Parcelas extends Table {
@@ -106,4 +148,6 @@ class ChavesPix extends Table {
   TextColumn get tipo => text()();
   TextColumn get chave => text().withLength(min: 1, max: 140)();
   BoolColumn get padrao => boolean().withDefault(const Constant(false))();
+  TextColumn get titular => text().nullable()();
+  TextColumn get cidade => text().nullable()();
 }

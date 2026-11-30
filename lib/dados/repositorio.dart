@@ -15,7 +15,10 @@ class DadosCompra {
     required this.primeiroVencimento,
     required this.partes,
     this.mensal = false,
+    this.categoriaId,
   });
+
+  final int? categoriaId;
 
   final bool mensal;
 
@@ -34,8 +37,10 @@ class DadosCobranca {
     required this.pessoaId,
     required this.dataCompra,
     required this.vencimento,
+    this.categoriaId,
   });
 
+  final int? categoriaId;
   final String descricao;
   final int valor;
   final int pessoaId;
@@ -261,6 +266,7 @@ class Repositorio {
                 quemArca: modelo.quemArca,
                 recorrenciaId: Value(modelo.id),
                 competencia: Value(competencia),
+                categoriaId: Value(await _categoriaDaSerie(modelo.id)),
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -398,6 +404,7 @@ class Repositorio {
               valorTotal: dados.valorTotal,
               qtdParcelas: Value(plano.length),
               mensal: Value(dados.mensal),
+              categoriaId: Value(dados.categoriaId),
               ultimaCompetencia: Value(
                 dados.mensal ? competenciaDe(dados.primeiroVencimento) : null,
               ),
@@ -469,6 +476,7 @@ class Repositorio {
         descricao: Value(dados.descricao),
         dataCompra: Value(dados.dataCompra),
         valorTotal: Value(compra.valorTotal + diferenca),
+        categoriaId: Value(dados.categoriaId),
       ),
     );
     await (banco.update(
@@ -515,6 +523,8 @@ class Repositorio {
     required String tipo,
     required String chave,
     required bool padrao,
+    String? titular,
+    String? cidade,
   }) => banco.transaction(() async {
     if (padrao) {
       await banco
@@ -526,6 +536,8 @@ class Repositorio {
       tipo: Value(tipo),
       chave: Value(chave),
       padrao: Value(padrao),
+      titular: Value(titular),
+      cidade: Value(cidade),
     );
     if (id == null) {
       await banco.into(banco.chavesPix).insert(dados);
@@ -587,4 +599,144 @@ class Repositorio {
 
   Future<void> excluirCompra(int id) =>
       (banco.delete(banco.compras)..where((c) => c.id.equals(id))).go();
+
+  Future<int?> _categoriaDaSerie(int recorrenciaId) async {
+    final ultimo =
+        await (banco.select(banco.boletos)
+              ..where((b) => b.recorrenciaId.equals(recorrenciaId))
+              ..orderBy([(b) => OrderingTerm.desc(b.competencia)])
+              ..limit(1))
+            .getSingleOrNull();
+    return ultimo?.categoriaId;
+  }
+
+  Stream<List<Categoria>> observarCategorias() => (banco.select(
+    banco.categorias,
+  )..orderBy([(c) => OrderingTerm.asc(c.nome.lower())])).watch();
+
+  Future<int> criarCategoria(String nome) => banco.transaction(() async {
+    final existente = await (banco.select(
+      banco.categorias,
+    )..where((c) => c.nome.lower().equals(nome.toLowerCase()))).get();
+    if (existente.isNotEmpty) return existente.first.id;
+    return banco
+        .into(banco.categorias)
+        .insert(CategoriasCompanion.insert(nome: nome));
+  });
+
+  Future<void> excluirCategoria(int id) =>
+      (banco.delete(banco.categorias)..where((c) => c.id.equals(id))).go();
+
+  Stream<List<Entrada>> observarEntradas() => (banco.select(
+    banco.entradas,
+  )..orderBy([(e) => OrderingTerm.desc(e.data)])).watch();
+
+  Future<void> salvarEntrada({
+    int? id,
+    required String descricao,
+    required int valor,
+    required DateTime data,
+  }) async {
+    final dados = EntradasCompanion(
+      descricao: Value(descricao),
+      valor: Value(valor),
+      data: Value(data),
+    );
+    if (id == null) {
+      await banco.into(banco.entradas).insert(dados);
+    } else {
+      await (banco.update(
+        banco.entradas,
+      )..where((e) => e.id.equals(id))).write(dados);
+    }
+  }
+
+  Future<void> excluirEntrada(int id) =>
+      (banco.delete(banco.entradas)..where((e) => e.id.equals(id))).go();
+
+  Stream<List<Recebimento>> observarRecebimentos() =>
+      banco.select(banco.recebimentos).watch();
+
+  Stream<List<ParcelaDaCompra>> observarParcelas() => banco
+      .select(banco.parcelas)
+      .join([
+        innerJoin(
+          banco.compras,
+          banco.compras.id.equalsExp(banco.parcelas.compraId),
+        ),
+      ])
+      .watch()
+      .map(
+        (linhas) => [
+          for (final linha in linhas)
+            ParcelaDaCompra(
+              parcela: linha.readTable(banco.parcelas),
+              compra: linha.readTable(banco.compras),
+            ),
+        ],
+      );
+
+  Future<void> receberParte(int cobrancaId, int valor, DateTime data) =>
+      banco.transaction(() async {
+        final cobranca = await (banco.select(
+          banco.cobrancas,
+        )..where((c) => c.id.equals(cobrancaId))).getSingle();
+        final soma = banco.recebimentos.valor.sum();
+        final linha =
+            await (banco.selectOnly(banco.recebimentos)
+                  ..addColumns([soma])
+                  ..where(banco.recebimentos.cobrancaId.equals(cobrancaId)))
+                .getSingle();
+        final saldo = cobranca.valor - (linha.read(soma) ?? 0).toInt();
+        if (valor <= 0 || valor > saldo) {
+          throw const AlteracaoNaoPermitida(
+            'O valor precisa ser maior que zero e até o saldo.',
+          );
+        }
+        await banco
+            .into(banco.recebimentos)
+            .insert(
+              RecebimentosCompanion.insert(
+                cobrancaId: cobrancaId,
+                valor: valor,
+                recebidoEm: data,
+              ),
+            );
+      });
+
+  Stream<List<Anexo>> observarAnexos({int? boletoId, int? cobrancaId}) =>
+      (banco.select(banco.anexos)..where(
+            (a) => boletoId != null
+                ? a.boletoId.equals(boletoId)
+                : a.cobrancaId.equals(cobrancaId!),
+          ))
+          .watch();
+
+  Future<void> anexar({
+    int? boletoId,
+    int? cobrancaId,
+    required TipoDeAnexo tipo,
+    required String nome,
+    required Uint8List dados,
+  }) async {
+    if (dados.isEmpty || dados.length > tamanhoMaximoDoAnexo) {
+      throw const AlteracaoNaoPermitida('O arquivo deve ter até 5 MB.');
+    }
+    await banco
+        .into(banco.anexos)
+        .insert(
+          AnexosCompanion.insert(
+            boletoId: Value(boletoId),
+            cobrancaId: Value(cobrancaId),
+            tipo: tipo,
+            nome: nome.length > 160 ? nome.substring(nome.length - 160) : nome,
+            dados: dados,
+          ),
+        );
+  }
+
+  Future<void> excluirAnexo(int id) =>
+      (banco.delete(banco.anexos)..where((a) => a.id.equals(id))).go();
 }
+
+const tamanhoMaximoDoAnexo = 5 * 1024 * 1024;

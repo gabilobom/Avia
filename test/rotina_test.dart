@@ -207,7 +207,7 @@ void main() {
 
     recusa('isto não é json');
     recusa('{"app":"outro"}');
-    recusa(bom.replaceFirst('"versao":3', '"versao":9'));
+    recusa(bom.replaceFirst('"versao":4', '"versao":9'));
     recusa(bom.replaceFirst('"valorTotal":9000', '"valorTotal":-1'));
     recusa(bom.replaceFirst('"ehEu":true', '"ehEu":false'));
 

@@ -15,7 +15,7 @@ abstract interface class ArquivosDeBackup {
   Future<void> guardarCopia(String nome, String conteudo);
 }
 
-const _tamanhoMaximo = 5 * 1024 * 1024;
+const _tamanhoMaximo = 80 * 1024 * 1024;
 
 class ArquivosDoAparelho implements ArquivosDeBackup {
   @override

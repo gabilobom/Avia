@@ -30,3 +30,10 @@ class CobrancaDetalhada {
 
   int get saldo => recebido >= cobranca.valor ? 0 : cobranca.valor - recebido;
 }
+
+class ParcelaDaCompra {
+  const ParcelaDaCompra({required this.parcela, required this.compra});
+
+  final Parcela parcela;
+  final Compra compra;
+}

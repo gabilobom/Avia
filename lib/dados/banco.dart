@@ -3,7 +3,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tabelas.dart';
 
-export 'tabelas.dart' show QuemArca;
+export 'tabelas.dart' show QuemArca, TipoDeAnexo;
 
 part 'banco.g.dart';
 
@@ -17,6 +17,9 @@ part 'banco.g.dart';
     Recebimentos,
     ChavesPix,
     Recorrencias,
+    Categorias,
+    Entradas,
+    Anexos,
   ],
 )
 class Banco extends _$Banco {
@@ -25,7 +28,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -36,6 +39,17 @@ class Banco extends _$Banco {
     },
     onUpgrade: (m, de, _) async {
       if (de < 2) await m.createTable(chavesPix);
+      if (de >= 2 && de < 4) {
+        await m.addColumn(chavesPix, chavesPix.titular);
+        await m.addColumn(chavesPix, chavesPix.cidade);
+      }
+      if (de < 4) {
+        await m.createTable(categorias);
+        await m.createTable(entradas);
+        await m.createTable(anexos);
+        await m.addColumn(boletos, boletos.categoriaId);
+        await m.addColumn(compras, compras.categoriaId);
+      }
       if (de < 3) {
         await m.createTable(recorrencias);
         await m.addColumn(boletos, boletos.recorrenciaId);

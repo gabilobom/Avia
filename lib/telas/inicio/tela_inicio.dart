@@ -83,7 +83,7 @@ class TelaInicio extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Painel',
+                      'Resumo',
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ],

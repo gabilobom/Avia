@@ -28,7 +28,9 @@ String mensagemDoBoleto(BoletoDetalhado item) {
       : responsavel.nome;
   final valor = item.boleto.valorCentavos;
   return [
-    '${_saudacao(nome)} Segue boleto para pagamento:',
+    item.ehPix
+        ? '${_saudacao(nome)} Segue conta para pagar por Pix:'
+        : '${_saudacao(nome)} Segue boleto para pagamento:',
     'Conta: ${item.boleto.descricao}',
     if (valor != null) 'Valor: ${formatarCentavos(valor)}',
     'Vencimento: ${formatarData(item.boleto.vencimento)}',

@@ -432,7 +432,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saldo previsto'), findsOneWidget);
 
-    await tester.tap(find.text('Painel'));
+    await tester.tap(find.text('Resumo'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();

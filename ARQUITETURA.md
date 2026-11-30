@@ -350,3 +350,10 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Evitar duplicados pelo identificador do e-mail e pelo código de barras.
 - Casos que podem exigir preenchimento manual: link no lugar do anexo, PDF com senha e boleto em imagem.
 
+
+## Pix, comprovantes e grupos encerrados (2.3.0)
+
+- Boleto aceita chave Pix ou Pix copia e cola (`boletos.chave_pix`). Conta só com Pix fica "Pronta"; a chave simples segue para os próximos meses da recorrência, o copia e cola não.
+- Aviso de um único boleto Pix traz o botão "Copiar Pix", que abre o app, copia a chave e mostra a conta.
+- Anexos são apagados 30 dias depois de o boleto ser pago, de a cobrança ser recebida por inteiro ou de o grupo ser encerrado (`grupos.encerrado_em`). Ligado por padrão em Ajustes; roda ao abrir o app e faz `VACUUM` quando apaga algo.
+- A aba inicial passou a se chamar "Resumo".

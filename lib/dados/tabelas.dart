@@ -110,6 +110,7 @@ class Boletos extends Table {
   TextColumn get vencimento => text().map(const ConversorDia())();
   TextColumn get codigoBarras => text().nullable()();
   TextColumn get linhaDigitavel => text().nullable()();
+  TextColumn get chavePix => text().withLength(min: 1, max: 512).nullable()();
   IntColumn get responsavelId =>
       integer().nullable().references(Pessoas, #id)();
   TextColumn get quemArca => textEnum<QuemArca>()();
@@ -129,6 +130,7 @@ class Boletos extends Table {
 class Grupos extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text().withLength(min: 1, max: 80)();
+  TextColumn get encerradoEm => text().map(const ConversorDia()).nullable()();
 }
 
 @DataClassName('MembroDoGrupo')

@@ -7,6 +7,10 @@ class BoletoDetalhado {
   final Pessoa? responsavel;
 
   String? get codigo => boleto.linhaDigitavel ?? boleto.codigoBarras;
+
+  String? get paraPagar => codigo ?? boleto.chavePix;
+
+  bool get ehPix => codigo == null && boleto.chavePix != null;
 }
 
 class CobrancaDetalhada {

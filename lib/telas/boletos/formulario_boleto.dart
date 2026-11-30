@@ -10,6 +10,7 @@ import '../../dominio/boleto.dart';
 import '../../dominio/codigo.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
+import '../../dominio/pix.dart';
 import '../captura/secao_de_anexos.dart';
 import '../captura/tela_codigo_de_barras.dart';
 import '../captura/tela_leitor.dart';
@@ -62,6 +63,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     },
   );
   late final _codigo = TextEditingController(text: widget.item?.codigo);
+  late final _pix = TextEditingController(
+    text:
+        _boleto?.chavePix ??
+        switch (widget.modelo?.boleto.chavePix) {
+          final String chave when !ehPixCopiaECola(chave) => chave,
+          _ => null,
+        },
+  );
   late DateTime? _vencimento =
       _boleto?.vencimento ??
       switch (widget.modelo?.boleto.vencimento) {
@@ -106,6 +115,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     _descricao.dispose();
     _valor.dispose();
     _codigo.dispose();
+    _pix.dispose();
     super.dispose();
   }
 
@@ -123,6 +133,18 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
       }
       _vencimento = lido?.vencimento ?? _vencimento;
     });
+  }
+
+  void _aoMudarPix(String texto) {
+    final valor = valorDoPixCopiaECola(texto);
+    if (valor == null || _valor.text.trim().isNotEmpty) return;
+    setState(() => _valor.text = centavosParaCampo(valor));
+  }
+
+  Future<void> _copiarPix() async {
+    final mensageiro = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: _pix.text.trim()));
+    mensageiro.showSnackBar(const SnackBar(content: Text('Pix copiado')));
   }
 
   Future<void> _lerComCamera() async {
@@ -165,7 +187,8 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     final barras = lido?.codigoBarras ?? (ehBarras ? digitos : null);
     final linha =
         lido?.linhaDigitavel ?? (digitos.isEmpty || ehBarras ? null : digitos);
-    final mudouCodigo = (linha ?? barras) != widget.item?.codigo;
+    final pix = _pix.text.trim().isEmpty ? null : _pix.text.trim();
+    final mudouCodigo = (linha ?? barras ?? pix) != widget.item?.paraPagar;
     final valor = lerCentavos(_valor.text);
     final repositorio = ref.read(repositorioProvider);
     final hoje = ref.read(hojeProvider);
@@ -177,6 +200,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             vencimento: Value(_vencimento!),
             codigoBarras: Value(barras),
             linhaDigitavel: Value(linha),
+            chavePix: Value(pix),
             enviadoEm: mudouCodigo ? const Value(null) : const Value.absent(),
             responsavelId: Value(_responsavelId),
             categoriaId: Value(_categoriaId),
@@ -327,6 +351,26 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             icon: const Icon(Icons.view_week),
             label: const Text('Mostrar código de barras'),
           ),
+        TextFormField(
+          controller: _pix,
+          minLines: 1,
+          maxLines: 3,
+          onChanged: _aoMudarPix,
+          decoration: InputDecoration(
+            labelText: 'Chave Pix ou Pix copia e cola',
+            helperText:
+                'Para contas pagas por Pix. No vencimento, o aviso traz '
+                'o botão Copiar Pix.',
+            helperMaxLines: 2,
+            prefixIcon: const Icon(Icons.pix),
+            suffixIcon: IconButton(
+              tooltip: 'Copiar Pix',
+              onPressed: _copiarPix,
+              icon: const Icon(Icons.copy),
+            ),
+          ),
+          validator: (texto) => validarPixDePagamento(texto!),
+        ),
         CampoCategoria(
           id: _categoriaId,
           aoMudar: (id) => setState(() => _categoriaId = id),

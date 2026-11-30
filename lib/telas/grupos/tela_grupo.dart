@@ -5,6 +5,7 @@ import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
 import '../cobrancas/envio_cobranca.dart';
 import '../cobrancas/item_cobranca.dart';
@@ -12,6 +13,46 @@ import '../comum/componentes.dart';
 import 'acerto.dart';
 import 'formulario_gasto.dart';
 import 'formulario_grupo.dart';
+
+Future<void> _alternarEncerramento(
+  BuildContext context,
+  WidgetRef ref,
+  Grupo grupo,
+  int aReceber,
+) async {
+  final repositorio = ref.read(repositorioProvider);
+  if (grupo.encerradoEm != null) {
+    await repositorio.definirEncerramento(grupo.id, null);
+    return;
+  }
+  final encerrar = await showDialog<bool>(
+    context: context,
+    builder: (dialogo) => AlertDialog(
+      title: const Text('Encerrar grupo?'),
+      content: Text(
+        [
+          if (aReceber > 0)
+            'Ainda falta receber ${formatarCentavos(aReceber)}.',
+          'O grupo vai para Encerrados. Se a limpeza estiver ligada em '
+              'Ajustes, os comprovantes dele são apagados '
+              '$diasParaGuardarAnexos dias depois. Dá para reabrir.',
+        ].join(' '),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogo),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogo, true),
+          child: const Text('Encerrar'),
+        ),
+      ],
+    ),
+  );
+  if (encerrar != true) return;
+  await repositorio.definirEncerramento(grupo.id, ref.read(hojeProvider));
+}
 
 class TelaGrupo extends ConsumerWidget {
   const TelaGrupo({super.key, required this.grupoId});
@@ -41,6 +82,16 @@ class TelaGrupo extends ConsumerWidget {
       appBar: AppBar(
         title: Text(grupo.grupo.nome),
         actions: [
+          IconButton(
+            tooltip: grupo.grupo.encerradoEm == null
+                ? 'Encerrar grupo'
+                : 'Reabrir grupo',
+            onPressed: () =>
+                _alternarEncerramento(context, ref, grupo.grupo, aReceber),
+            icon: Icon(
+              grupo.grupo.encerradoEm == null ? Icons.archive : Icons.unarchive,
+            ),
+          ),
           IconButton(
             tooltip: 'Editar grupo',
             onPressed: () => abrirTela(context, FormularioGrupo(grupo: grupo)),

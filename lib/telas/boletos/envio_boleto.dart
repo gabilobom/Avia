@@ -34,7 +34,7 @@ class _EnvioBoleto extends ConsumerWidget {
       final abriu = await enviarNoWhatsApp(
         context,
         ref,
-        item.codigo!,
+        item.paraPagar!,
         telefone: telefone,
       );
       if (!abriu || !context.mounted) return;
@@ -57,7 +57,7 @@ class _EnvioBoleto extends ConsumerWidget {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             Text(mensagemDoBoleto(item)),
-            if (!codigoConferido(item.codigo!))
+            if (!item.ehPix && !codigoConferido(item.codigo!))
               Text(
                 'Código não conferido: os dígitos verificadores não batem. '
                 'Compare com o boleto antes de enviar.',
@@ -76,7 +76,9 @@ class _EnvioBoleto extends ConsumerWidget {
             FilledButton.icon(
               onPressed: enviarCodigo,
               icon: const Icon(Icons.qr_code),
-              label: const Text('2. Enviar só o código'),
+              label: Text(
+                item.ehPix ? '2. Enviar só o Pix' : '2. Enviar só o código',
+              ),
             ),
           ],
         ),

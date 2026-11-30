@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
 import '../servicos/compartilhados.dart';
 import '../telas/ajustes/tela_chaves.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
+import '../telas/boletos/formulario_boleto.dart';
 import '../telas/importar/abrir_recebido.dart';
 import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
@@ -88,6 +90,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         ref.read(hojeProvider.notifier).atualizar();
         ref.invalidate(planoDeAvisosProvider);
         _gerarRecorrencias();
+        _limparAnexos();
         unawaited(_backupAutomatico());
       },
     );
@@ -99,6 +102,7 @@ class _PrincipalState extends ConsumerState<Principal> {
       );
     }, fireImmediately: true);
     _gerarRecorrencias();
+    _limparAnexos();
     unawaited(_pedirPermissao());
     _recebidos = ref.read(compartilhadosProvider).receber().listen((item) {
       if (mounted) unawaited(abrirRecebido(context, ref, item));
@@ -122,7 +126,28 @@ class _PrincipalState extends ConsumerState<Principal> {
     }, fireImmediately: true);
   }
 
+  Future<void> _copiarPixDoAviso(String item) async {
+    final id = int.tryParse(item.split(':').last);
+    final boletos = await ref.read(boletosProvider.future);
+    final boleto = boletos.where((b) => b.boleto.id == id).firstOrNull;
+    final chave = boleto?.boleto.chavePix;
+    if (boleto == null || chave == null || !mounted) return;
+    final mensageiro = ScaffoldMessenger.of(context);
+    await Clipboard.setData(ClipboardData(text: chave));
+    if (!mounted) return;
+    abrirTela(context, FormularioBoleto(item: boleto));
+    mensageiro.showSnackBar(
+      SnackBar(
+        content: Text(
+          'Pix de ${boleto.boleto.descricao} copiado. '
+          'Cole no app do banco.',
+        ),
+      ),
+    );
+  }
+
   Future<void> _quitarPeloAviso(String item) async {
+    if (item.startsWith('pix:')) return _copiarPixDoAviso(item.substring(4));
     final partes = item.split(':');
     final id = partes.length == 2 ? int.tryParse(partes[1]) : null;
     if (id == null) return;
@@ -179,6 +204,17 @@ class _PrincipalState extends ConsumerState<Principal> {
     );
   }
 
+  void _limparAnexos() {
+    Future<void> limpar() async {
+      if (!await ref.read(limparAnexosProvider.future)) return;
+      await ref
+          .read(repositorioProvider)
+          .limparAnexosAntigos(ref.read(hojeProvider));
+    }
+
+    unawaited(limpar().catchError(_registrar));
+  }
+
   Future<void> _pedirPermissao() async {
     try {
       final config = await ref.read(configAvisosProvider.future);
@@ -211,7 +247,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         selectedIndex: _aba,
         onDestinationSelected: (aba) => setState(() => _aba = aba),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Painel'),
+          NavigationDestination(icon: Icon(Icons.home), label: 'Resumo'),
           NavigationDestination(icon: Icon(Icons.receipt), label: 'Contas'),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Finanças'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),

@@ -39,9 +39,12 @@ class Aviso {
     required this.titulo,
     required this.corpo,
     this.acao,
+    this.pix = false,
   });
 
   final String? acao;
+
+  final bool pix;
 
   final int id;
   final DateTime quando;
@@ -80,14 +83,14 @@ _Linha? _linhaDoBoleto(BoletoDetalhado item, DateTime dia, int diasAntes) {
   }
   if (faltam <= diasAntes) {
     final prazo = faltam == 1 ? 'amanhã' : 'em $faltam dias';
-    final pendencia = item.codigo == null ? ' Falta o código.' : '';
+    final pendencia = item.paraPagar == null ? ' Falta o código.' : '';
     return _Linha(
       2,
       'Avia! $conta vence $prazo.$pendencia',
       'boleto:${boleto.id}',
     );
   }
-  if (item.codigo == null) {
+  if (item.paraPagar == null) {
     return faltam <= ConfigAvisos.diasParaPedirCodigo
         ? _Linha(
             2,
@@ -184,6 +187,10 @@ List<Aviso> planejarAvisos({
   if (!config.ativos) return const [];
   final hoje = somenteDia(agora);
   final avisos = <Aviso>[];
+  final boletosPix = {
+    for (final item in boletos)
+      if (item.ehPix) 'boleto:${item.boleto.id}',
+  };
   for (var i = 0; i < diasAgendados; i++) {
     final dia = somarDias(hoje, i);
     final quando = DateTime(
@@ -215,6 +222,7 @@ List<Aviso> planejarAvisos({
           if (restantes > 0) 'E mais $restantes.',
         ].join('\n'),
         acao: itens.length == 1 ? itens.single : null,
+        pix: itens.length == 1 && boletosPix.contains(itens.single),
       ),
     );
   }

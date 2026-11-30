@@ -10,6 +10,27 @@ import '../servicos/widget_da_tela.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 
+class LimparAnexos extends AsyncNotifier<bool> {
+  static const _chave = 'limpar_anexos';
+
+  @override
+  Future<bool> build() async =>
+      (await SharedPreferences.getInstance()).getBool(_chave) ?? true;
+
+  Future<void> salvar(bool ligar) async {
+    state = AsyncData(ligar);
+    await (await SharedPreferences.getInstance()).setBool(_chave, ligar);
+  }
+}
+
+final limparAnexosProvider = AsyncNotifierProvider<LimparAnexos, bool>(
+  LimparAnexos.new,
+);
+
+final tamanhoDosAnexosProvider = StreamProvider<int>(
+  (ref) => ref.watch(repositorioProvider).observarTamanhoDosAnexos(),
+);
+
 final bloqueioProvider = Provider<Bloqueio>((ref) => BloqueioDoAparelho());
 
 final nuvemProvider = Provider<Nuvem>((ref) => NuvemGoogle());

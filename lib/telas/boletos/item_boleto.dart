@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +40,14 @@ class ItemBoleto extends ConsumerWidget {
       );
     }
 
+    Future<void> copiarPix() async {
+      final mensageiro = ScaffoldMessenger.of(context);
+      await Clipboard.setData(ClipboardData(text: boleto.chavePix!));
+      mensageiro.showSnackBar(
+        const SnackBar(content: Text('Pix copiado. Cole no app do banco.')),
+      );
+    }
+
     return CartaoDeLancamento(
       vencimento: boleto.vencimento,
       hoje: ref.watch(hojeProvider),
@@ -48,7 +57,13 @@ class ItemBoleto extends ConsumerWidget {
       situacao: situacaoDoBoleto(item).rotulo,
       aoTocar: () => abrirTela(context, FormularioBoleto(item: item)),
       acoes: [
-        if (!paga && item.codigo != null)
+        if (!paga && item.ehPix)
+          IconButton(
+            tooltip: 'Copiar Pix',
+            onPressed: copiarPix,
+            icon: const Icon(Icons.pix),
+          ),
+        if (!paga && item.paraPagar != null)
           IconButton(
             tooltip: 'Enviar no WhatsApp',
             onPressed: () => abrirEnvioDeBoleto(context, item),

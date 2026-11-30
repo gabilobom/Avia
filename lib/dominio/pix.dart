@@ -107,3 +107,39 @@ String? pixCopiaECola({
   ].join();
   return '$corpo${crc16(corpo)}';
 }
+
+bool ehPixCopiaECola(String texto) => texto.trim().startsWith('000201');
+
+Map<String, String> _lerCampos(String texto) {
+  final campos = <String, String>{};
+  var i = 0;
+  while (i + 4 <= texto.length) {
+    final tamanho = int.tryParse(texto.substring(i + 2, i + 4));
+    if (tamanho == null || i + 4 + tamanho > texto.length) break;
+    campos[texto.substring(i, i + 2)] = texto.substring(i + 4, i + 4 + tamanho);
+    i += 4 + tamanho;
+  }
+  return campos;
+}
+
+int? valorDoPixCopiaECola(String texto) {
+  if (!ehPixCopiaECola(texto)) return null;
+  final valor = double.tryParse(_lerCampos(texto.trim())['54'] ?? '');
+  return valor == null ? null : (valor * 100).round();
+}
+
+String? validarPixDePagamento(String texto) {
+  final limpo = texto.trim();
+  if (limpo.isEmpty) return null;
+  if (ehPixCopiaECola(limpo)) {
+    final semCrc = limpo.length > 4 ? limpo.substring(0, limpo.length - 4) : '';
+    return semCrc.endsWith('6304') &&
+            crc16(semCrc) == limpo.substring(limpo.length - 4).toUpperCase()
+        ? null
+        : 'Pix copia e cola incompleto. Copie de novo.';
+  }
+  if (limpo.contains(RegExp(r'\s')) || limpo.length > 77) {
+    return 'Chave Pix inválida';
+  }
+  return null;
+}

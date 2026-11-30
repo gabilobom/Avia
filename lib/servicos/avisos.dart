@@ -21,6 +21,7 @@ abstract interface class Avisos {
 
 const _idDeTeste = 1000;
 const _acaoDePagar = 'pagar';
+const _acaoDePix = 'pix';
 
 class AvisosDoAparelho implements Avisos {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -39,8 +40,8 @@ class AvisosDoAparelho implements Avisos {
   }
 
   void _responder(NotificationResponse resposta) {
-    final item = resposta.payload;
-    if (resposta.actionId == _acaoDePagar && item != null) _acoes.add(item);
+    final item = _itemDaResposta(resposta);
+    if (item != null) _acoes.add(item);
   }
 
   Future<void> _preparar() async {
@@ -55,32 +56,50 @@ class AvisosDoAparelho implements Avisos {
     );
     final abertura = await _plugin.getNotificationAppLaunchDetails();
     final resposta = abertura?.notificationResponse;
-    if ((abertura?.didNotificationLaunchApp ?? false) &&
-        resposta?.actionId == _acaoDePagar) {
-      _pendente = resposta?.payload;
+    if ((abertura?.didNotificationLaunchApp ?? false) && resposta != null) {
+      _pendente = _itemDaResposta(resposta);
     }
   }
 
-  NotificationDetails _detalhes(String corpo, {String? acao}) =>
-      NotificationDetails(
-        android: AndroidNotificationDetails(
-          'vencimentos',
-          'Vencimentos e cobranças',
-          channelDescription: 'Lembretes de boletos e cobranças',
-          importance: Importance.high,
-          priority: Priority.high,
-          visibility: NotificationVisibility.private,
-          styleInformation: BigTextStyleInformation(corpo),
-          actions: [
-            if (acao != null)
-              AndroidNotificationAction(
-                _acaoDePagar,
-                acao.startsWith('cobranca') ? 'Recebido' : 'Marcar como pago',
-                showsUserInterface: true,
-              ),
-          ],
-        ),
-      );
+  String? _itemDaResposta(NotificationResponse resposta) {
+    final item = resposta.payload;
+    if (item == null) return null;
+    return switch (resposta.actionId) {
+      _acaoDePagar => item,
+      _acaoDePix => 'pix:$item',
+      _ => null,
+    };
+  }
+
+  NotificationDetails _detalhes(
+    String corpo, {
+    String? acao,
+    bool pix = false,
+  }) => NotificationDetails(
+    android: AndroidNotificationDetails(
+      'vencimentos',
+      'Vencimentos e cobranças',
+      channelDescription: 'Lembretes de boletos e cobranças',
+      importance: Importance.high,
+      priority: Priority.high,
+      visibility: NotificationVisibility.private,
+      styleInformation: BigTextStyleInformation(corpo),
+      actions: [
+        if (acao != null && pix)
+          const AndroidNotificationAction(
+            _acaoDePix,
+            'Copiar Pix',
+            showsUserInterface: true,
+          ),
+        if (acao != null)
+          AndroidNotificationAction(
+            _acaoDePagar,
+            acao.startsWith('cobranca') ? 'Recebido' : 'Marcar como pago',
+            showsUserInterface: true,
+          ),
+      ],
+    ),
+  );
 
   Future<void> _emOrdem(Future<void> Function() tarefa) {
     final proxima = _fila.catchError((_) {}).then((_) async {
@@ -119,7 +138,11 @@ class AvisosDoAparelho implements Avisos {
         title: aviso.titulo,
         body: aviso.corpo,
         scheduledDate: quando,
-        notificationDetails: _detalhes(aviso.corpo, acao: aviso.acao),
+        notificationDetails: _detalhes(
+          aviso.corpo,
+          acao: aviso.acao,
+          pix: aviso.pix,
+        ),
         payload: aviso.acao,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );

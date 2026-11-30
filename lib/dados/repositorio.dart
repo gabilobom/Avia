@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../core/datas.dart';
 import '../dominio/modelos.dart';
 import '../dominio/parcelamento.dart';
+import '../dominio/pix.dart';
 import '../dominio/recorrencia.dart';
 import 'banco.dart';
 
@@ -271,6 +272,8 @@ class Repositorio {
     for (final modelo in ativas) {
       final pendentes = competenciasPendentes(modelo.ultimaCompetencia, hoje);
       if (pendentes.isEmpty) continue;
+      final anterior = await _ultimoDaSerie(modelo.id);
+      final pix = anterior?.chavePix;
       for (final competencia in pendentes) {
         await banco
             .into(banco.boletos)
@@ -286,7 +289,10 @@ class Repositorio {
                 quemArca: modelo.quemArca,
                 recorrenciaId: Value(modelo.id),
                 competencia: Value(competencia),
-                categoriaId: Value(await _categoriaDaSerie(modelo.id)),
+                categoriaId: Value(anterior?.categoriaId),
+                chavePix: Value(
+                  pix == null || ehPixCopiaECola(pix) ? null : pix,
+                ),
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -621,15 +627,12 @@ class Repositorio {
   Future<void> excluirCompra(int id) =>
       (banco.delete(banco.compras)..where((c) => c.id.equals(id))).go();
 
-  Future<int?> _categoriaDaSerie(int recorrenciaId) async {
-    final ultimo =
-        await (banco.select(banco.boletos)
-              ..where((b) => b.recorrenciaId.equals(recorrenciaId))
-              ..orderBy([(b) => OrderingTerm.desc(b.competencia)])
-              ..limit(1))
-            .getSingleOrNull();
-    return ultimo?.categoriaId;
-  }
+  Future<Boleto?> _ultimoDaSerie(int recorrenciaId) =>
+      (banco.select(banco.boletos)
+            ..where((b) => b.recorrenciaId.equals(recorrenciaId))
+            ..orderBy([(b) => OrderingTerm.desc(b.competencia)])
+            ..limit(1))
+          .getSingleOrNull();
 
   Stream<List<GrupoComMembros>> observarGrupos() {
     final consulta =
@@ -697,6 +700,43 @@ class Repositorio {
     }
     return grupoId;
   });
+
+  Future<void> definirEncerramento(int grupoId, DateTime? quando) =>
+      (banco.update(banco.grupos)..where((g) => g.id.equals(grupoId))).write(
+        GruposCompanion(encerradoEm: Value(quando)),
+      );
+
+  Stream<int> observarTamanhoDosAnexos() => banco
+      .customSelect(
+        'SELECT COALESCE(SUM(LENGTH(dados)), 0) AS total FROM anexos',
+        readsFrom: {banco.anexos},
+      )
+      .map((linha) => linha.read<int>('total'))
+      .watchSingle();
+
+  Future<int> limparAnexosAntigos(DateTime hoje) async {
+    final limite = dataParaTexto(somarDias(hoje, -diasParaGuardarAnexos));
+    final apagados = await banco.customUpdate(
+      'DELETE FROM anexos WHERE '
+      'boleto_id IN (SELECT id FROM boletos '
+      'WHERE pago_em IS NOT NULL AND pago_em < ?1) '
+      'OR cobranca_id IN (SELECT c.id FROM cobrancas c '
+      'WHERE c.valor <= (SELECT COALESCE(SUM(r.valor), 0) '
+      'FROM recebimentos r WHERE r.cobranca_id = c.id) '
+      'AND (SELECT MAX(r.recebido_em) FROM recebimentos r '
+      'WHERE r.cobranca_id = c.id) < ?1) '
+      'OR cobranca_id IN (SELECT c.id FROM cobrancas c '
+      'JOIN parcelas p ON p.id = c.parcela_id '
+      'JOIN compras co ON co.id = p.compra_id '
+      'JOIN grupos g ON g.id = co.grupo_id '
+      'WHERE g.encerrado_em IS NOT NULL AND g.encerrado_em < ?1)',
+      variables: [Variable.withString(limite)],
+      updates: {banco.anexos},
+      updateKind: UpdateKind.delete,
+    );
+    if (apagados > 0) await banco.customStatement('VACUUM');
+    return apagados;
+  }
 
   Future<void> excluirGrupo(int id) =>
       (banco.delete(banco.grupos)..where((g) => g.id.equals(id))).go();
@@ -1019,3 +1059,5 @@ class Repositorio {
 }
 
 const tamanhoMaximoDoAnexo = 5 * 1024 * 1024;
+
+const diasParaGuardarAnexos = 30;

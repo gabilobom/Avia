@@ -1221,6 +1221,21 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chavePixMeta = const VerificationMeta(
+    'chavePix',
+  );
+  @override
+  late final GeneratedColumn<String> chavePix = GeneratedColumn<String>(
+    'chave_pix',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 512,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _responsavelIdMeta = const VerificationMeta(
     'responsavelId',
   );
@@ -1320,6 +1335,7 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     vencimento,
     codigoBarras,
     linhaDigitavel,
+    chavePix,
     responsavelId,
     quemArca,
     enviadoEm,
@@ -1377,6 +1393,12 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
           data['linha_digitavel']!,
           _linhaDigitavelMeta,
         ),
+      );
+    }
+    if (data.containsKey('chave_pix')) {
+      context.handle(
+        _chavePixMeta,
+        chavePix.isAcceptableOrUnknown(data['chave_pix']!, _chavePixMeta),
       );
     }
     if (data.containsKey('responsavel_id')) {
@@ -1456,6 +1478,10 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         DriftSqlType.string,
         data['${effectivePrefix}linha_digitavel'],
       ),
+      chavePix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave_pix'],
+      ),
       responsavelId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}responsavel_id'],
@@ -1523,6 +1549,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
   final DateTime vencimento;
   final String? codigoBarras;
   final String? linhaDigitavel;
+  final String? chavePix;
   final int? responsavelId;
   final QuemArca quemArca;
   final DateTime? enviadoEm;
@@ -1538,6 +1565,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     required this.vencimento,
     this.codigoBarras,
     this.linhaDigitavel,
+    this.chavePix,
     this.responsavelId,
     required this.quemArca,
     this.enviadoEm,
@@ -1565,6 +1593,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     }
     if (!nullToAbsent || linhaDigitavel != null) {
       map['linha_digitavel'] = Variable<String>(linhaDigitavel);
+    }
+    if (!nullToAbsent || chavePix != null) {
+      map['chave_pix'] = Variable<String>(chavePix);
     }
     if (!nullToAbsent || responsavelId != null) {
       map['responsavel_id'] = Variable<int>(responsavelId);
@@ -1613,6 +1644,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       linhaDigitavel: linhaDigitavel == null && nullToAbsent
           ? const Value.absent()
           : Value(linhaDigitavel),
+      chavePix: chavePix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chavePix),
       responsavelId: responsavelId == null && nullToAbsent
           ? const Value.absent()
           : Value(responsavelId),
@@ -1650,6 +1684,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       vencimento: serializer.fromJson<DateTime>(json['vencimento']),
       codigoBarras: serializer.fromJson<String?>(json['codigoBarras']),
       linhaDigitavel: serializer.fromJson<String?>(json['linhaDigitavel']),
+      chavePix: serializer.fromJson<String?>(json['chavePix']),
       responsavelId: serializer.fromJson<int?>(json['responsavelId']),
       quemArca: $BoletosTable.$converterquemArca.fromJson(
         serializer.fromJson<String>(json['quemArca']),
@@ -1672,6 +1707,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       'vencimento': serializer.toJson<DateTime>(vencimento),
       'codigoBarras': serializer.toJson<String?>(codigoBarras),
       'linhaDigitavel': serializer.toJson<String?>(linhaDigitavel),
+      'chavePix': serializer.toJson<String?>(chavePix),
       'responsavelId': serializer.toJson<int?>(responsavelId),
       'quemArca': serializer.toJson<String>(
         $BoletosTable.$converterquemArca.toJson(quemArca),
@@ -1692,6 +1728,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     DateTime? vencimento,
     Value<String?> codigoBarras = const Value.absent(),
     Value<String?> linhaDigitavel = const Value.absent(),
+    Value<String?> chavePix = const Value.absent(),
     Value<int?> responsavelId = const Value.absent(),
     QuemArca? quemArca,
     Value<DateTime?> enviadoEm = const Value.absent(),
@@ -1711,6 +1748,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     linhaDigitavel: linhaDigitavel.present
         ? linhaDigitavel.value
         : this.linhaDigitavel,
+    chavePix: chavePix.present ? chavePix.value : this.chavePix,
     responsavelId: responsavelId.present
         ? responsavelId.value
         : this.responsavelId,
@@ -1740,6 +1778,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       linhaDigitavel: data.linhaDigitavel.present
           ? data.linhaDigitavel.value
           : this.linhaDigitavel,
+      chavePix: data.chavePix.present ? data.chavePix.value : this.chavePix,
       responsavelId: data.responsavelId.present
           ? data.responsavelId.value
           : this.responsavelId,
@@ -1768,6 +1807,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ..write('vencimento: $vencimento, ')
           ..write('codigoBarras: $codigoBarras, ')
           ..write('linhaDigitavel: $linhaDigitavel, ')
+          ..write('chavePix: $chavePix, ')
           ..write('responsavelId: $responsavelId, ')
           ..write('quemArca: $quemArca, ')
           ..write('enviadoEm: $enviadoEm, ')
@@ -1788,6 +1828,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     vencimento,
     codigoBarras,
     linhaDigitavel,
+    chavePix,
     responsavelId,
     quemArca,
     enviadoEm,
@@ -1807,6 +1848,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           other.vencimento == this.vencimento &&
           other.codigoBarras == this.codigoBarras &&
           other.linhaDigitavel == this.linhaDigitavel &&
+          other.chavePix == this.chavePix &&
           other.responsavelId == this.responsavelId &&
           other.quemArca == this.quemArca &&
           other.enviadoEm == this.enviadoEm &&
@@ -1824,6 +1866,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
   final Value<DateTime> vencimento;
   final Value<String?> codigoBarras;
   final Value<String?> linhaDigitavel;
+  final Value<String?> chavePix;
   final Value<int?> responsavelId;
   final Value<QuemArca> quemArca;
   final Value<DateTime?> enviadoEm;
@@ -1839,6 +1882,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.vencimento = const Value.absent(),
     this.codigoBarras = const Value.absent(),
     this.linhaDigitavel = const Value.absent(),
+    this.chavePix = const Value.absent(),
     this.responsavelId = const Value.absent(),
     this.quemArca = const Value.absent(),
     this.enviadoEm = const Value.absent(),
@@ -1855,6 +1899,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     required DateTime vencimento,
     this.codigoBarras = const Value.absent(),
     this.linhaDigitavel = const Value.absent(),
+    this.chavePix = const Value.absent(),
     this.responsavelId = const Value.absent(),
     required QuemArca quemArca,
     this.enviadoEm = const Value.absent(),
@@ -1873,6 +1918,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Expression<String>? vencimento,
     Expression<String>? codigoBarras,
     Expression<String>? linhaDigitavel,
+    Expression<String>? chavePix,
     Expression<int>? responsavelId,
     Expression<String>? quemArca,
     Expression<DateTime>? enviadoEm,
@@ -1889,6 +1935,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       if (vencimento != null) 'vencimento': vencimento,
       if (codigoBarras != null) 'codigo_barras': codigoBarras,
       if (linhaDigitavel != null) 'linha_digitavel': linhaDigitavel,
+      if (chavePix != null) 'chave_pix': chavePix,
       if (responsavelId != null) 'responsavel_id': responsavelId,
       if (quemArca != null) 'quem_arca': quemArca,
       if (enviadoEm != null) 'enviado_em': enviadoEm,
@@ -1907,6 +1954,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Value<DateTime>? vencimento,
     Value<String?>? codigoBarras,
     Value<String?>? linhaDigitavel,
+    Value<String?>? chavePix,
     Value<int?>? responsavelId,
     Value<QuemArca>? quemArca,
     Value<DateTime?>? enviadoEm,
@@ -1923,6 +1971,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       vencimento: vencimento ?? this.vencimento,
       codigoBarras: codigoBarras ?? this.codigoBarras,
       linhaDigitavel: linhaDigitavel ?? this.linhaDigitavel,
+      chavePix: chavePix ?? this.chavePix,
       responsavelId: responsavelId ?? this.responsavelId,
       quemArca: quemArca ?? this.quemArca,
       enviadoEm: enviadoEm ?? this.enviadoEm,
@@ -1956,6 +2005,9 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     }
     if (linhaDigitavel.present) {
       map['linha_digitavel'] = Variable<String>(linhaDigitavel.value);
+    }
+    if (chavePix.present) {
+      map['chave_pix'] = Variable<String>(chavePix.value);
     }
     if (responsavelId.present) {
       map['responsavel_id'] = Variable<int>(responsavelId.value);
@@ -1999,6 +2051,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
           ..write('vencimento: $vencimento, ')
           ..write('codigoBarras: $codigoBarras, ')
           ..write('linhaDigitavel: $linhaDigitavel, ')
+          ..write('chavePix: $chavePix, ')
           ..write('responsavelId: $responsavelId, ')
           ..write('quemArca: $quemArca, ')
           ..write('enviadoEm: $enviadoEm, ')
@@ -2044,7 +2097,16 @@ class $GruposTable extends Grupos with TableInfo<$GruposTable, Grupo> {
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, nome];
+  late final GeneratedColumnWithTypeConverter<DateTime?, String> encerradoEm =
+      GeneratedColumn<String>(
+        'encerrado_em',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($GruposTable.$converterencerradoEmn);
+  @override
+  List<GeneratedColumn> get $columns => [id, nome, encerradoEm];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2085,6 +2147,12 @@ class $GruposTable extends Grupos with TableInfo<$GruposTable, Grupo> {
         DriftSqlType.string,
         data['${effectivePrefix}nome'],
       )!,
+      encerradoEm: $GruposTable.$converterencerradoEmn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}encerrado_em'],
+        ),
+      ),
     );
   }
 
@@ -2092,22 +2160,39 @@ class $GruposTable extends Grupos with TableInfo<$GruposTable, Grupo> {
   $GruposTable createAlias(String alias) {
     return $GruposTable(attachedDatabase, alias);
   }
+
+  static TypeConverter<DateTime, String> $converterencerradoEm =
+      const ConversorDia();
+  static TypeConverter<DateTime?, String?> $converterencerradoEmn =
+      NullAwareTypeConverter.wrap($converterencerradoEm);
 }
 
 class Grupo extends DataClass implements Insertable<Grupo> {
   final int id;
   final String nome;
-  const Grupo({required this.id, required this.nome});
+  final DateTime? encerradoEm;
+  const Grupo({required this.id, required this.nome, this.encerradoEm});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['nome'] = Variable<String>(nome);
+    if (!nullToAbsent || encerradoEm != null) {
+      map['encerrado_em'] = Variable<String>(
+        $GruposTable.$converterencerradoEmn.toSql(encerradoEm),
+      );
+    }
     return map;
   }
 
   GruposCompanion toCompanion(bool nullToAbsent) {
-    return GruposCompanion(id: Value(id), nome: Value(nome));
+    return GruposCompanion(
+      id: Value(id),
+      nome: Value(nome),
+      encerradoEm: encerradoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encerradoEm),
+    );
   }
 
   factory Grupo.fromJson(
@@ -2118,6 +2203,7 @@ class Grupo extends DataClass implements Insertable<Grupo> {
     return Grupo(
       id: serializer.fromJson<int>(json['id']),
       nome: serializer.fromJson<String>(json['nome']),
+      encerradoEm: serializer.fromJson<DateTime?>(json['encerradoEm']),
     );
   }
   @override
@@ -2126,15 +2212,26 @@ class Grupo extends DataClass implements Insertable<Grupo> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'nome': serializer.toJson<String>(nome),
+      'encerradoEm': serializer.toJson<DateTime?>(encerradoEm),
     };
   }
 
-  Grupo copyWith({int? id, String? nome}) =>
-      Grupo(id: id ?? this.id, nome: nome ?? this.nome);
+  Grupo copyWith({
+    int? id,
+    String? nome,
+    Value<DateTime?> encerradoEm = const Value.absent(),
+  }) => Grupo(
+    id: id ?? this.id,
+    nome: nome ?? this.nome,
+    encerradoEm: encerradoEm.present ? encerradoEm.value : this.encerradoEm,
+  );
   Grupo copyWithCompanion(GruposCompanion data) {
     return Grupo(
       id: data.id.present ? data.id.value : this.id,
       nome: data.nome.present ? data.nome.value : this.nome,
+      encerradoEm: data.encerradoEm.present
+          ? data.encerradoEm.value
+          : this.encerradoEm,
     );
   }
 
@@ -2142,40 +2239,59 @@ class Grupo extends DataClass implements Insertable<Grupo> {
   String toString() {
     return (StringBuffer('Grupo(')
           ..write('id: $id, ')
-          ..write('nome: $nome')
+          ..write('nome: $nome, ')
+          ..write('encerradoEm: $encerradoEm')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nome);
+  int get hashCode => Object.hash(id, nome, encerradoEm);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Grupo && other.id == this.id && other.nome == this.nome);
+      (other is Grupo &&
+          other.id == this.id &&
+          other.nome == this.nome &&
+          other.encerradoEm == this.encerradoEm);
 }
 
 class GruposCompanion extends UpdateCompanion<Grupo> {
   final Value<int> id;
   final Value<String> nome;
+  final Value<DateTime?> encerradoEm;
   const GruposCompanion({
     this.id = const Value.absent(),
     this.nome = const Value.absent(),
+    this.encerradoEm = const Value.absent(),
   });
-  GruposCompanion.insert({this.id = const Value.absent(), required String nome})
-    : nome = Value(nome);
+  GruposCompanion.insert({
+    this.id = const Value.absent(),
+    required String nome,
+    this.encerradoEm = const Value.absent(),
+  }) : nome = Value(nome);
   static Insertable<Grupo> custom({
     Expression<int>? id,
     Expression<String>? nome,
+    Expression<String>? encerradoEm,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (nome != null) 'nome': nome,
+      if (encerradoEm != null) 'encerrado_em': encerradoEm,
     });
   }
 
-  GruposCompanion copyWith({Value<int>? id, Value<String>? nome}) {
-    return GruposCompanion(id: id ?? this.id, nome: nome ?? this.nome);
+  GruposCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nome,
+    Value<DateTime?>? encerradoEm,
+  }) {
+    return GruposCompanion(
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      encerradoEm: encerradoEm ?? this.encerradoEm,
+    );
   }
 
   @override
@@ -2187,6 +2303,11 @@ class GruposCompanion extends UpdateCompanion<Grupo> {
     if (nome.present) {
       map['nome'] = Variable<String>(nome.value);
     }
+    if (encerradoEm.present) {
+      map['encerrado_em'] = Variable<String>(
+        $GruposTable.$converterencerradoEmn.toSql(encerradoEm.value),
+      );
+    }
     return map;
   }
 
@@ -2194,7 +2315,8 @@ class GruposCompanion extends UpdateCompanion<Grupo> {
   String toString() {
     return (StringBuffer('GruposCompanion(')
           ..write('id: $id, ')
-          ..write('nome: $nome')
+          ..write('nome: $nome, ')
+          ..write('encerradoEm: $encerradoEm')
           ..write(')'))
         .toString();
   }
@@ -8542,6 +8664,7 @@ typedef $$BoletosTableCreateCompanionBuilder = BoletosCompanion Function({
   required DateTime vencimento,
   Value<String?> codigoBarras,
   Value<String?> linhaDigitavel,
+  Value<String?> chavePix,
   Value<int?> responsavelId,
   required QuemArca quemArca,
   Value<DateTime?> enviadoEm,
@@ -8558,6 +8681,7 @@ typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<DateTime> vencimento,
   Value<String?> codigoBarras,
   Value<String?> linhaDigitavel,
+  Value<String?> chavePix,
   Value<int?> responsavelId,
   Value<QuemArca> quemArca,
   Value<DateTime?> enviadoEm,
@@ -8679,6 +8803,11 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
 
   ColumnFilters<String> get linhaDigitavel => $composableBuilder(
     column: $table.linhaDigitavel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chavePix => $composableBuilder(
+    column: $table.chavePix,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8843,6 +8972,11 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get chavePix => $composableBuilder(
+    column: $table.chavePix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get quemArca => $composableBuilder(
     column: $table.quemArca,
     builder: (column) => ColumnOrderings(column),
@@ -8973,6 +9107,9 @@ class $$BoletosTableAnnotationComposer
     column: $table.linhaDigitavel,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get chavePix =>
+      $composableBuilder(column: $table.chavePix, builder: (column) => column);
 
   GeneratedColumnWithTypeConverter<QuemArca, String> get quemArca =>
       $composableBuilder(column: $table.quemArca, builder: (column) => column);
@@ -9125,6 +9262,7 @@ class $$BoletosTableTableManager
                 Value<DateTime> vencimento = const Value.absent(),
                 Value<String?> codigoBarras = const Value.absent(),
                 Value<String?> linhaDigitavel = const Value.absent(),
+                Value<String?> chavePix = const Value.absent(),
                 Value<int?> responsavelId = const Value.absent(),
                 Value<QuemArca> quemArca = const Value.absent(),
                 Value<DateTime?> enviadoEm = const Value.absent(),
@@ -9140,6 +9278,7 @@ class $$BoletosTableTableManager
                 vencimento: vencimento,
                 codigoBarras: codigoBarras,
                 linhaDigitavel: linhaDigitavel,
+                chavePix: chavePix,
                 responsavelId: responsavelId,
                 quemArca: quemArca,
                 enviadoEm: enviadoEm,
@@ -9157,6 +9296,7 @@ class $$BoletosTableTableManager
                 required DateTime vencimento,
                 Value<String?> codigoBarras = const Value.absent(),
                 Value<String?> linhaDigitavel = const Value.absent(),
+                Value<String?> chavePix = const Value.absent(),
                 Value<int?> responsavelId = const Value.absent(),
                 required QuemArca quemArca,
                 Value<DateTime?> enviadoEm = const Value.absent(),
@@ -9172,6 +9312,7 @@ class $$BoletosTableTableManager
                 vencimento: vencimento,
                 codigoBarras: codigoBarras,
                 linhaDigitavel: linhaDigitavel,
+                chavePix: chavePix,
                 responsavelId: responsavelId,
                 quemArca: quemArca,
                 enviadoEm: enviadoEm,
@@ -9303,10 +9444,12 @@ typedef $$BoletosTableProcessedTableManager =
 typedef $$GruposTableCreateCompanionBuilder = GruposCompanion Function({
   Value<int> id,
   required String nome,
+  Value<DateTime?> encerradoEm,
 });
 typedef $$GruposTableUpdateCompanionBuilder = GruposCompanion Function({
   Value<int> id,
   Value<String> nome,
+  Value<DateTime?> encerradoEm,
 });
 
 final class $$GruposTableReferences
@@ -9388,6 +9531,12 @@ class $$GruposTableFilterComposer extends Composer<_$Banco, $GruposTable> {
     column: $table.nome,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get encerradoEm =>
+      $composableBuilder(
+        column: $table.encerradoEm,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 
   Expression<bool> comprasRefs(
     Expression<bool> Function($$ComprasTableFilterComposer f) f,
@@ -9482,6 +9631,11 @@ class $$GruposTableOrderingComposer extends Composer<_$Banco, $GruposTable> {
     column: $table.nome,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get encerradoEm => $composableBuilder(
+    column: $table.encerradoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$GruposTableAnnotationComposer extends Composer<_$Banco, $GruposTable> {
@@ -9497,6 +9651,12 @@ class $$GruposTableAnnotationComposer extends Composer<_$Banco, $GruposTable> {
 
   GeneratedColumn<String> get nome =>
       $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime?, String> get encerradoEm =>
+      $composableBuilder(
+        column: $table.encerradoEm,
+        builder: (column) => column,
+      );
 
   Expression<T> comprasRefs<T extends Object>(
     Expression<T> Function($$ComprasTableAnnotationComposer a) f,
@@ -9608,11 +9768,18 @@ class $$GruposTableTableManager
           updateCompanionCallback: ({
             Value<int> id = const Value.absent(),
             Value<String> nome = const Value.absent(),
-          }) => GruposCompanion(id: id, nome: nome),
-          createCompanionCallback: ({
-            Value<int> id = const Value.absent(),
-            required String nome,
-          }) => GruposCompanion.insert(id: id, nome: nome),
+            Value<DateTime?> encerradoEm = const Value.absent(),
+          }) => GruposCompanion(id: id, nome: nome, encerradoEm: encerradoEm),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nome,
+                Value<DateTime?> encerradoEm = const Value.absent(),
+              }) => GruposCompanion.insert(
+                id: id,
+                nome: nome,
+                encerradoEm: encerradoEm,
+              ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (

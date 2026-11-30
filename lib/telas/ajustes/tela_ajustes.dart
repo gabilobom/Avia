@@ -251,6 +251,24 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
               }),
               onTap: _configurarCartao,
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              secondary: const Icon(Icons.photo_library),
+              title: const Text('Apagar comprovantes antigos'),
+              subtitle: Text(
+                '$diasParaGuardarAnexos dias depois de pago ou do grupo '
+                'encerrado. Anexos ocupam '
+                '${_megas(ref.watch(tamanhoDosAnexosProvider).value ?? 0)}.',
+              ),
+              value: ref.watch(limparAnexosProvider).value ?? true,
+              onChanged: (ligar) async {
+                final repositorio = ref.read(repositorioProvider);
+                await ref.read(limparAnexosProvider.notifier).salvar(ligar);
+                if (ligar) {
+                  await repositorio.limparAnexosAntigos(ref.read(hojeProvider));
+                }
+              },
+            ),
             const SizedBox(height: 8),
             Text('Avisos', style: textos.titleLarge),
             if (config != null) ...[
@@ -413,3 +431,6 @@ class LembreteDeBackup extends ConsumerWidget {
     );
   }
 }
+
+String _megas(int bytes) =>
+    '${(bytes / (1024 * 1024)).toStringAsFixed(1).replaceAll('.', ',')} MB';

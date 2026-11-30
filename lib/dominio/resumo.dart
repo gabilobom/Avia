@@ -69,7 +69,7 @@ Resumo montarResumo({
     final grupo = grupoDe(item.boleto.vencimento);
     if (grupo != null) {
       grupo.boletos.add(item);
-    } else if (item.codigo == null) {
+    } else if (item.paraPagar == null) {
       resumo.semCodigo.add(item);
     }
   }

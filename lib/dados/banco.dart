@@ -34,7 +34,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -80,6 +80,10 @@ class Banco extends _$Banco {
         await m.addColumn(boletos, boletos.competencia);
         await m.addColumn(compras, compras.ultimaCompetencia);
         await m.createIndex(boletoPorCompetencia);
+      }
+      if (de < 7) await m.addColumn(boletos, boletos.chavePix);
+      if (de >= 5 && de < 7) {
+        await m.addColumn(grupos, grupos.encerradoEm);
       }
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),

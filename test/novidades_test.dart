@@ -78,12 +78,11 @@ void main() {
     await repositorio.gerarRecorrencias(hoje);
     final entradas = await repositorio.observarEntradas().first;
     expect(entradas.map((e) => e.data).toSet(), {
-      DateTime(2027, 1, 5),
-      DateTime(2027, 2, 5),
+      for (var mes = 1; mes <= 13; mes++) DateTime(2027, mes, 5),
     });
     expect(
-      entradas.where((e) => e.serieId != null).single.tipo,
-      TipoDeEntrada.salario,
+      entradas.where((e) => e.serieId != null).map((e) => e.tipo).toSet(),
+      {TipoDeEntrada.salario},
     );
 
     final avisos = planejarAvisos(

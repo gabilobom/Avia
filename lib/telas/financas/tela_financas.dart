@@ -84,6 +84,27 @@ class TelaFinancas extends ConsumerWidget {
     final doMes = dados.entradas
         .where((e) => competenciaDe(e.data) == competenciaDe(mes))
         .toList();
+    final escolhida = ref.watch(pessoaDasFinancasProvider);
+    final outraPessoa = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
+        .where((p) => p.id == escolhida && !p.ehEu)
+        .firstOrNull;
+    if (outraPessoa != null) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        children: [
+          const SeletorDeMes(),
+          _FiltroDePessoa(dados: dados, mes: mes),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(
+              'Entradas, cartão, reservas e gráficos são só seus. '
+              'Escolha Todos ou Eu para ver.',
+              style: textos.bodySmall,
+            ),
+          ),
+        ],
+      );
+    }
 
     Widget cartao(String titulo, Widget conteudo) => Card(
       margin: const EdgeInsets.symmetric(vertical: 6),

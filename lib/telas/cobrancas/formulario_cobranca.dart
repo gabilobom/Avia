@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -76,7 +77,8 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
         title: const Text('Quanto você recebeu?'),
         content: TextField(
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(prefixText: 'R\$ '),
           onChanged: (valor) => texto = valor,
         ),
@@ -190,7 +192,8 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
         ),
         TextFormField(
           controller: _valor,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(
             labelText: 'Valor',
             prefixText: 'R\$ ',

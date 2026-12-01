@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -175,7 +176,8 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         ),
         TextFormField(
           controller: _valor,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: InputDecoration(
             labelText: _mensal ? 'Valor por mês' : 'Valor total',
             prefixText: 'R\$ ',
@@ -281,9 +283,8 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
             TextFormField(
               key: ValueKey(id),
               controller: _valores[id],
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
+              keyboardType: tecladoDeValor,
+              inputFormatters: formatoDeValor,
               decoration: InputDecoration(
                 labelText:
                     'Parte de ${pessoas.where((p) => p.id == id).firstOrNull?.nome ?? ''}',

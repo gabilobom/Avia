@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -143,7 +144,8 @@ class _FormularioCategoriaState extends ConsumerState<FormularioCategoria> {
         SeletorDeCor(cor: _cor, aoMudar: (cor) => setState(() => _cor = cor)),
         TextFormField(
           controller: _limite,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(
             labelText: 'Orçamento por mês (opcional)',
             prefixText: 'R\$ ',

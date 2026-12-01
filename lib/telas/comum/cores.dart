@@ -11,6 +11,16 @@ const coresDisponiveis = [
   Color(0xFF9B5DA6),
   Color(0xFFC94F7C),
   Color(0xFF7A7A7A),
+  Color(0xFFC62828),
+  Color(0xFFF57C00),
+  Color(0xFFFBC02D),
+  Color(0xFF7CB342),
+  Color(0xFF2E7D32),
+  Color(0xFF00897B),
+  Color(0xFF29B6F6),
+  Color(0xFF1A237E),
+  Color(0xFFEC407A),
+  Color(0xFF37474F),
 ];
 
 Color? corDe(int? valor) => valor == null ? null : Color(valor);

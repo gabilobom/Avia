@@ -2,12 +2,17 @@ import '../core/datas.dart';
 import '../dados/tabelas.dart' show Frequencia;
 
 const mesesAFrente = 1;
+const mesesDeEntradasAFrente = 12;
 const _limiteDeMeses = 24;
 
 DateTime _inicioDe(String competencia) => DateTime.parse('$competencia-01');
 
-List<String> competenciasPendentes(String ultima, DateTime hoje) {
-  final limite = DateTime(hoje.year, hoje.month + mesesAFrente);
+List<String> competenciasPendentes(
+  String ultima,
+  DateTime hoje, {
+  int meses = mesesAFrente,
+}) {
+  final limite = DateTime(hoje.year, hoje.month + meses);
   final partida = _inicioDe(ultima);
   final pendentes = <String>[];
   for (var i = 1; i <= _limiteDeMeses; i++) {
@@ -40,13 +45,14 @@ const _limiteDeOcorrencias = 60;
 List<String> ocorrenciasPendentes(
   Frequencia frequencia,
   String ultima,
-  DateTime hoje,
-) {
+  DateTime hoje, {
+  int meses = mesesAFrente,
+}) {
   switch (frequencia) {
     case Frequencia.mensal:
-      return competenciasPendentes(ultima.substring(0, 7), hoje);
+      return competenciasPendentes(ultima.substring(0, 7), hoje, meses: meses);
     case Frequencia.anual:
-      final limite = DateTime(hoje.year, hoje.month + mesesAFrente);
+      final limite = DateTime(hoje.year, hoje.month + meses);
       final partida = _inicioDe(ultima.substring(0, 7));
       return [
         for (var i = 1; i <= 5; i++)

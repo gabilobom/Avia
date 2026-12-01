@@ -1,4 +1,5 @@
 import '../core/datas.dart';
+import '../dados/banco.dart' show Entrada;
 import 'modelos.dart';
 import 'periodo.dart';
 import 'situacao.dart';
@@ -18,6 +19,7 @@ class Resumo {
   int totalBoletos = 0;
   int totalDoMes = 0;
   int aReceberNoMes = 0;
+  int entradasNoMes = 0;
   int atrasadas = 0;
   int boletosSemValor = 0;
   int totalAReceber = 0;
@@ -31,6 +33,7 @@ Resumo montarResumo({
   required List<CobrancaDetalhada> cobrancas,
   required DateTime hoje,
   DateTime? mes,
+  List<Entrada> entradas = const [],
 }) {
   final resumo = Resumo();
   final limite = somarDias(hoje, diasProximos);
@@ -87,6 +90,16 @@ Resumo montarResumo({
     }
     grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
   }
+
+  for (final entrada in entradas) {
+    final doMes =
+        entrada.data.year == escolhido.year &&
+        entrada.data.month == escolhido.month;
+    if (doMes && !entrada.data.isBefore(hoje)) {
+      resumo.entradasNoMes += entrada.valor;
+    }
+  }
+  resumo.aReceberNoMes += resumo.entradasNoMes;
 
   resumo.atrasadas =
       resumo.vencidas.boletos.length + resumo.vencidas.cobrancas.length;

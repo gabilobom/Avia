@@ -1038,6 +1038,29 @@ class Repositorio {
     }
   }
 
+  Future<void> atualizarProximasEntradas({
+    required int serieId,
+    required DateTime aPartirDe,
+    required String descricao,
+    required int valor,
+    required TipoDeEntrada tipo,
+  }) async {
+    final dados = EntradasCompanion(
+      descricao: Value(descricao),
+      valor: Value(valor),
+      tipo: Value(tipo),
+    );
+    await (banco.update(
+      banco.entradas,
+    )..where((e) => e.id.equals(serieId))).write(dados);
+    await (banco.update(banco.entradas)..where(
+          (e) =>
+              e.serieId.equals(serieId) &
+              e.data.isBiggerOrEqualValue(dataParaTexto(aPartirDe)),
+        ))
+        .write(dados);
+  }
+
   Future<void> _gerarEntradas(DateTime hoje) async {
     final series = await (banco.select(
       banco.entradas,
@@ -1048,6 +1071,7 @@ class Repositorio {
         modelo.ultimaCompetencia ??
             chaveDaOcorrencia(modelo.frequencia, modelo.data),
         hoje,
+        meses: mesesDeEntradasAFrente,
       );
       if (pendentes.isEmpty) continue;
       for (final competencia in pendentes) {

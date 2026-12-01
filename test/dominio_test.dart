@@ -1,3 +1,4 @@
+import 'package:avia/core/datas.dart';
 import 'package:avia/core/dinheiro.dart';
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dominio/modelos.dart';
@@ -94,5 +95,29 @@ void main() {
     expect(resumo.boletosSemValor, 0);
     expect(dezembro.boletosSemValor, 1);
     expect(dezembro.totalDoMes, 2000);
+  });
+
+  test('a receber no mês soma as entradas que ainda vão cair', () {
+    Entrada entrada(DateTime data, int valor) => Entrada(
+      id: data.day,
+      descricao: 'Salário',
+      valor: valor,
+      data: data,
+      tipo: TipoDeEntrada.salario,
+      repetir: false,
+      frequencia: Frequencia.mensal,
+    );
+    final resumo = montarResumo(
+      hoje: hoje,
+      boletos: const [],
+      cobrancas: const [],
+      entradas: [
+        entrada(somarDias(hoje, -1), 100000),
+        entrada(hoje, 500000),
+        entrada(DateTime(hoje.year, hoje.month + 1, 5), 700000),
+      ],
+    );
+    expect(resumo.entradasNoMes, 500000);
+    expect(resumo.aReceberNoMes, 500000);
   });
 }

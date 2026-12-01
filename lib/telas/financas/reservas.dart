@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
@@ -147,7 +148,8 @@ class _FormularioReservaState extends ConsumerState<FormularioReserva> {
         ),
         TextFormField(
           controller: _meta,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(
             labelText: 'Meta (opcional)',
             prefixText: 'R\$ ',
@@ -182,7 +184,8 @@ class TelaReserva extends ConsumerWidget {
         title: Text(guardar ? 'Quanto guardou?' : 'Quanto retirou?'),
         content: TextField(
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(prefixText: 'R\$ '),
           onChanged: (valor) => texto = valor,
         ),

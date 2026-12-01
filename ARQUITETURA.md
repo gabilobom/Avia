@@ -406,3 +406,11 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Conflito de índice único (mesma conta gerada em dois aparelhos): fica o registro de menor id; o outro é apagado e a exclusão é enviada.
 - Nuvem ligada por padrão; o primeiro envio manda tudo o que já existe no aparelho.
 - Versão web (Flutter web + drift com `sqlite3.wasm` e `drift_worker.js` em `web/`): avisos, widget, bloqueio, leitura de PDF e compartilhamento de outros apps ficam desativados; login por janela do Google (`signInWithPopup`); backup vira download. Publicação pelo GitHub Actions em `.github/workflows/web.yml`, com a configuração web do Firebase nos segredos `FIREBASE_API_KEY`, `FIREBASE_APP_ID` e `FIREBASE_SENDER_ID`.
+
+## 3.1.0: entradas do ano seguinte e campo valor
+
+- Entradas repetidas (salário e outras) são criadas 12 meses à frente (`mesesDeEntradasAFrente`); contas a pagar continuam até o mês seguinte. Ao mudar valor, descrição ou tipo de uma entrada repetida, o app pergunta se vale só para ela ou também para as próximas (`atualizarProximasEntradas`).
+- "A receber no mês" do Início soma as entradas do mês com data de hoje em diante, além das cobranças.
+- Finanças com outra pessoa escolhida mostra só as contas e cobranças dela; entradas, cartão, reservas e gráficos são do dono do app.
+- Campo valor (`lib/telas/comum/campo_de_valor.dart`): vírgula separa os centavos, ponto digitado vira vírgula, sem ponto de milhar; só dígitos e uma vírgula, no máximo 2 casas.
+- Paleta de cores com 20 opções.

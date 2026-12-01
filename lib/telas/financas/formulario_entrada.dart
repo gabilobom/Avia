@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -38,14 +39,55 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
     super.dispose();
   }
 
+  Future<bool?> _perguntarAlcance() => showDialog<bool>(
+    context: context,
+    builder: (dialogo) => AlertDialog(
+      title: const Text('Mudar as próximas também?'),
+      content: const Text(
+        'Esta entrada se repete. A mudança pode valer só para ela ou '
+        'também para as próximas.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogo, false),
+          child: const Text('Só esta'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogo, true),
+          child: const Text('Esta e as próximas'),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _salvar() async {
     final repositorio = ref.read(repositorioProvider);
     final hoje = ref.read(hojeProvider);
     final entrada = widget.entrada;
+    final serie =
+        entrada?.serieId ?? (entrada?.repetir == true ? entrada?.id : null);
+    final valor = lerCentavos(_valor.text)!;
+    final descricao = _descricao.text.trim();
+    final mudou =
+        entrada != null &&
+        (entrada.valor != valor ||
+            entrada.descricao != descricao ||
+            entrada.tipo != _tipo);
+    final proximas =
+        serie != null && mudou && await _perguntarAlcance() == true;
+    if (proximas) {
+      await repositorio.atualizarProximasEntradas(
+        serieId: serie,
+        aPartirDe: entrada.data,
+        descricao: descricao,
+        valor: valor,
+        tipo: _tipo,
+      );
+    }
     await repositorio.salvarEntrada(
       id: entrada?.id,
-      descricao: _descricao.text.trim(),
-      valor: lerCentavos(_valor.text)!,
+      descricao: descricao,
+      valor: valor,
       data: _data!,
       tipo: _tipo,
       repetir: entrada?.serieId != null || entrada?.repetir == _repetir
@@ -133,7 +175,8 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
         ),
         TextFormField(
           controller: _valor,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: const InputDecoration(
             labelText: 'Valor',
             prefixText: 'R\$ ',

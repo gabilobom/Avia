@@ -35,6 +35,15 @@ void main() {
     ]);
     expect(ocorrenciasPendentes(Frequencia.anual, '2027-01', hoje), isEmpty);
     expect(
+      ocorrenciasPendentes(
+        Frequencia.mensal,
+        '2026-12',
+        DateTime(2026, 12, 1),
+        meses: 12,
+      ),
+      [for (var m = 1; m <= 12; m++) '2027-${'$m'.padLeft(2, '0')}'],
+    );
+    expect(
       dataDaOcorrencia(Frequencia.semanal, '2027-01-15', 3),
       DateTime(2027, 1, 15),
     );
@@ -122,6 +131,40 @@ void main() {
     await repositorio.excluirSerieDeEntradas(serie);
     expect(await banco.select(banco.entradas).get(), isEmpty);
   });
+
+  test(
+    'salário entra no ano seguinte e aumento vale para as próximas',
+    () async {
+      final dezembro = DateTime(2026, 12, 1);
+      await repositorio.salvarEntrada(
+        descricao: 'Salário',
+        valor: 500000,
+        data: DateTime(2026, 11, 5),
+        tipo: TipoDeEntrada.salario,
+        repetir: true,
+        frequencia: Frequencia.mensal,
+      );
+      await repositorio.gerarRecorrencias(dezembro);
+      final entradas = await banco.select(banco.entradas).get();
+      expect(entradas, hasLength(14));
+      expect(entradas.any((e) => e.data == DateTime(2027, 11, 5)), isTrue);
+
+      final serie = entradas.firstWhere((e) => e.repetir).id;
+      await repositorio.atualizarProximasEntradas(
+        serieId: serie,
+        aPartirDe: DateTime(2027, 3, 5),
+        descricao: 'Salário',
+        valor: 600000,
+        tipo: TipoDeEntrada.salario,
+      );
+      final depois = await banco.select(banco.entradas).get();
+      int valorEm(int ano, int mes) =>
+          depois.firstWhere((e) => e.data == DateTime(ano, mes, 5)).valor;
+      expect(valorEm(2027, 2), 500000);
+      expect(valorEm(2027, 3), 600000);
+      expect(valorEm(2027, 11), 600000);
+    },
+  );
 
   test('pessoa guarda a chave Pix', () async {
     await repositorio.salvarPessoa(nome: 'Ana', chavePix: 'ana@exemplo.com');

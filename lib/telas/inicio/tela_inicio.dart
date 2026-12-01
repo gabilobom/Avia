@@ -24,6 +24,7 @@ class TelaInicio extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final boletos = ref.watch(boletosProvider);
     final cobrancas = ref.watch(cobrancasProvider);
+    final entradas = ref.watch(entradasProvider).value ?? const [];
     final hoje = ref.watch(hojeProvider);
     final mes = ref.watch(mesProvider);
     final ehMesAtual = mes.year == hoje.year && mes.month == hoje.month;
@@ -34,7 +35,13 @@ class TelaInicio extends ConsumerWidget {
     )) {
       (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
         vazio: b.isEmpty && c.isEmpty,
-        resumo: montarResumo(boletos: b, cobrancas: c, hoje: hoje, mes: mes),
+        resumo: montarResumo(
+          boletos: b,
+          cobrancas: c,
+          hoje: hoje,
+          mes: mes,
+          entradas: entradas,
+        ),
       )),
       (AsyncError(:final error, :final stackTrace), _) ||
       (
@@ -205,6 +212,10 @@ class _Totais extends StatelessWidget {
                   child: _Total(
                     rotulo: 'A receber no mês',
                     valor: formatarCentavos(resumo.aReceberNoMes),
+                    nota: resumo.entradasNoMes == 0
+                        ? null
+                        : 'Inclui ${formatarCentavos(resumo.entradasNoMes)} '
+                              'de salário e entradas',
                     fundo: cores.tertiary,
                     cor: cores.onTertiary,
                   ),

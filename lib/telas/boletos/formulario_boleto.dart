@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -356,7 +357,8 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
         ),
         TextFormField(
           controller: _valor,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
           decoration: InputDecoration(
             labelText: 'Valor (opcional)',
             prefixText: 'R\$ ',

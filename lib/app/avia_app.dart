@@ -97,6 +97,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         _limparAnexos();
         unawaited(_backupAutomatico());
         _enviarParaNuvem();
+        _ligarRecebimento();
       },
     );
     ref.listenManual(hojeProvider, (_, _) => _gerarRecorrencias());
@@ -129,6 +130,7 @@ class _PrincipalState extends ConsumerState<Principal> {
     _limparAnexos();
     unawaited(_pedirPermissao());
     _enviarParaNuvem();
+    _ligarRecebimento();
     _relogioDaNuvem = Timer.periodic(
       const Duration(seconds: 30),
       (_) => _enviarParaNuvem(),
@@ -231,6 +233,15 @@ class _PrincipalState extends ConsumerState<Principal> {
           .gerarRecorrencias(ref.read(hojeProvider))
           .catchError(_registrar),
     );
+  }
+
+  void _ligarRecebimento() {
+    Future<void> ligar() async {
+      if (!await ref.read(nuvemAtivaProvider.future)) return;
+      await ref.read(nuvemAoVivoProvider).ligar();
+    }
+
+    unawaited(ligar().catchError(_registrar));
   }
 
   void _enviarParaNuvem() {

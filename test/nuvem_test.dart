@@ -1,111 +1,236 @@
 import 'package:avia/dados/banco.dart';
+import 'package:avia/dados/repositorio.dart';
 import 'package:avia/servicos/sincronizacao.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+typedef Documento = ({
+  Map<String, Object?>? dados,
+  DateTime em,
+  String aparelho,
+});
+
+class NuvemFalsa {
+  final documentos = <String, Map<int, Documento>>{};
+  var relogio = DateTime(2027);
+}
+
 class ArmazemFalso implements ArmazemRemoto {
-  final documentos = <String, Map<String, Map<String, Object?>>>{};
-  var gravacoes = 0;
+  ArmazemFalso(this.nuvem, this.aparelho);
+
+  final NuvemFalsa nuvem;
   var falhar = false;
+
+  @override
+  final String aparelho;
 
   @override
   Future<void> gravar(List<OperacaoRemota> operacoes) async {
     if (falhar) throw Exception('sem rede');
     for (final operacao in operacoes) {
-      gravacoes++;
-      final tabela = documentos.putIfAbsent(operacao.tabela, () => {});
-      final dados = operacao.dados;
-      if (dados == null) {
-        tabela.remove('${operacao.id}');
-      } else {
-        tabela['${operacao.id}'] = Map.of(dados);
-      }
+      nuvem.relogio = nuvem.relogio.add(const Duration(seconds: 1));
+      nuvem.documentos.putIfAbsent(operacao.tabela, () => {})[operacao.id] = (
+        dados: operacao.dados == null ? null : Map.of(operacao.dados!),
+        em: nuvem.relogio,
+        aparelho: aparelho,
+      );
     }
   }
 
+  List<MudancaRemota> desde(String tabela, DateTime data) => [
+    for (final doc in (nuvem.documentos[tabela] ?? const {}).entries)
+      if (doc.value.em.isAfter(data))
+        MudancaRemota(
+          id: doc.key,
+          dados: doc.value.dados,
+          em: doc.value.em,
+          aparelho: doc.value.aparelho,
+        ),
+  ];
+
   @override
-  Future<Map<String, List<Map<String, Object?>>>> baixarTudo() async => {
-    for (final entrada in documentos.entries)
-      entrada.key: entrada.value.values.toList(),
-  };
+  Stream<List<MudancaRemota>> mudancas(String tabela, DateTime data) =>
+      Stream.value(desde(tabela, data));
+}
+
+class Aparelho {
+  Aparelho(NuvemFalsa nuvem, String nome)
+    : banco = Banco(NativeDatabase.memory()),
+      armazem = ArmazemFalso(nuvem, nome) {
+    sincronizador = Sincronizador(banco, armazem);
+    repositorio = Repositorio(banco);
+  }
+
+  final Banco banco;
+  final ArmazemFalso armazem;
+  late final Sincronizador sincronizador;
+  late final Repositorio repositorio;
+
+  Future<void> enviar() => sincronizador.enviar(limite: 1000);
+
+  Future<void> receber() async {
+    for (final tabela in tabelasSincronizadas) {
+      await sincronizador.aplicar(tabela, armazem.desde(tabela, DateTime(0)));
+    }
+  }
+
+  Future<List<Boleto>> boletos() => banco.select(banco.boletos).get();
 }
 
 void main() {
-  late Banco banco;
-  late ArmazemFalso remoto;
-  late Sincronizador sincronizador;
+  late NuvemFalsa nuvem;
+  late Aparelho celular;
+  late Aparelho computador;
 
   setUp(() {
-    banco = Banco(NativeDatabase.memory());
-    remoto = ArmazemFalso();
-    sincronizador = Sincronizador(banco, remoto);
+    nuvem = NuvemFalsa();
+    celular = Aparelho(nuvem, 'celular');
+    computador = Aparelho(nuvem, 'computador');
   });
 
-  tearDown(() => banco.close());
+  tearDown(() async {
+    await celular.banco.close();
+    await computador.banco.close();
+  });
 
-  Future<int> boleto(String nome) => banco
-      .into(banco.boletos)
-      .insert(
-        BoletosCompanion.insert(
-          descricao: nome,
-          vencimento: DateTime(2027, 1, 10),
-          quemArca: QuemArca.eu,
+  Future<int> boleto(Aparelho aparelho, String nome) =>
+      aparelho.repositorio.salvarBoleto(
+        BoletosCompanion(
+          descricao: Value(nome),
+          vencimento: Value(DateTime(2027, 1, 10)),
+          quemArca: const Value(QuemArca.eu),
         ),
       );
 
-  test('envia inclusões, alterações e exclusões uma vez só', () async {
-    final luz = await boleto('Luz');
-    final agua = await boleto('Água');
-    await (banco.update(banco.boletos)..where((b) => b.id.equals(luz))).write(
-      const BoletosCompanion(valorCentavos: Value(9000)),
-    );
-
-    expect(await sincronizador.enviar(limite: 100), 2);
-    expect(remoto.documentos['boletos']!['$luz']!['valor_centavos'], 9000);
-    expect(await sincronizador.pendentes(), 0);
-
-    await (banco.delete(banco.boletos)..where((b) => b.id.equals(agua))).go();
-    expect(await sincronizador.enviar(limite: 100), 1);
-    expect(remoto.documentos['boletos']!.keys, ['$luz']);
+  test('ids novos são grandes e diferentes entre aparelhos', () async {
+    final a = await boleto(celular, 'Luz');
+    final b = await boleto(computador, 'Luz');
+    expect(a, isNot(b));
+    expect(a, greaterThan(1 << 40));
+    expect(a, lessThan(9007199254740992));
   });
 
-  test('respeita o limite do dia e guarda o resto para depois', () async {
-    for (var i = 0; i < 5; i++) {
-      await boleto('Conta $i');
+  test(
+    'o que um aparelho cria aparece no outro, e as edições voltam',
+    () async {
+      final luz = await boleto(celular, 'Luz');
+      await celular.enviar();
+      await computador.receber();
+
+      expect((await computador.boletos()).single.descricao, 'Luz');
+      expect(await computador.sincronizador.pendentes(), 0);
+
+      await (computador.banco.update(computador.banco.boletos)
+            ..where((b) => b.id.equals(luz)))
+          .write(const BoletosCompanion(valorCentavos: Value(9000)));
+      await computador.enviar();
+      await celular.receber();
+      expect((await celular.boletos()).single.valorCentavos, 9000);
+    },
+  );
+
+  test('exclusão chega aos outros aparelhos', () async {
+    final luz = await boleto(celular, 'Luz');
+    await celular.enviar();
+    await computador.receber();
+
+    await computador.repositorio.excluirBoleto(luz);
+    await computador.enviar();
+    expect(nuvem.documentos['boletos']![luz]!.dados, isNull);
+
+    await celular.receber();
+    expect(await celular.boletos(), isEmpty);
+  });
+
+  test('alteração local ainda não enviada não é sobrescrita', () async {
+    final luz = await boleto(celular, 'Luz');
+    await celular.enviar();
+    await computador.receber();
+    await (computador.banco.update(computador.banco.boletos)
+          ..where((b) => b.id.equals(luz)))
+        .write(const BoletosCompanion(valorCentavos: Value(100)));
+    await computador.enviar();
+
+    await (celular.banco.update(celular.banco.boletos)
+          ..where((b) => b.id.equals(luz)))
+        .write(const BoletosCompanion(valorCentavos: Value(200)));
+    await celular.receber();
+    expect((await celular.boletos()).single.valorCentavos, 200);
+  });
+
+  test('mesma conta gerada nos dois aparelhos fica uma só', () async {
+    for (final aparelho in [celular, computador]) {
+      await aparelho.banco
+          .into(aparelho.banco.recorrencias)
+          .insert(
+            RecorrenciasCompanion.insert(
+              id: const Value(5),
+              nome: 'Aluguel',
+              diaVencimento: 5,
+              quemArca: QuemArca.eu,
+              ultimaCompetencia: '2027-01',
+            ),
+          );
     }
-    expect(await sincronizador.enviar(limite: 2), 2);
-    expect(await sincronizador.pendentes(), 3);
-    expect(await sincronizador.enviar(limite: 100), 3);
-    expect(await sincronizador.pendentes(), 0);
+    final ids = <int>[];
+    for (final aparelho in [celular, computador]) {
+      ids.add(
+        await aparelho.banco
+            .into(aparelho.banco.boletos)
+            .insert(
+              BoletosCompanion.insert(
+                id: Value(aparelho == celular ? 1000 : 2000),
+                descricao: 'Aluguel',
+                vencimento: DateTime(2027, 2, 5),
+                quemArca: QuemArca.eu,
+                recorrenciaId: const Value(5),
+                competencia: const Value('2027-02'),
+              ),
+            ),
+      );
+    }
+    for (var rodada = 0; rodada < 3; rodada++) {
+      await celular.enviar();
+      await computador.enviar();
+      await celular.receber();
+      await computador.receber();
+    }
+    List<int> aluguel(List<Boleto> lista) => [
+      for (final b in lista)
+        if (b.descricao == 'Aluguel') b.id,
+    ];
+    expect(aluguel(await celular.boletos()), [1000]);
+    expect(aluguel(await computador.boletos()), [1000]);
+  });
+
+  test('filho que chega antes do pai é aceito', () async {
+    await computador.sincronizador.aplicar('cobrancas', [
+      MudancaRemota(
+        id: 77,
+        dados: const {
+          'parcela_id': 55,
+          'pessoa_id': 1,
+          'valor': 1000,
+          'vencimento': '2027-01-10',
+        },
+        em: DateTime(2027),
+        aparelho: 'celular',
+      ),
+    ]);
+    expect(
+      await computador.banco.select(computador.banco.cobrancas).get(),
+      hasLength(1),
+    );
   });
 
   test('falha de rede não perde a fila', () async {
-    await boleto('Luz');
-    remoto.falhar = true;
-    await expectLater(sincronizador.enviar(limite: 100), throwsException);
-    expect(await sincronizador.pendentes(), 1);
-    remoto.falhar = false;
-    expect(await sincronizador.enviar(limite: 100), 1);
-  });
-
-  test('aparelho novo recupera tudo da nuvem', () async {
-    await boleto('Luz');
-    await banco
-        .into(banco.categorias)
-        .insert(CategoriasCompanion.insert(nome: 'Casa'));
-    await sincronizador.enfileirarTudo();
-    await sincronizador.enviar(limite: 1000);
-
-    final novo = Banco(NativeDatabase.memory());
-    final outro = Sincronizador(novo, remoto);
-    expect(await outro.aparelhoVazio(), isTrue);
-    expect(await outro.restaurar(), 3);
-    expect((await novo.select(novo.boletos).getSingle()).descricao, 'Luz');
-    expect((await novo.select(novo.pessoas).getSingle()).ehEu, isTrue);
-    expect(await outro.pendentes(), 0);
-    expect(await outro.aparelhoVazio(), isFalse);
-    expect(await outro.tamanhoEstimado(), greaterThan(0));
-    await novo.close();
+    await boleto(celular, 'Luz');
+    celular.armazem.falhar = true;
+    await expectLater(celular.enviar(), throwsException);
+    expect(await celular.sincronizador.pendentes(), 1);
+    celular.armazem.falhar = false;
+    await celular.enviar();
+    expect(await celular.sincronizador.pendentes(), 0);
   });
 }

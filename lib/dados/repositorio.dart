@@ -6,6 +6,7 @@ import '../dominio/parcelamento.dart';
 import '../dominio/pix.dart';
 import '../dominio/recorrencia.dart';
 import 'banco.dart';
+import 'ids.dart';
 
 class DadosCompra {
   const DadosCompra({
@@ -89,7 +90,9 @@ class Repositorio {
       ativo: const Value(true),
     );
     if (id == null) {
-      await banco.into(banco.pessoas).insert(dados);
+      await banco
+          .into(banco.pessoas)
+          .insert(dados.copyWith(id: Value(novoId())));
     } else {
       await (banco.update(
         banco.pessoas,
@@ -166,7 +169,9 @@ class Repositorio {
   }) => banco.transaction(() async {
     final int boletoId;
     if (id == null) {
-      boletoId = await banco.into(banco.boletos).insert(dados);
+      boletoId = await banco
+          .into(banco.boletos)
+          .insert(dados.copyWith(id: Value(novoId())));
     } else {
       boletoId = id;
       await (banco.update(
@@ -211,6 +216,7 @@ class Repositorio {
           .into(banco.recorrencias)
           .insert(
             RecorrenciasCompanion.insert(
+              id: Value(novoId()),
               nome: boleto.descricao,
               diaVencimento: boleto.vencimento.day,
               valorEstimado: Value(boleto.valorCentavos),
@@ -375,6 +381,7 @@ class Repositorio {
             .into(banco.boletos)
             .insert(
               BoletosCompanion.insert(
+                id: Value(novoId()),
                 descricao: descricao,
                 vencimento: dataNaCompetencia(competencia, cartao.vencimento),
                 quemArca: QuemArca.eu,
@@ -417,7 +424,11 @@ class Repositorio {
   )..orderBy([(c) => OrderingTerm.asc(c.nome)])).watch();
 
   Future<int> salvarCartao(CartoesDeCreditoCompanion dados, {int? id}) async {
-    if (id == null) return banco.into(banco.cartoesDeCredito).insert(dados);
+    if (id == null) {
+      return banco
+          .into(banco.cartoesDeCredito)
+          .insert(dados.copyWith(id: Value(novoId())));
+    }
     await (banco.update(
       banco.cartoesDeCredito,
     )..where((c) => c.id.equals(id))).write(dados);
@@ -442,6 +453,7 @@ class Repositorio {
             .into(banco.cartoesDeCredito)
             .insert(
               CartoesDeCreditoCompanion.insert(
+                id: Value(novoId()),
                 nome: 'Cartão',
                 fechamento: fechamento,
                 vencimento: vencimento,
@@ -462,7 +474,11 @@ class Repositorio {
       cor: Value(cor),
       limiteMensal: Value(limite),
     );
-    if (id == null) return banco.into(banco.categorias).insert(dados);
+    if (id == null) {
+      return banco
+          .into(banco.categorias)
+          .insert(dados.copyWith(id: Value(novoId())));
+    }
     await (banco.update(
       banco.categorias,
     )..where((c) => c.id.equals(id))).write(dados);
@@ -487,6 +503,7 @@ class Repositorio {
             .into(banco.boletos)
             .insert(
               BoletosCompanion.insert(
+                id: Value(novoId()),
                 descricao: modelo.nome,
                 valorCentavos: Value(modelo.valorEstimado),
                 vencimento: dataDaOcorrencia(
@@ -551,6 +568,7 @@ class Repositorio {
             .into(banco.parcelas)
             .insert(
               ParcelasCompanion.insert(
+                id: Value(novoId()),
                 compraId: compra.id,
                 numero: numero,
                 competencia: competencia,
@@ -562,6 +580,7 @@ class Repositorio {
               .into(banco.cobrancas)
               .insert(
                 CobrancasCompanion.insert(
+                  id: Value(novoId()),
                   parcelaId: parcelaId,
                   pessoaId: parte.pessoaId,
                   valor: parte.valor,
@@ -634,6 +653,7 @@ class Repositorio {
           .into(banco.compras)
           .insert(
             ComprasCompanion.insert(
+              id: Value(novoId()),
               descricao: dados.descricao,
               dataCompra: dados.dataCompra,
               valorTotal: dados.valorTotal,
@@ -652,6 +672,7 @@ class Repositorio {
             .into(banco.parcelas)
             .insert(
               ParcelasCompanion.insert(
+                id: Value(novoId()),
                 compraId: compraId,
                 numero: parcela.numero,
                 competencia: competenciaDe(parcela.vencimento),
@@ -663,6 +684,7 @@ class Repositorio {
               .into(banco.cobrancas)
               .insert(
                 CobrancasCompanion.insert(
+                  id: Value(novoId()),
                   parcelaId: parcelaId,
                   pessoaId: parte.pessoaId,
                   valor: parte.valor,
@@ -777,7 +799,9 @@ class Repositorio {
       cidade: Value(cidade),
     );
     if (id == null) {
-      await banco.into(banco.chavesPix).insert(dados);
+      await banco
+          .into(banco.chavesPix)
+          .insert(dados.copyWith(id: Value(novoId())));
     } else {
       await (banco.update(
         banco.chavesPix,
@@ -805,6 +829,7 @@ class Repositorio {
             .into(banco.recebimentos)
             .insert(
               RecebimentosCompanion.insert(
+                id: Value(novoId()),
                 cobrancaId: cobrancaId,
                 valor: saldo.toInt(),
                 recebidoEm: data,
@@ -887,7 +912,7 @@ class Repositorio {
     if (id == null) {
       grupoId = await banco
           .into(banco.grupos)
-          .insert(GruposCompanion.insert(nome: nome));
+          .insert(GruposCompanion.insert(id: Value(novoId()), nome: nome));
     } else {
       grupoId = id;
       await (banco.update(banco.grupos)..where((g) => g.id.equals(id))).write(
@@ -902,6 +927,7 @@ class Repositorio {
           .into(banco.membrosDoGrupo)
           .insert(
             MembrosDoGrupoCompanion.insert(
+              id: Value(novoId()),
               grupoId: grupoId,
               pessoaId: membro.key,
               cotas: Value(membro.value),
@@ -971,7 +997,7 @@ class Repositorio {
     if (existente.isNotEmpty) return existente.first.id;
     return banco
         .into(banco.categorias)
-        .insert(CategoriasCompanion.insert(nome: nome));
+        .insert(CategoriasCompanion.insert(id: Value(novoId()), nome: nome));
   });
 
   Future<void> excluirCategoria(int id) =>
@@ -1002,7 +1028,9 @@ class Repositorio {
           : const Value.absent(),
     );
     if (id == null) {
-      await banco.into(banco.entradas).insert(dados);
+      await banco
+          .into(banco.entradas)
+          .insert(dados.copyWith(id: Value(novoId())));
     } else {
       await (banco.update(
         banco.entradas,
@@ -1027,6 +1055,7 @@ class Repositorio {
             .into(banco.entradas)
             .insert(
               EntradasCompanion.insert(
+                id: Value(novoId()),
                 descricao: modelo.descricao,
                 valor: modelo.valor,
                 data: dataDaOcorrencia(
@@ -1079,7 +1108,11 @@ class Repositorio {
 
   Future<int> salvarReserva({int? id, required String nome, int? meta}) async {
     final dados = ReservasCompanion(nome: Value(nome), meta: Value(meta));
-    if (id == null) return banco.into(banco.reservas).insert(dados);
+    if (id == null) {
+      return banco
+          .into(banco.reservas)
+          .insert(dados.copyWith(id: Value(novoId())));
+    }
     await (banco.update(
       banco.reservas,
     )..where((r) => r.id.equals(id))).write(dados);
@@ -1113,6 +1146,7 @@ class Repositorio {
             .into(banco.movimentosDeReserva)
             .insert(
               MovimentosDeReservaCompanion.insert(
+                id: Value(novoId()),
                 reservaId: reservaId,
                 valor: valor,
                 data: data,
@@ -1164,6 +1198,7 @@ class Repositorio {
         .into(banco.pagamentosDeGrupo)
         .insert(
           PagamentosDeGrupoCompanion.insert(
+            id: Value(novoId()),
             grupoId: grupoId,
             pagadorId: pagadorId,
             descricao: descricao,
@@ -1176,6 +1211,7 @@ class Repositorio {
           .into(banco.partesDePagamento)
           .insert(
             PartesDePagamentoCompanion.insert(
+              id: Value(novoId()),
               pagamentoId: id,
               pessoaId: parte.key,
               valor: parte.value,
@@ -1234,6 +1270,7 @@ class Repositorio {
             .into(banco.recebimentos)
             .insert(
               RecebimentosCompanion.insert(
+                id: Value(novoId()),
                 cobrancaId: cobrancaId,
                 valor: valor,
                 recebidoEm: data,
@@ -1263,6 +1300,7 @@ class Repositorio {
         .into(banco.anexos)
         .insert(
           AnexosCompanion.insert(
+            id: Value(novoId()),
             boletoId: Value(boletoId),
             cobrancaId: Value(cobrancaId),
             tipo: tipo,

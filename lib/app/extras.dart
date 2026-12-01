@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -7,6 +9,7 @@ import '../servicos/bloqueio.dart';
 import '../servicos/compartilhados.dart';
 import '../servicos/nuvem.dart';
 import '../servicos/widget_da_tela.dart';
+import '../dados/ids.dart';
 import '../dados/repositorio.dart';
 import '../servicos/sincronizacao.dart';
 import 'provedores.dart';
@@ -42,14 +45,15 @@ final compartilhadosProvider = Provider<Compartilhados>(
 );
 
 class Preferencia extends AsyncNotifier<bool> {
-  Preferencia(this.nome);
+  Preferencia(this.nome, {this.padrao = false});
 
   final String nome;
+  final bool padrao;
 
   @override
   Future<bool> build() async {
     final preferencias = await SharedPreferences.getInstance();
-    return preferencias.getBool(nome) ?? false;
+    return preferencias.getBool(nome) ?? padrao;
   }
 
   Future<void> definir(bool valor) async {
@@ -116,19 +120,89 @@ Future<void> migrarCartaoAntigo(Repositorio repositorio) async {
 }
 
 final nuvemAtivaProvider = AsyncNotifierProvider<Preferencia, bool>(
-  () => Preferencia('nuvem_ativa'),
+  () => Preferencia('nuvem_ativa', padrao: true),
 );
 
-final armazemRemotoProvider = Provider<ArmazemRemoto>((ref) {
+Future<String> idDoAparelho() async {
+  final preferencias = await SharedPreferences.getInstance();
+  final salvo = preferencias.getString('aparelho_id');
+  if (salvo != null) return salvo;
+  final novo = '${novoId()}';
+  await preferencias.setString('aparelho_id', novo);
+  return novo;
+}
+
+final armazemRemotoProvider = FutureProvider<ArmazemRemoto>((ref) async {
   final usuario = ref.watch(sessaoProvider.select((s) => s.value?.usuario.id));
   if (usuario == null) throw StateError('Nenhuma conta conectada');
-  return ArmazemFirestore(usuario);
+  return ArmazemFirestore(usuario, await idDoAparelho());
 });
 
-final sincronizadorProvider = Provider<Sincronizador>(
-  (ref) =>
-      Sincronizador(ref.watch(bancoProvider), ref.watch(armazemRemotoProvider)),
+final sincronizadorProvider = FutureProvider<Sincronizador>(
+  (ref) async => Sincronizador(
+    ref.watch(bancoProvider),
+    await ref.watch(armazemRemotoProvider.future),
+  ),
 );
+
+class NuvemAoVivo {
+  NuvemAoVivo(this.ref);
+
+  final Ref ref;
+  final _assinaturas = <StreamSubscription<List<MudancaRemota>>>[];
+  var _fila = Future<void>.value();
+  String? erro;
+
+  Future<void> ligar() async {
+    await desligar();
+    final sincronizador = await ref.read(sincronizadorProvider.future);
+    final nome = ref.read(bancoNomeProvider);
+    final preferencias = await SharedPreferences.getInstance();
+    for (final tabela in tabelasSincronizadas) {
+      final chave = 'nuvem_desde_${nome}_$tabela';
+      final desde = DateTime.fromMillisecondsSinceEpoch(
+        preferencias.getInt(chave) ?? 0,
+      );
+      _assinaturas.add(
+        sincronizador.remoto
+            .mudancas(tabela, desde)
+            .listen(
+              (mudancas) => _fila = _fila
+                  .then((_) async {
+                    final recente = await sincronizador.aplicar(
+                      tabela,
+                      mudancas,
+                    );
+                    if (recente != null) {
+                      await preferencias.setInt(
+                        chave,
+                        recente.millisecondsSinceEpoch,
+                      );
+                    }
+                  })
+                  .catchError((Object falha) {
+                    erro = '$falha';
+                  }),
+              onError: (Object falha) => erro = '$falha',
+            ),
+      );
+    }
+  }
+
+  Future<void> desligar() async {
+    for (final assinatura in _assinaturas) {
+      await assinatura.cancel();
+    }
+    _assinaturas.clear();
+  }
+}
+
+final nuvemAoVivoProvider = Provider<NuvemAoVivo>((ref) {
+  ref.watch(bancoNomeProvider);
+  final nuvem = NuvemAoVivo(ref);
+  ref.onDispose(nuvem.desligar);
+  return nuvem;
+});
 
 class UsoDaNuvem {
   const UsoDaNuvem({
@@ -168,13 +242,19 @@ class EnvioParaNuvem extends Notifier<UsoDaNuvem> {
   Future<String?> enviar() async {
     if (_enviando) return null;
     _enviando = true;
-    final sincronizador = ref.read(sincronizadorProvider);
     final agora = ref.read(agoraProvider)();
     final hoje = agora.toIso8601String().substring(0, 10);
     final preferencias = await SharedPreferences.getInstance();
     var gravadas = await _gravadasHoje(preferencias, hoje);
     String? erro;
+    late final Sincronizador sincronizador;
     try {
+      sincronizador = await ref.read(sincronizadorProvider.future);
+      final enviouTudo = 'nuvem_enviou_tudo_${ref.read(bancoNomeProvider)}';
+      if (preferencias.getBool(enviouTudo) != true) {
+        await sincronizador.enfileirarTudo();
+        await preferencias.setBool(enviouTudo, true);
+      }
       final enviadas = await sincronizador.enviar(
         limite: limiteDiarioDeGravacoes - gravadas,
       );
@@ -191,7 +271,9 @@ class EnvioParaNuvem extends Notifier<UsoDaNuvem> {
     }
     state = UsoDaNuvem(
       gravacoesHoje: gravadas,
-      pendentes: await sincronizador.pendentes(),
+      pendentes: erro == null
+          ? await sincronizador.pendentes()
+          : state.pendentes,
       ultimoEnvio: erro == null ? agora : state.ultimoEnvio,
       erro: erro,
     );
@@ -204,5 +286,6 @@ final envioParaNuvemProvider = NotifierProvider<EnvioParaNuvem, UsoDaNuvem>(
 );
 
 final tamanhoNaNuvemProvider = FutureProvider.autoDispose<int>(
-  (ref) => ref.watch(sincronizadorProvider).tamanhoEstimado(),
+  (ref) async =>
+      (await ref.watch(sincronizadorProvider.future)).tamanhoEstimado(),
 );

@@ -172,7 +172,7 @@ void main() {
     avisos = AvisosFalsos();
     arquivos = ArquivosFalsos();
     conta = ContaFalsa(const Usuario(id: 'u1', email: 'ana@exemplo.com'));
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'nuvem_ativa': false});
     banco = Banco(
       DatabaseConnection(
         NativeDatabase.memory(),

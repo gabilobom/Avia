@@ -142,26 +142,14 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
     final preferencia = ref.read(nuvemAtivaProvider.notifier);
     if (!ligar) {
       await preferencia.definir(false);
+      await ref.read(nuvemAoVivoProvider).desligar();
       return null;
     }
-    await ref.read(sincronizadorProvider).enfileirarTudo();
+    await (await ref.read(sincronizadorProvider.future)).enfileirarTudo();
     await preferencia.definir(true);
+    await ref.read(nuvemAoVivoProvider).ligar();
     final erro = await ref.read(envioParaNuvemProvider.notifier).enviar();
     return erro ?? 'Seus dados estão sendo salvos na nuvem.';
-  }
-
-  Future<String?> _restaurarDaNuvem() async {
-    final sincronizador = ref.read(sincronizadorProvider);
-    if (!await sincronizador.aparelhoVazio()) {
-      return 'Só dá para restaurar num aparelho sem contas lançadas.';
-    }
-    final total = await sincronizador.restaurar();
-    if (total == 0) return 'Não há dados desta conta na nuvem.';
-    await ref.read(nuvemAtivaProvider.notifier).definir(true);
-    await ref
-        .read(repositorioProvider)
-        .gerarRecorrencias(ref.read(hojeProvider));
-    return 'Dados da nuvem restaurados.';
   }
 
   Future<String?> _ligarBloqueio(bool ligar) async {
@@ -367,8 +355,8 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
               contentPadding: EdgeInsets.zero,
               title: const Text('Salvar meus dados na nuvem'),
               subtitle: const Text(
-                'Só a sua conta acessa. Comprovantes ficam no celular e no '
-                'Drive.',
+                'Mesmos dados no celular, no PC e no iPhone. Só a sua conta '
+                'acessa. Comprovantes ficam no aparelho e no Drive.',
               ),
               value: ref.watch(nuvemAtivaProvider).value ?? false,
               onChanged: _ocupado
@@ -423,11 +411,6 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
                   );
                 },
               ),
-            OutlinedButton.icon(
-              onPressed: _ocupado ? null : () => _executar(_restaurarDaNuvem),
-              icon: const Icon(Icons.cloud_download),
-              label: const Text('Restaurar da nuvem'),
-            ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: _ocupado ? null : () => _executar(_restaurarDoDrive),

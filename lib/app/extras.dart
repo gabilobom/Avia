@@ -8,6 +8,7 @@ import '../servicos/compartilhados.dart';
 import '../servicos/nuvem.dart';
 import '../servicos/widget_da_tela.dart';
 import '../dados/repositorio.dart';
+import '../servicos/sincronizacao.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 
@@ -113,3 +114,95 @@ Future<void> migrarCartaoAntigo(Repositorio repositorio) async {
   await preferencias.remove('cartao_fechamento');
   await preferencias.remove('cartao_vencimento');
 }
+
+final nuvemAtivaProvider = AsyncNotifierProvider<Preferencia, bool>(
+  () => Preferencia('nuvem_ativa'),
+);
+
+final armazemRemotoProvider = Provider<ArmazemRemoto>((ref) {
+  final usuario = ref.watch(sessaoProvider.select((s) => s.value?.usuario.id));
+  if (usuario == null) throw StateError('Nenhuma conta conectada');
+  return ArmazemFirestore(usuario);
+});
+
+final sincronizadorProvider = Provider<Sincronizador>(
+  (ref) =>
+      Sincronizador(ref.watch(bancoProvider), ref.watch(armazemRemotoProvider)),
+);
+
+class UsoDaNuvem {
+  const UsoDaNuvem({
+    this.gravacoesHoje = 0,
+    this.pendentes = 0,
+    this.ultimoEnvio,
+    this.erro,
+  });
+
+  final int gravacoesHoje;
+  final int pendentes;
+  final DateTime? ultimoEnvio;
+  final String? erro;
+
+  bool get limiteDoDia => gravacoesHoje >= limiteDiarioDeGravacoes;
+}
+
+class EnvioParaNuvem extends Notifier<UsoDaNuvem> {
+  static const _dia = 'nuvem_dia';
+  static const _gravacoes = 'nuvem_gravacoes';
+  bool _enviando = false;
+
+  @override
+  UsoDaNuvem build() {
+    ref.watch(bancoNomeProvider);
+    return const UsoDaNuvem();
+  }
+
+  Future<int> _gravadasHoje(SharedPreferences preferencias, String hoje) async {
+    if (preferencias.getString(_dia) != hoje) {
+      await preferencias.setString(_dia, hoje);
+      await preferencias.setInt(_gravacoes, 0);
+    }
+    return preferencias.getInt(_gravacoes) ?? 0;
+  }
+
+  Future<String?> enviar() async {
+    if (_enviando) return null;
+    _enviando = true;
+    final sincronizador = ref.read(sincronizadorProvider);
+    final agora = ref.read(agoraProvider)();
+    final hoje = agora.toIso8601String().substring(0, 10);
+    final preferencias = await SharedPreferences.getInstance();
+    var gravadas = await _gravadasHoje(preferencias, hoje);
+    String? erro;
+    try {
+      final enviadas = await sincronizador.enviar(
+        limite: limiteDiarioDeGravacoes - gravadas,
+      );
+      gravadas += enviadas;
+      await preferencias.setInt(_gravacoes, gravadas);
+    } on Exception catch (falha) {
+      erro = falha.toString().contains('NOT_FOUND')
+          ? 'O banco do Firestore ainda não foi criado no console.'
+          : falha.toString().contains('PERMISSION_DENIED')
+          ? 'O Firestore recusou: confira as regras de segurança.'
+          : 'Sem conexão com a nuvem. Tenta de novo depois.';
+    } finally {
+      _enviando = false;
+    }
+    state = UsoDaNuvem(
+      gravacoesHoje: gravadas,
+      pendentes: await sincronizador.pendentes(),
+      ultimoEnvio: erro == null ? agora : state.ultimoEnvio,
+      erro: erro,
+    );
+    return erro;
+  }
+}
+
+final envioParaNuvemProvider = NotifierProvider<EnvioParaNuvem, UsoDaNuvem>(
+  EnvioParaNuvem.new,
+);
+
+final tamanhoNaNuvemProvider = FutureProvider.autoDispose<int>(
+  (ref) => ref.watch(sincronizadorProvider).tamanhoEstimado(),
+);

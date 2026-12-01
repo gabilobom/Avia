@@ -368,3 +368,12 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Busca geral no Resumo: contas, cobranças, entradas, pessoas, grupos, categorias e chaves Pix.
 - Gmail lê também o texto do e-mail (texto puro e HTML) e acha linha digitável e Pix copia e cola, além dos PDFs.
 - Backup no Drive passou para o escopo `drive.file`: cada envio cria `Avia_controle_financeiro_AAAA-MM-DD_HH-MM-SS.json` na pasta visível "Avia" e mantém os 10 mais recentes. A restauração usa o mais recente.
+
+## Nuvem, fase 1 (Firestore)
+
+- O banco do celular continua sendo o principal. Gatilhos SQL (`nuvem_<tabela>_insert/update/delete`, criados ao abrir o banco) anotam cada alteração em `fila_de_envio`.
+- A cada 30 segundos e ao voltar para o app, a fila é enviada em lotes de até 400 para `usuarios/<uid>/<tabela>/<id>`. Só a última versão de cada linha vai; exclusões apagam o documento.
+- Anexos não sobem. Ficam no celular e no backup do Drive.
+- Limite próprio de 14 mil gravações por dia (70% das 20 mil gratuitas); o resto espera o dia seguinte. Ajustes mostra espaço estimado e gravações do dia.
+- "Restaurar da nuvem" só roda em aparelho sem contas lançadas e limpa a fila depois.
+- Desligado por padrão. Precisa do banco criado no console (southamerica-east1) e das regras de `firestore.rules`.

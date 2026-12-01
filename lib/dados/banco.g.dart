@@ -7488,6 +7488,255 @@ class PartesDePagamentoCompanion extends UpdateCompanion<ParteDePagamento> {
   }
 }
 
+class $FilaDeEnvioTable extends FilaDeEnvio
+    with TableInfo<$FilaDeEnvioTable, FilaDeEnvioData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FilaDeEnvioTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _tabelaMeta = const VerificationMeta('tabela');
+  @override
+  late final GeneratedColumn<String> tabela = GeneratedColumn<String>(
+    'tabela',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _linhaIdMeta = const VerificationMeta(
+    'linhaId',
+  );
+  @override
+  late final GeneratedColumn<int> linhaId = GeneratedColumn<int>(
+    'linha_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, tabela, linhaId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fila_de_envio';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaDeEnvioData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('tabela')) {
+      context.handle(
+        _tabelaMeta,
+        tabela.isAcceptableOrUnknown(data['tabela']!, _tabelaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tabelaMeta);
+    }
+    if (data.containsKey('linha_id')) {
+      context.handle(
+        _linhaIdMeta,
+        linhaId.isAcceptableOrUnknown(data['linha_id']!, _linhaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_linhaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaDeEnvioData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaDeEnvioData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      tabela: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tabela'],
+      )!,
+      linhaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}linha_id'],
+      )!,
+    );
+  }
+
+  @override
+  $FilaDeEnvioTable createAlias(String alias) {
+    return $FilaDeEnvioTable(attachedDatabase, alias);
+  }
+}
+
+class FilaDeEnvioData extends DataClass implements Insertable<FilaDeEnvioData> {
+  final int id;
+  final String tabela;
+  final int linhaId;
+  const FilaDeEnvioData({
+    required this.id,
+    required this.tabela,
+    required this.linhaId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['tabela'] = Variable<String>(tabela);
+    map['linha_id'] = Variable<int>(linhaId);
+    return map;
+  }
+
+  FilaDeEnvioCompanion toCompanion(bool nullToAbsent) {
+    return FilaDeEnvioCompanion(
+      id: Value(id),
+      tabela: Value(tabela),
+      linhaId: Value(linhaId),
+    );
+  }
+
+  factory FilaDeEnvioData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaDeEnvioData(
+      id: serializer.fromJson<int>(json['id']),
+      tabela: serializer.fromJson<String>(json['tabela']),
+      linhaId: serializer.fromJson<int>(json['linhaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'tabela': serializer.toJson<String>(tabela),
+      'linhaId': serializer.toJson<int>(linhaId),
+    };
+  }
+
+  FilaDeEnvioData copyWith({int? id, String? tabela, int? linhaId}) =>
+      FilaDeEnvioData(
+        id: id ?? this.id,
+        tabela: tabela ?? this.tabela,
+        linhaId: linhaId ?? this.linhaId,
+      );
+  FilaDeEnvioData copyWithCompanion(FilaDeEnvioCompanion data) {
+    return FilaDeEnvioData(
+      id: data.id.present ? data.id.value : this.id,
+      tabela: data.tabela.present ? data.tabela.value : this.tabela,
+      linhaId: data.linhaId.present ? data.linhaId.value : this.linhaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaDeEnvioData(')
+          ..write('id: $id, ')
+          ..write('tabela: $tabela, ')
+          ..write('linhaId: $linhaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, tabela, linhaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaDeEnvioData &&
+          other.id == this.id &&
+          other.tabela == this.tabela &&
+          other.linhaId == this.linhaId);
+}
+
+class FilaDeEnvioCompanion extends UpdateCompanion<FilaDeEnvioData> {
+  final Value<int> id;
+  final Value<String> tabela;
+  final Value<int> linhaId;
+  const FilaDeEnvioCompanion({
+    this.id = const Value.absent(),
+    this.tabela = const Value.absent(),
+    this.linhaId = const Value.absent(),
+  });
+  FilaDeEnvioCompanion.insert({
+    this.id = const Value.absent(),
+    required String tabela,
+    required int linhaId,
+  }) : tabela = Value(tabela),
+       linhaId = Value(linhaId);
+  static Insertable<FilaDeEnvioData> custom({
+    Expression<int>? id,
+    Expression<String>? tabela,
+    Expression<int>? linhaId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (tabela != null) 'tabela': tabela,
+      if (linhaId != null) 'linha_id': linhaId,
+    });
+  }
+
+  FilaDeEnvioCompanion copyWith({
+    Value<int>? id,
+    Value<String>? tabela,
+    Value<int>? linhaId,
+  }) {
+    return FilaDeEnvioCompanion(
+      id: id ?? this.id,
+      tabela: tabela ?? this.tabela,
+      linhaId: linhaId ?? this.linhaId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (tabela.present) {
+      map['tabela'] = Variable<String>(tabela.value);
+    }
+    if (linhaId.present) {
+      map['linha_id'] = Variable<int>(linhaId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaDeEnvioCompanion(')
+          ..write('id: $id, ')
+          ..write('tabela: $tabela, ')
+          ..write('linhaId: $linhaId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$Banco extends GeneratedDatabase {
   _$Banco(QueryExecutor e) : super(e);
   $BancoManager get managers => $BancoManager(this);
@@ -7514,6 +7763,7 @@ abstract class _$Banco extends GeneratedDatabase {
       $PagamentosDeGrupoTable(this);
   late final $PartesDePagamentoTable partesDePagamento =
       $PartesDePagamentoTable(this);
+  late final $FilaDeEnvioTable filaDeEnvio = $FilaDeEnvioTable(this);
   late final Index boletoPorCompetencia = Index(
     'boleto_por_competencia',
     'CREATE UNIQUE INDEX boleto_por_competencia ON boletos (recorrencia_id, competencia)',
@@ -7545,6 +7795,7 @@ abstract class _$Banco extends GeneratedDatabase {
     movimentosDeReserva,
     pagamentosDeGrupo,
     partesDePagamento,
+    filaDeEnvio,
     boletoPorCompetencia,
     faturaPorCompetencia,
   ];
@@ -15746,6 +15997,166 @@ typedef $$PartesDePagamentoTableProcessedTableManager =
       ParteDePagamento,
       PrefetchHooks Function({bool pagamentoId, bool pessoaId})
     >;
+typedef $$FilaDeEnvioTableCreateCompanionBuilder =
+    FilaDeEnvioCompanion Function({
+      Value<int> id,
+      required String tabela,
+      required int linhaId,
+    });
+typedef $$FilaDeEnvioTableUpdateCompanionBuilder =
+    FilaDeEnvioCompanion Function({
+      Value<int> id,
+      Value<String> tabela,
+      Value<int> linhaId,
+    });
+
+class $$FilaDeEnvioTableFilterComposer
+    extends Composer<_$Banco, $FilaDeEnvioTable> {
+  $$FilaDeEnvioTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tabela => $composableBuilder(
+    column: $table.tabela,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get linhaId => $composableBuilder(
+    column: $table.linhaId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FilaDeEnvioTableOrderingComposer
+    extends Composer<_$Banco, $FilaDeEnvioTable> {
+  $$FilaDeEnvioTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tabela => $composableBuilder(
+    column: $table.tabela,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get linhaId => $composableBuilder(
+    column: $table.linhaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FilaDeEnvioTableAnnotationComposer
+    extends Composer<_$Banco, $FilaDeEnvioTable> {
+  $$FilaDeEnvioTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get tabela =>
+      $composableBuilder(column: $table.tabela, builder: (column) => column);
+
+  GeneratedColumn<int> get linhaId =>
+      $composableBuilder(column: $table.linhaId, builder: (column) => column);
+}
+
+class $$FilaDeEnvioTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $FilaDeEnvioTable,
+          FilaDeEnvioData,
+          $$FilaDeEnvioTableFilterComposer,
+          $$FilaDeEnvioTableOrderingComposer,
+          $$FilaDeEnvioTableAnnotationComposer,
+          $$FilaDeEnvioTableCreateCompanionBuilder,
+          $$FilaDeEnvioTableUpdateCompanionBuilder,
+          (
+            FilaDeEnvioData,
+            BaseReferences<_$Banco, $FilaDeEnvioTable, FilaDeEnvioData>,
+          ),
+          FilaDeEnvioData,
+          PrefetchHooks Function()
+        > {
+  $$FilaDeEnvioTableTableManager(_$Banco db, $FilaDeEnvioTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FilaDeEnvioTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FilaDeEnvioTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FilaDeEnvioTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> tabela = const Value.absent(),
+            Value<int> linhaId = const Value.absent(),
+          }) => FilaDeEnvioCompanion(id: id, tabela: tabela, linhaId: linhaId),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String tabela,
+                required int linhaId,
+              }) => FilaDeEnvioCompanion.insert(
+                id: id,
+                tabela: tabela,
+                linhaId: linhaId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FilaDeEnvioTable, FilaDeEnvioData>(table),
+                  BaseReferences<_$Banco, $FilaDeEnvioTable, FilaDeEnvioData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FilaDeEnvioTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $FilaDeEnvioTable,
+      FilaDeEnvioData,
+      $$FilaDeEnvioTableFilterComposer,
+      $$FilaDeEnvioTableOrderingComposer,
+      $$FilaDeEnvioTableAnnotationComposer,
+      $$FilaDeEnvioTableCreateCompanionBuilder,
+      $$FilaDeEnvioTableUpdateCompanionBuilder,
+      (
+        FilaDeEnvioData,
+        BaseReferences<_$Banco, $FilaDeEnvioTable, FilaDeEnvioData>,
+      ),
+      FilaDeEnvioData,
+      PrefetchHooks Function()
+    >;
 
 class $BancoManager {
   final _$Banco _db;
@@ -15786,4 +16197,6 @@ class $BancoManager {
       $$PagamentosDeGrupoTableTableManager(_db, _db.pagamentosDeGrupo);
   $$PartesDePagamentoTableTableManager get partesDePagamento =>
       $$PartesDePagamentoTableTableManager(_db, _db.partesDePagamento);
+  $$FilaDeEnvioTableTableManager get filaDeEnvio =>
+      $$FilaDeEnvioTableTableManager(_db, _db.filaDeEnvio);
 }

@@ -1,3 +1,5 @@
+import '../servicos/sincronizacao.dart';
+
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
@@ -27,6 +29,7 @@ part 'banco.g.dart';
     PagamentosDeGrupo,
     PartesDePagamento,
     CartoesDeCredito,
+    FilaDeEnvio,
   ],
 )
 class Banco extends _$Banco {
@@ -35,7 +38,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -96,7 +99,11 @@ class Banco extends _$Banco {
       if (de >= 4 && de < 8) {
         await m.addColumn(categorias, categorias.cor);
       }
+      if (de < 9) await m.createTable(filaDeEnvio);
     },
-    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      await criarGatilhosDaNuvem(this);
+    },
   );
 }

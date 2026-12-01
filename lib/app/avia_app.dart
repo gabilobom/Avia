@@ -81,6 +81,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   StreamSubscription<ItemRecebido>? _recebidos;
   StreamSubscription<String>? _acoes;
   bool _enviandoAoDrive = false;
+  Timer? _relogioDaNuvem;
 
   @override
   void initState() {
@@ -92,6 +93,7 @@ class _PrincipalState extends ConsumerState<Principal> {
         _gerarRecorrencias();
         _limparAnexos();
         unawaited(_backupAutomatico());
+        _enviarParaNuvem();
       },
     );
     ref.listenManual(hojeProvider, (_, _) => _gerarRecorrencias());
@@ -123,6 +125,11 @@ class _PrincipalState extends ConsumerState<Principal> {
     _gerarRecorrencias();
     _limparAnexos();
     unawaited(_pedirPermissao());
+    _enviarParaNuvem();
+    _relogioDaNuvem = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => _enviarParaNuvem(),
+    );
     _recebidos = ref.read(compartilhadosProvider).receber().listen((item) {
       if (mounted) unawaited(abrirRecebido(context, ref, item));
     }, onError: (Object erro) => _registrar(erro));
@@ -223,6 +230,15 @@ class _PrincipalState extends ConsumerState<Principal> {
     );
   }
 
+  void _enviarParaNuvem() {
+    Future<void> enviar() async {
+      if (!await ref.read(nuvemAtivaProvider.future)) return;
+      await ref.read(envioParaNuvemProvider.notifier).enviar();
+    }
+
+    unawaited(enviar().catchError(_registrar));
+  }
+
   void _limparAnexos() {
     Future<void> limpar() async {
       if (!await ref.read(limparAnexosProvider.future)) return;
@@ -247,6 +263,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   @override
   void dispose() {
     _cicloDeVida.dispose();
+    _relogioDaNuvem?.cancel();
     unawaited(_recebidos?.cancel());
     unawaited(_acoes?.cancel());
     super.dispose();

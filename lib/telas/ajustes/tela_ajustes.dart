@@ -11,6 +11,7 @@ import '../../dados/repositorio.dart';
 import '../../servicos/arquivos.dart';
 import '../../servicos/backup.dart';
 import '../../servicos/nuvem.dart';
+import '../../servicos/sincronizacao.dart';
 import '../comum/componentes.dart';
 import 'tela_cartoes.dart';
 import 'tela_categorias.dart';
@@ -135,6 +136,32 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
     if (ligar) await enviarBackupAoDrive(ref, podePerguntar: true);
     await preferencia.definir(ligar);
     return null;
+  }
+
+  Future<String?> _ligarNuvem(bool ligar) async {
+    final preferencia = ref.read(nuvemAtivaProvider.notifier);
+    if (!ligar) {
+      await preferencia.definir(false);
+      return null;
+    }
+    await ref.read(sincronizadorProvider).enfileirarTudo();
+    await preferencia.definir(true);
+    final erro = await ref.read(envioParaNuvemProvider.notifier).enviar();
+    return erro ?? 'Seus dados estão sendo salvos na nuvem.';
+  }
+
+  Future<String?> _restaurarDaNuvem() async {
+    final sincronizador = ref.read(sincronizadorProvider);
+    if (!await sincronizador.aparelhoVazio()) {
+      return 'Só dá para restaurar num aparelho sem contas lançadas.';
+    }
+    final total = await sincronizador.restaurar();
+    if (total == 0) return 'Não há dados desta conta na nuvem.';
+    await ref.read(nuvemAtivaProvider.notifier).definir(true);
+    await ref
+        .read(repositorioProvider)
+        .gerarRecorrencias(ref.read(hojeProvider));
+    return 'Dados da nuvem restaurados.';
   }
 
   Future<String?> _ligarBloqueio(bool ligar) async {
@@ -333,6 +360,73 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
               onPressed: _ocupado ? null : () => _executar(_enviarAoDrive),
               icon: const Icon(Icons.cloud_upload),
               label: const Text('Salvar no Drive agora'),
+            ),
+            const SizedBox(height: 16),
+            Text('Nuvem (Firestore)', style: textos.titleLarge),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Salvar meus dados na nuvem'),
+              subtitle: const Text(
+                'Só a sua conta acessa. Comprovantes ficam no celular e no '
+                'Drive.',
+              ),
+              value: ref.watch(nuvemAtivaProvider).value ?? false,
+              onChanged: _ocupado
+                  ? null
+                  : (ligar) => _executar(() => _ligarNuvem(ligar)),
+            ),
+            if (ref.watch(nuvemAtivaProvider).value ?? false)
+              Builder(
+                builder: (context) {
+                  final uso = ref.watch(envioParaNuvemProvider);
+                  final bytes = ref.watch(tamanhoNaNuvemProvider).value ?? 0;
+                  final espaco = bytes / espacoGratuito;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        'Espaço: ${_megas(bytes)} de 1 GB grátis '
+                        '(${(espaco * 100).toStringAsFixed(espaco < 0.01 ? 2 : 0)}%)',
+                      ),
+                      LinearProgressIndicator(value: espaco.clamp(0, 1)),
+                      Text(
+                        'Gravações hoje: ${uso.gravacoesHoje} de '
+                        '$limiteDiarioDeGravacoes '
+                        '(o grátis vai até $gravacoesGratuitasPorDia)',
+                      ),
+                      LinearProgressIndicator(
+                        value: uso.gravacoesHoje / limiteDiarioDeGravacoes,
+                      ),
+                      if (uso.limiteDoDia)
+                        const Text(
+                          'Limite do dia atingido. O envio volta amanhã, '
+                          'sem perder nada.',
+                        ),
+                      if (espaco >= 0.5)
+                        const Text(
+                          'A nuvem passou da metade do espaço grátis. Apague '
+                          'dados antigos ou fale comigo.',
+                        ),
+                      if (uso.pendentes > 0)
+                        Text(
+                          '${uso.pendentes} alteração(ões) esperando envio.',
+                        ),
+                      if (uso.erro case final erro?)
+                        Text(
+                          erro,
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            OutlinedButton.icon(
+              onPressed: _ocupado ? null : () => _executar(_restaurarDaNuvem),
+              icon: const Icon(Icons.cloud_download),
+              label: const Text('Restaurar da nuvem'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

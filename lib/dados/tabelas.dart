@@ -259,3 +259,9 @@ class PartesDePagamento extends Table {
   IntColumn get pessoaId => integer().references(Pessoas, #id)();
   IntColumn get valor => integer()();
 }
+
+class FilaDeEnvio extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get tabela => text()();
+  IntColumn get linhaId => integer()();
+}

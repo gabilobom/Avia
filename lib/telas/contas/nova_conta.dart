@@ -1,10 +1,16 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/provedores.dart';
 import '../ajustes/tela_cartoes.dart';
 import '../boletos/formulario_boleto.dart';
+import '../captura/tela_leitor.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
-import '../grupos/tela_grupos.dart';
+import '../financas/formulario_entrada.dart';
+import '../financas/reservas.dart';
+import '../grupos/formulario_gasto.dart';
+import '../grupos/formulario_grupo.dart';
 import '../importar/tela_gmail.dart';
 
 void abrirNovaConta(BuildContext context) {
@@ -12,66 +18,156 @@ void abrirNovaConta(BuildContext context) {
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (folha) {
-      void escolher(Widget formulario) {
-        Navigator.pop(folha);
-        abrirTela(context, formulario);
-      }
-
-      return SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.receipt),
-                title: const Text('Boleto'),
-                subtitle: const Text('Uma conta para pagar ou repassar'),
-                onTap: () => escolher(const FormularioBoleto()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.groups),
-                title: const Text('Cobrança'),
-                subtitle: const Text(
-                  'Compra no meu cartão: à vista, parcelada ou dividida',
-                ),
-                onTap: () => escolher(const FormularioCompra()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.credit_card),
-                title: const Text('Cartão de crédito'),
-                subtitle: const Text(
-                  'Cadastre o cartão e a fatura entra em Contas todo mês',
-                ),
-                onTap: () => escolher(const TelaCartoes()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.luggage),
-                title: const Text('Grupos e viagens'),
-                subtitle: const Text('Dividir gastos entre várias pessoas'),
-                onTap: () => escolher(const TelaGrupos()),
-              ),
-              ListTile(
-                leading: const Icon(Icons.mail),
-                title: const Text('Buscar no Gmail'),
-                subtitle: const Text('Encontrar boletos que chegaram em PDF'),
-                onTap: () => escolher(const TelaGmail()),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      );
-    },
+    builder: (_) => _Adicionar(origem: context),
   );
 }
 
-class BotaoNovaConta extends StatelessWidget {
-  const BotaoNovaConta({super.key});
+class _Adicionar extends ConsumerWidget {
+  const _Adicionar({required this.origem});
+
+  final BuildContext origem;
+
+  Future<T?> _escolherDaLista<T>(String titulo, List<(String, T)> opcoes) =>
+      showDialog<T>(
+        context: origem,
+        builder: (dialogo) => SimpleDialog(
+          title: Text(titulo),
+          children: [
+            for (final (rotulo, valor) in opcoes)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialogo, valor),
+                child: Text(rotulo),
+              ),
+          ],
+        ),
+      );
 
   @override
-  Widget build(BuildContext context) => FloatingActionButton.extended(
-    onPressed: () => abrirNovaConta(context),
-    icon: const Icon(Icons.add),
-    label: const Text('Nova conta'),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    void fecharEAbrir(Widget tela) {
+      Navigator.pop(context);
+      abrirTela(origem, tela);
+    }
+
+    Future<void> lerCodigo() async {
+      Navigator.pop(context);
+      final lido = await Navigator.of(origem)
+          .push<String>(MaterialPageRoute(builder: (_) => const TelaLeitor()));
+      if (lido == null || !origem.mounted) return;
+      abrirTela(origem, FormularioBoleto(inicial: BoletoInicial(codigo: lido)));
+    }
+
+    Future<void> gastoDeGrupo() async {
+      Navigator.pop(context);
+      final abertos = [
+        for (final g in ref.read(gruposProvider).value ?? const [])
+          if (g.grupo.encerradoEm == null) g,
+      ];
+      if (abertos.isEmpty) {
+        abrirTela(origem, const FormularioGrupo());
+        return;
+      }
+      final grupo = abertos.length == 1
+          ? abertos.single
+          : await _escolherDaLista('Qual grupo?', [
+              for (final g in abertos) (g.grupo.nome, g),
+            ]);
+      if (grupo == null || !origem.mounted) return;
+      abrirTela(origem, FormularioGasto(grupo: grupo));
+    }
+
+    Future<void> guardar() async {
+      Navigator.pop(context);
+      final reservas = ref.read(reservasProvider).value ?? const [];
+      if (reservas.isEmpty) {
+        abrirTela(origem, const FormularioReserva());
+        return;
+      }
+      final id = reservas.length == 1
+          ? reservas.single.reserva.id
+          : await _escolherDaLista('Qual reserva?', [
+              for (final r in reservas) (r.reserva.nome, r.reserva.id),
+            ]);
+      if (id == null || !origem.mounted) return;
+      abrirTela(origem, TelaReserva(id: id));
+    }
+
+    Widget opcao(
+      IconData icone,
+      String titulo,
+      String detalhe,
+      VoidCallback aoTocar,
+    ) => ListTile(
+      leading: Icon(icone),
+      title: Text(titulo),
+      subtitle: Text(detalhe),
+      onTap: aoTocar,
+    );
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Adicionar',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            opcao(
+              Icons.receipt,
+              'Conta a pagar',
+              'Boleto, Pix ou conta que se repete',
+              () => fecharEAbrir(const FormularioBoleto()),
+            ),
+            opcao(
+              Icons.qr_code_scanner,
+              'Ler código de barras',
+              'Abre a câmera e já preenche a conta',
+              lerCodigo,
+            ),
+            opcao(
+              Icons.groups,
+              'Cobrar alguém',
+              'Compra no cartão: à vista, parcelada ou dividida',
+              () => fecharEAbrir(const FormularioCompra()),
+            ),
+            opcao(
+              Icons.savings,
+              'Entrada ou salário',
+              'Dinheiro que entra: salário, extra, reembolso',
+              () => fecharEAbrir(const FormularioEntrada()),
+            ),
+            opcao(
+              Icons.luggage,
+              'Gasto de grupo',
+              'Viagem ou rateio entre várias pessoas',
+              gastoDeGrupo,
+            ),
+            opcao(
+              Icons.account_balance,
+              'Guardar na reserva',
+              'Reserva de emergência e investimentos',
+              guardar,
+            ),
+            opcao(
+              Icons.credit_card,
+              'Cartão de crédito',
+              'Cadastre o cartão e a fatura entra todo mês',
+              () => fecharEAbrir(const TelaCartoes()),
+            ),
+            opcao(
+              Icons.mail,
+              'Buscar no Gmail',
+              'Boletos e Pix que chegaram por e-mail',
+              () => fecharEAbrir(const TelaGmail()),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 }

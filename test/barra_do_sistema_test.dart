@@ -127,7 +127,7 @@ void main() {
     await conferir(
       tester,
       (contexto, _) => abrirNovaConta(contexto),
-      'Cobrança',
+      'Buscar no Gmail',
     );
   });
 }

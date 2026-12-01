@@ -6,7 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
 import '../servicos/compartilhados.dart';
-import '../telas/grupos/tela_grupos.dart';
+import '../telas/contas/nova_conta.dart';
+import '../telas/pessoas/tela_pessoas_e_grupos.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
 import '../telas/boletos/formulario_boleto.dart';
 import '../telas/importar/abrir_recebido.dart';
@@ -14,7 +15,6 @@ import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
 import '../telas/financas/tela_financas.dart';
-import '../telas/pessoas/tela_pessoas.dart';
 import 'extras.dart';
 import 'provedores.dart';
 import 'rotina.dart';
@@ -279,18 +279,29 @@ class _PrincipalState extends ConsumerState<Principal> {
         0 => const TelaInicio(),
         1 => const TelaContas(),
         2 => const TelaFinancas(),
-        3 => const TelaPessoas(),
-        _ => const TelaGrupos(),
+        _ => const TelaPessoasEGrupos(),
       },
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _aba,
-        onDestinationSelected: (aba) => setState(() => _aba = aba),
+        selectedIndex: _aba < 2 ? _aba : _aba + 1,
+        onDestinationSelected: (destino) {
+          if (destino == 2) {
+            abrirNovaConta(context);
+            return;
+          }
+          setState(() => _aba = destino < 2 ? destino : destino - 1);
+        },
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Resumo'),
-          NavigationDestination(icon: Icon(Icons.receipt), label: 'Contas'),
+          NavigationDestination(icon: Icon(Icons.home), label: 'Início'),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long),
+            label: 'Movimentos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.add_circle, size: 36),
+            label: 'Adicionar',
+          ),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Finanças'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),
-          NavigationDestination(icon: Icon(Icons.luggage), label: 'Grupos'),
         ],
       ),
     );

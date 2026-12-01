@@ -387,3 +387,13 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - `pessoas.chave_pix`: aparece no extrato com botão de copiar e como atalho no campo Pix do boleto.
 - Campo do código de barras: ao apagar dígitos, não interpreta o código parcial; se valor e vencimento tinham vindo do código, voltam ao que eram antes.
 - Finanças: filtro "Ver por quem paga" com contas e cobranças do mês daquela pessoa.
+
+## Fluxo novo (2.6.0)
+
+- Abas: Início, Movimentos, Adicionar (abre o menu, não troca de aba), Finanças e Pessoas (com Pessoas e Grupos em abas internas).
+- Adicionar reúne todos os cadastros: conta a pagar, ler código de barras (câmera direto para o formulário), cobrar alguém, entrada, gasto de grupo (escolhe o grupo aberto ou cria um), guardar na reserva, cartão e Gmail. Os botões flutuantes de Início, Movimentos e Finanças saíram.
+- Movimentos substitui Contas: filtros Tudo, A pagar, A receber, Entradas, Cartões e Pagas; filtro por pessoa e por categoria; lista e calendário na mesma tela. Em Cartões, cada fatura abre mostrando as compras do mês.
+- Deslizar um item para a direita marca como pago ou recebido (ou desfaz); para a esquerda abre o item.
+- "Pagar agora" nas contas que são suas: copia o código ou o Pix e pergunta se já pagou.
+- Finanças ganha o quadro "Fechamento do mês": pagas, em atraso, a vencer, recebido e falta receber.
+- Menu da conta (todas as abas): Aparência, Cartões, Categorias, Minhas chaves Pix, Ajustes e Sair.

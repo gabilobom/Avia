@@ -58,11 +58,6 @@ class TelaFinancas extends ConsumerWidget {
         subtitulo: 'Seu mês em resumo',
         acoes: [MenuDaConta()],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => abrirTela(context, const FormularioEntrada()),
-        icon: const Icon(Icons.add),
-        label: const Text('Entrada'),
-      ),
       body: dados == null
           ? const Center(child: CircularProgressIndicator())
           : _conteudo(context, ref, dados),
@@ -110,6 +105,7 @@ class TelaFinancas extends ConsumerWidget {
       children: [
         const SeletorDeMes(),
         _FiltroDePessoa(dados: dados, mes: mes),
+        _Fechamento(dados: dados, mes: mes, financas: f),
         _Quadro('Saldo previsto', [
           ('Entradas', f.entradas),
           ('A receber do cartão', f.reembolsavel),
@@ -340,5 +336,42 @@ class _FiltroDePessoa extends ConsumerWidget {
           ]),
       ],
     );
+  }
+}
+
+class _Fechamento extends ConsumerWidget {
+  const _Fechamento({
+    required this.dados,
+    required this.mes,
+    required this.financas,
+  });
+
+  final DadosFinanceiros dados;
+  final DateTime mes;
+  final Financas financas;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hoje = ref.watch(hojeProvider);
+    final competencia = competenciaDe(mes);
+    final doMes = [
+      for (final item in dados.boletos)
+        if (competenciaDe(item.boleto.vencimento) == competencia) item.boleto,
+    ];
+    int soma(bool Function(Boleto) filtro) =>
+        doMes.where(filtro).fold(0, (s, b) => s + (b.valorCentavos ?? 0));
+    final atrasadas = doMes.where(
+      (b) => b.pagoEm == null && b.vencimento.isBefore(hoje),
+    );
+    return _Quadro('Fechamento de ${nomeDoMes(mes)}', [
+      ('Contas pagas', soma((b) => b.pagoEm != null)),
+      ('Em atraso (${atrasadas.length})', soma((b) => atrasadas.contains(b))),
+      (
+        'A vencer',
+        soma((b) => b.pagoEm == null && !b.vencimento.isBefore(hoje)),
+      ),
+      ('Recebido', financas.recebidoNoMes),
+      ('Falta receber', financas.aReceber),
+    ]);
   }
 }

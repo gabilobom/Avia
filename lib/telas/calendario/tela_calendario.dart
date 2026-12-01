@@ -10,14 +10,24 @@ import '../comum/seletor_de_mes.dart';
 
 const _diasDaSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-class TelaCalendario extends ConsumerStatefulWidget {
+class TelaCalendario extends StatelessWidget {
   const TelaCalendario({super.key});
 
   @override
-  ConsumerState<TelaCalendario> createState() => _TelaCalendarioState();
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Calendário')),
+    body: const SafeArea(child: CalendarioDoMes()),
+  );
 }
 
-class _TelaCalendarioState extends ConsumerState<TelaCalendario> {
+class CalendarioDoMes extends ConsumerStatefulWidget {
+  const CalendarioDoMes({super.key});
+
+  @override
+  ConsumerState<CalendarioDoMes> createState() => _CalendarioDoMesState();
+}
+
+class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
   DateTime? _dia;
 
   @override
@@ -60,72 +70,66 @@ class _TelaCalendarioState extends ConsumerState<TelaCalendario> {
               if (c.cobranca.vencimento == escolhido) ItemCobranca(c),
           ];
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Calendário')),
-      body: SafeArea(
-        child: ListView(
-          children: [
-            const SeletorDeMes(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: GridView.count(
-                crossAxisCount: 7,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                childAspectRatio: 0.8,
-                children: [
-                  for (final letra in _diasDaSemana)
-                    Center(
-                      child: Text(
-                        letra,
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                    ),
-                  for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
-                  for (var dia = 1; dia <= dias; dia++)
-                    _Dia(
-                      dia: dia,
-                      marca: porDia[dia],
-                      ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
-                      atrasado:
-                          (porDia[dia]?.aberto ?? false) &&
-                          DateTime(mes.year, mes.month, dia).isBefore(hoje),
-                      selecionado: escolhido?.day == dia,
-                      cores: cores,
-                      aoTocar: () => setState(
-                        () => _dia = DateTime(mes.year, mes.month, dia),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (escolhido == null)
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Toque em um dia para ver as contas.',
-                  textAlign: TextAlign.center,
+    return ListView(
+      children: [
+        const SeletorDeMes(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 0.8,
+            children: [
+              for (final letra in _diasDaSemana)
+                Center(
+                  child: Text(
+                    letra,
+                    style: Theme.of(context).textTheme.labelLarge,
+                  ),
                 ),
-              )
-            else ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-                child: Text(
-                  formatarData(escolhido),
-                  style: Theme.of(context).textTheme.titleLarge,
+              for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
+              for (var dia = 1; dia <= dias; dia++)
+                _Dia(
+                  dia: dia,
+                  marca: porDia[dia],
+                  ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
+                  atrasado:
+                      (porDia[dia]?.aberto ?? false) &&
+                      DateTime(mes.year, mes.month, dia).isBefore(hoje),
+                  selecionado: escolhido?.day == dia,
+                  cores: cores,
+                  aoTocar: () =>
+                      setState(() => _dia = DateTime(mes.year, mes.month, dia)),
                 ),
-              ),
-              if (itens.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text('Nada neste dia.'),
-                ),
-              ...itens,
             ],
-            const SizedBox(height: 24),
-          ],
+          ),
         ),
-      ),
+        if (escolhido == null)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Toque em um dia para ver as contas.',
+              textAlign: TextAlign.center,
+            ),
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              formatarData(escolhido),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
+          if (itens.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(16),
+              child: Text('Nada neste dia.'),
+            ),
+          ...itens,
+        ],
+        const SizedBox(height: 24),
+      ],
     );
   }
 }

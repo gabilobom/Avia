@@ -4,10 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
 import '../ajustes/tela_ajustes.dart';
+import '../ajustes/tela_cartoes.dart';
+import '../ajustes/tela_categorias.dart';
+import '../ajustes/tela_chaves.dart';
 import 'componentes.dart';
 import 'cores.dart';
 
-enum _Opcao { aparencia, ajustes, sair }
+enum _Opcao { aparencia, cartoes, categorias, chaves, ajustes, sair }
 
 void abrirAparencia(BuildContext context) {
   showModalBottomSheet<void>(
@@ -110,6 +113,12 @@ class MenuDaConta extends ConsumerWidget {
         switch (opcao) {
           case _Opcao.aparencia:
             abrirAparencia(context);
+          case _Opcao.cartoes:
+            abrirTela(context, const TelaCartoes());
+          case _Opcao.categorias:
+            abrirTela(context, const TelaCategorias());
+          case _Opcao.chaves:
+            abrirTela(context, const TelaChaves());
           case _Opcao.ajustes:
             abrirTela(context, const TelaAjustes());
           case _Opcao.sair:
@@ -131,6 +140,27 @@ class MenuDaConta extends ConsumerWidget {
           child: ListTile(
             leading: Icon(Icons.palette),
             title: Text('Aparência'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: _Opcao.cartoes,
+          child: ListTile(
+            leading: Icon(Icons.credit_card),
+            title: Text('Cartões'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: _Opcao.categorias,
+          child: ListTile(
+            leading: Icon(Icons.label),
+            title: Text('Categorias'),
+          ),
+        ),
+        const PopupMenuItem(
+          value: _Opcao.chaves,
+          child: ListTile(
+            leading: Icon(Icons.pix),
+            title: Text('Minhas chaves Pix'),
           ),
         ),
         const PopupMenuItem(

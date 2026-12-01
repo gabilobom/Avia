@@ -16,6 +16,7 @@ import '../captura/tela_codigo_de_barras.dart';
 import '../captura/tela_leitor.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
+import 'pagar_agora.dart';
 
 enum _Exclusao { somente, eProximos, todos }
 
@@ -339,6 +340,12 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
       aoSalvar: _salvar,
       aoExcluir: _boleto == null || _boleto.cartaoId != null ? null : _excluir,
       campos: [
+        if (widget.item case final item? when podePagarAgora(item))
+          FilledButton.icon(
+            onPressed: () => pagarAgora(context, ref, item),
+            icon: Icon(item.ehPix ? Icons.pix : Icons.payments),
+            label: const Text('Pagar agora'),
+          ),
         TextFormField(
           controller: _descricao,
           maxLength: 120,

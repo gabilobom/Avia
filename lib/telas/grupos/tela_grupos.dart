@@ -10,15 +10,19 @@ import 'formulario_grupo.dart';
 import 'tela_grupo.dart';
 
 class TelaGrupos extends ConsumerWidget {
-  const TelaGrupos({super.key});
+  const TelaGrupos({super.key, this.embutida = false});
+
+  final bool embutida;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Grupos e viagens'),
-        actions: const [MenuDaConta()],
-      ),
+      appBar: embutida
+          ? null
+          : AppBar(
+              title: const Text('Grupos e viagens'),
+              actions: const [MenuDaConta()],
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioGrupo()),
         icon: const Icon(Icons.group_add),

@@ -133,7 +133,12 @@ class CartaoDeLancamento extends StatelessWidget {
     required this.acoes,
     required this.aoTocar,
     this.cor,
+    this.aoDeslizar,
+    this.rotuloDoDeslize = 'Pago',
   });
+
+  final VoidCallback? aoDeslizar;
+  final String rotuloDoDeslize;
 
   final Color? cor;
 
@@ -152,7 +157,7 @@ class CartaoDeLancamento extends StatelessWidget {
     final prazo = quitado
         ? null
         : etiquetaDoPrazo(vencimento: vencimento, hoje: hoje);
-    return Card(
+    final cartao = Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -241,6 +246,47 @@ class CartaoDeLancamento extends StatelessWidget {
           ),
         ),
       ),
+    );
+    final deslizar = aoDeslizar;
+    if (deslizar == null) return cartao;
+    Widget fundo(Color cor, IconData icone, String rotulo, Alignment lado) =>
+        Container(
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          decoration: BoxDecoration(
+            color: cor,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          alignment: lado,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [Icon(icone), Text(rotulo)],
+          ),
+        );
+    return Dismissible(
+      key: ValueKey('deslize $titulo $vencimento $detalhes'),
+      background: fundo(
+        tema.colorScheme.secondaryContainer,
+        quitado ? Icons.undo : Icons.check_circle,
+        quitado ? 'Desfazer' : rotuloDoDeslize,
+        Alignment.centerLeft,
+      ),
+      secondaryBackground: fundo(
+        tema.colorScheme.surfaceContainerHighest,
+        Icons.edit,
+        'Abrir',
+        Alignment.centerRight,
+      ),
+      confirmDismiss: (direcao) async {
+        if (direcao == DismissDirection.startToEnd) {
+          deslizar();
+        } else {
+          aoTocar();
+        }
+        return false;
+      },
+      child: cartao,
     );
   }
 }

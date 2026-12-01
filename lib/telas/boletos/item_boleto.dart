@@ -11,6 +11,7 @@ import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import 'envio_boleto.dart';
 import 'formulario_boleto.dart';
+import 'pagar_agora.dart';
 
 class ItemBoleto extends ConsumerWidget {
   const ItemBoleto(this.item, {super.key});
@@ -62,6 +63,7 @@ class ItemBoleto extends ConsumerWidget {
     return CartaoDeLancamento(
       vencimento: boleto.vencimento,
       cor: corDe(cor),
+      aoDeslizar: alternarPagamento,
       hoje: ref.watch(hojeProvider),
       quitado: paga,
       titulo: boleto.descricao,
@@ -69,7 +71,13 @@ class ItemBoleto extends ConsumerWidget {
       situacao: situacaoDoBoleto(item).rotulo,
       aoTocar: () => abrirTela(context, FormularioBoleto(item: item)),
       acoes: [
-        if (!paga && item.ehPix)
+        if (podePagarAgora(item))
+          IconButton(
+            tooltip: 'Pagar agora',
+            onPressed: () => pagarAgora(context, ref, item),
+            icon: Icon(item.ehPix ? Icons.pix : Icons.payments),
+          )
+        else if (!paga && item.ehPix)
           IconButton(
             tooltip: 'Copiar Pix',
             onPressed: copiarPix,

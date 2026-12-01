@@ -16,7 +16,6 @@ import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
 import 'alertas.dart';
 import '../comum/seletor_de_mes.dart';
-import '../contas/nova_conta.dart';
 
 class TelaInicio extends ConsumerWidget {
   const TelaInicio({super.key});
@@ -63,7 +62,6 @@ class TelaInicio extends ConsumerWidget {
           const MenuDaConta(),
         ],
       ),
-      floatingActionButton: const BotaoNovaConta(),
       body: Carregado(
         valor: dados,
         construir: (dados) {
@@ -78,7 +76,7 @@ class TelaInicio extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Resumo',
+                      'Início',
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
                   ],

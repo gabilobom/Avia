@@ -62,6 +62,8 @@ class ItemCobranca extends ConsumerWidget {
     return CartaoDeLancamento(
       vencimento: cobranca.vencimento,
       cor: corDe(cor),
+      aoDeslizar: alternarRecebimento,
+      rotuloDoDeslize: 'Recebido',
       hoje: ref.watch(hojeProvider),
       quitado: recebida,
       titulo: '${item.pessoa.nome} · ${item.titulo}',

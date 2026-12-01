@@ -10,7 +10,9 @@ import 'formulario_pessoa.dart';
 import 'tela_extrato.dart';
 
 class TelaPessoas extends ConsumerWidget {
-  const TelaPessoas({super.key});
+  const TelaPessoas({super.key, this.embutida = false});
+
+  final bool embutida;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -22,18 +24,20 @@ class TelaPessoas extends ConsumerWidget {
             .length ??
         0;
     return Scaffold(
-      appBar: Cabecalho(
-        titulo: 'Pessoas',
-        subtitulo: '$quantidade cadastrada(s)',
-        acoes: [
-          IconButton(
-            tooltip: 'Minhas chaves Pix',
-            onPressed: () => abrirTela(context, const TelaChaves()),
-            icon: const Icon(Icons.pix),
-          ),
-          const MenuDaConta(),
-        ],
-      ),
+      appBar: embutida
+          ? null
+          : Cabecalho(
+              titulo: 'Pessoas',
+              subtitulo: '$quantidade cadastrada(s)',
+              acoes: [
+                IconButton(
+                  tooltip: 'Minhas chaves Pix',
+                  onPressed: () => abrirTela(context, const TelaChaves()),
+                  icon: const Icon(Icons.pix),
+                ),
+                const MenuDaConta(),
+              ],
+            ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioPessoa()),
         icon: const Icon(Icons.person_add),

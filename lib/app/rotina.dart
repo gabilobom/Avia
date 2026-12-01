@@ -1,3 +1,6 @@
+import '../servicos/web.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -6,10 +9,12 @@ import '../servicos/arquivos.dart';
 import '../servicos/avisos.dart';
 import 'provedores.dart';
 
-final avisosProvider = Provider<Avisos>((ref) => AvisosDoAparelho());
+final avisosProvider = Provider<Avisos>(
+  (ref) => kIsWeb ? AvisosDaWeb() : AvisosDoAparelho(),
+);
 
 final arquivosProvider = Provider<ArquivosDeBackup>(
-  (ref) => ArquivosDoAparelho(),
+  (ref) => kIsWeb ? ArquivosDaWeb() : ArquivosDoAparelho(),
 );
 
 final agoraProvider = Provider<DateTime Function()>((ref) => DateTime.now);

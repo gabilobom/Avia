@@ -397,3 +397,12 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - "Pagar agora" nas contas que são suas: copia o código ou o Pix e pergunta se já pagou.
 - Finanças ganha o quadro "Fechamento do mês": pagas, em atraso, a vencer, recebido e falta receber.
 - Menu da conta (todas as abas): Aparência, Cartões, Categorias, Minhas chaves Pix, Ajustes e Sair.
+
+## 3.0: Firestore como fonte da verdade e versão web
+
+- Cada registro novo recebe um id sorteado entre 2^44 e 2^53 (`lib/dados/ids.dart`), único entre aparelhos e seguro para o navegador.
+- Envio: gatilhos temporários (`CREATE TEMP TRIGGER`, recriados ao abrir o banco) anotam alterações em `fila_de_envio`; o envio grava `usuarios/<uid>/<tabela>/<id>` com `_em` (hora do servidor) e `_aparelho`. Exclusão vira documento com `_apagado: true`.
+- Recebimento: enquanto o app está aberto, uma escuta por tabela pede só documentos com `_em` depois do último aplicado (guardado por tabela). As mudanças entram com os gatilhos pausados (`controle_da_nuvem.aplicando`) e chaves estrangeiras desligadas durante a aplicação. Alteração local ainda não enviada vence a remota.
+- Conflito de índice único (mesma conta gerada em dois aparelhos): fica o registro de menor id; o outro é apagado e a exclusão é enviada.
+- Nuvem ligada por padrão; o primeiro envio manda tudo o que já existe no aparelho.
+- Versão web (Flutter web + drift com `sqlite3.wasm` e `drift_worker.js` em `web/`): avisos, widget, bloqueio, leitura de PDF e compartilhamento de outros apps ficam desativados; login por janela do Google (`signInWithPopup`); backup vira download. Publicação pelo GitHub Actions em `.github/workflows/web.yml`, com a configuração web do Firebase nos segredos `FIREBASE_API_KEY`, `FIREBASE_APP_ID` e `FIREBASE_SENDER_ID`.

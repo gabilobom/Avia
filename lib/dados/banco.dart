@@ -35,7 +35,16 @@ part 'banco.g.dart';
 class Banco extends _$Banco {
   Banco(super.executor);
 
-  Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
+  Banco.noAparelho(String nome)
+    : super(
+        driftDatabase(
+          name: nome,
+          web: DriftWebOptions(
+            sqlite3Wasm: Uri.parse('sqlite3.wasm'),
+            driftWorker: Uri.parse('drift_worker.js'),
+          ),
+        ),
+      );
 
   @override
   int get schemaVersion => 10;

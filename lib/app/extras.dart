@@ -1,3 +1,7 @@
+import '../servicos/web.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,12 +40,14 @@ final tamanhoDosAnexosProvider = StreamProvider<int>(
   (ref) => ref.watch(repositorioProvider).observarTamanhoDosAnexos(),
 );
 
-final bloqueioProvider = Provider<Bloqueio>((ref) => BloqueioDoAparelho());
+final bloqueioProvider = Provider<Bloqueio>(
+  (ref) => kIsWeb ? BloqueioDaWeb() : BloqueioDoAparelho(),
+);
 
 final nuvemProvider = Provider<Nuvem>((ref) => NuvemGoogle());
 
 final compartilhadosProvider = Provider<Compartilhados>(
-  (ref) => CompartilhadosDoAndroid(),
+  (ref) => kIsWeb ? CompartilhadosDaWeb() : CompartilhadosDoAndroid(),
 );
 
 class Preferencia extends AsyncNotifier<bool> {
@@ -63,7 +69,9 @@ class Preferencia extends AsyncNotifier<bool> {
   }
 }
 
-final widgetDaTelaProvider = Provider<WidgetDaTela>((ref) => WidgetDoAndroid());
+final widgetDaTelaProvider = Provider<WidgetDaTela>(
+  (ref) => kIsWeb ? WidgetDaWeb() : WidgetDoAndroid(),
+);
 
 final resumoDaTelaProvider = Provider<({String titulo, String detalhe})?>((
   ref,

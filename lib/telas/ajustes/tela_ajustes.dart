@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -240,7 +241,12 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
             ),
             const SizedBox(height: 8),
             Text('Avisos', style: textos.titleLarge),
-            if (config != null) ...[
+            if (kIsWeb)
+              const Text(
+                'Os avisos de vencimento funcionam no app Android. Na versão '
+                'web, confira o Início.',
+              ),
+            if (config != null && !kIsWeb) ...[
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Receber lembretes'),

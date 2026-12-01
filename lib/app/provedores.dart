@@ -1,3 +1,6 @@
+import '../servicos/web.dart';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,7 +70,7 @@ final modoDoTemaProvider = NotifierProvider<ModoDoTema, ThemeMode>(
 );
 
 final autenticacaoProvider = Provider<Autenticacao>(
-  (ref) => AutenticacaoGoogle(),
+  (ref) => kIsWeb ? AutenticacaoDaWeb() : AutenticacaoGoogle(),
 );
 
 typedef Sessao = ({Usuario usuario, String nomeDoBanco});
@@ -192,7 +195,9 @@ final anexosProvider = StreamProvider.autoDispose
           .observarAnexos(boletoId: dono.boletoId, cobrancaId: dono.cobrancaId),
     );
 
-final aparelhoProvider = Provider<Aparelho>((ref) => AparelhoAndroid());
+final aparelhoProvider = Provider<Aparelho>(
+  (ref) => kIsWeb ? AparelhoDaWeb() : AparelhoAndroid(),
+);
 
 final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(
   (ref) => ref.watch(repositorioProvider).observarCobrancas(),

@@ -1,4 +1,5 @@
 import '../core/datas.dart';
+import '../dados/tabelas.dart' show Frequencia;
 
 const mesesAFrente = 1;
 const _limiteDeMeses = 24;
@@ -24,3 +25,48 @@ DateTime dataNaCompetencia(String competencia, int dia) {
 }
 
 String maiorCompetencia(String a, String b) => a.compareTo(b) >= 0 ? a : b;
+
+String chaveDaOcorrencia(Frequencia frequencia, DateTime data) =>
+    switch (frequencia) {
+      Frequencia.diaria || Frequencia.semanal => dataParaTexto(data),
+      Frequencia.mensal || Frequencia.anual => competenciaDe(data),
+    };
+
+DateTime dataDaOcorrencia(Frequencia frequencia, String chave, int dia) =>
+    chave.length == 10 ? DateTime.parse(chave) : dataNaCompetencia(chave, dia);
+
+const _limiteDeOcorrencias = 60;
+
+List<String> ocorrenciasPendentes(
+  Frequencia frequencia,
+  String ultima,
+  DateTime hoje,
+) {
+  switch (frequencia) {
+    case Frequencia.mensal:
+      return competenciasPendentes(ultima.substring(0, 7), hoje);
+    case Frequencia.anual:
+      final limite = DateTime(hoje.year, hoje.month + mesesAFrente);
+      final partida = _inicioDe(ultima.substring(0, 7));
+      return [
+        for (var i = 1; i <= 5; i++)
+          if (!DateTime(partida.year + i, partida.month).isAfter(limite))
+            competenciaDe(DateTime(partida.year + i, partida.month)),
+      ];
+    case Frequencia.diaria:
+    case Frequencia.semanal:
+      final passo = frequencia == Frequencia.diaria ? 1 : 7;
+      final limite = somarDias(
+        somenteDia(hoje),
+        frequencia == Frequencia.diaria ? 3 : 14,
+      );
+      var data = DateTime.parse(ultima.length == 7 ? '$ultima-01' : ultima);
+      final pendentes = <String>[];
+      for (var i = 0; i < _limiteDeOcorrencias; i++) {
+        data = somarDias(data, passo);
+        if (data.isAfter(limite)) break;
+        pendentes.add(dataParaTexto(data));
+      }
+      return pendentes;
+  }
+}

@@ -34,6 +34,34 @@ class ModoDoTema extends Notifier<ThemeMode> {
   }
 }
 
+class CorDoTema extends Notifier<int?> {
+  static const _chave = 'tema_cor';
+
+  @override
+  int? build() {
+    _carregar();
+    return null;
+  }
+
+  Future<void> _carregar() async {
+    final preferencias = await SharedPreferences.getInstance();
+    if (!ref.mounted) return;
+    state = preferencias.getInt(_chave);
+  }
+
+  Future<void> escolher(int? cor) async {
+    state = cor;
+    final preferencias = await SharedPreferences.getInstance();
+    if (cor == null) {
+      await preferencias.remove(_chave);
+    } else {
+      await preferencias.setInt(_chave, cor);
+    }
+  }
+}
+
+final corDoTemaProvider = NotifierProvider<CorDoTema, int?>(CorDoTema.new);
+
 final modoDoTemaProvider = NotifierProvider<ModoDoTema, ThemeMode>(
   ModoDoTema.new,
 );

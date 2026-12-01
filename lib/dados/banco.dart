@@ -5,7 +5,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tabelas.dart';
 
-export 'tabelas.dart' show QuemArca, TipoDeAnexo, TipoDeEntrada;
+export 'tabelas.dart' show Frequencia, QuemArca, TipoDeAnexo, TipoDeEntrada;
 
 part 'banco.g.dart';
 
@@ -38,7 +38,7 @@ class Banco extends _$Banco {
   Banco.noAparelho(String nome) : super(driftDatabase(name: nome));
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,6 +100,13 @@ class Banco extends _$Banco {
         await m.addColumn(categorias, categorias.cor);
       }
       if (de < 9) await m.createTable(filaDeEnvio);
+      if (de < 10) await m.addColumn(pessoas, pessoas.chavePix);
+      if (de >= 3 && de < 10) {
+        await m.addColumn(recorrencias, recorrencias.frequencia);
+      }
+      if (de >= 4 && de < 10) {
+        await m.addColumn(entradas, entradas.frequencia);
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

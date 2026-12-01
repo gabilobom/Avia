@@ -13,6 +13,7 @@ import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
 import '../ajustes/tela_categorias.dart';
 import '../comum/componentes.dart';
+import '../comum/menu_da_conta.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_entrada.dart';
 import 'graficos.dart';
@@ -55,6 +56,7 @@ class TelaFinancas extends ConsumerWidget {
       appBar: const Cabecalho(
         titulo: 'Finanças',
         subtitulo: 'Seu mês em resumo',
+        acoes: [MenuDaConta()],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioEntrada()),
@@ -107,6 +109,7 @@ class TelaFinancas extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
       children: [
         const SeletorDeMes(),
+        _FiltroDePessoa(dados: dados, mes: mes),
         _Quadro('Saldo previsto', [
           ('Entradas', f.entradas),
           ('A receber do cartão', f.reembolsavel),
@@ -266,6 +269,76 @@ class _Quadro extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FiltroDePessoa extends ConsumerWidget {
+  const _FiltroDePessoa({required this.dados, required this.mes});
+
+  final DadosFinanceiros dados;
+  final DateTime mes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pessoas = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
+        .where((p) => p.ativo)
+        .toList();
+    final escolhida = ref.watch(pessoaDasFinancasProvider);
+    final pessoa = pessoas.where((p) => p.id == escolhida).firstOrNull;
+    final competencia = competenciaDe(mes);
+    bool noMes(DateTime data) => competenciaDe(data) == competencia;
+    final boletos = [
+      if (pessoa != null)
+        for (final item in dados.boletos)
+          if (item.boleto.responsavelId == pessoa.id &&
+              noMes(item.boleto.vencimento))
+            item.boleto,
+    ];
+    final cobrancas = [
+      if (pessoa != null)
+        for (final item in dados.cobrancas)
+          if (item.pessoa.id == pessoa.id && noMes(item.cobranca.vencimento))
+            item,
+    ];
+    int somaDosBoletos(bool Function(Boleto) filtro) => boletos
+        .where(filtro)
+        .fold(0, (soma, b) => soma + (b.valorCentavos ?? 0));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: DropdownButtonFormField<int?>(
+            key: ValueKey(pessoa?.id),
+            initialValue: pessoa?.id,
+            decoration: const InputDecoration(labelText: 'Ver por quem paga'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Todos')),
+              for (final p in pessoas)
+                DropdownMenuItem(
+                  value: p.id,
+                  child: Text(p.ehEu ? 'Eu' : p.nome),
+                ),
+            ],
+            onChanged: ref.read(pessoaDasFinancasProvider.notifier).escolher,
+          ),
+        ),
+        if (pessoa != null)
+          _Quadro(pessoa.ehEu ? 'Minhas contas' : 'Contas de ${pessoa.nome}', [
+            ('Contas no mês', somaDosBoletos((_) => true)),
+            ('Já pagas', somaDosBoletos((b) => b.pagoEm != null)),
+            ('Falta pagar', somaDosBoletos((b) => b.pagoEm == null)),
+            if (cobrancas.isNotEmpty) ...[
+              (
+                'Cobranças no mês',
+                cobrancas.fold(0, (soma, c) => soma + c.cobranca.valor),
+              ),
+              ('Recebido', cobrancas.fold(0, (soma, c) => soma + c.recebido)),
+              ('Falta receber', cobrancas.fold(0, (soma, c) => soma + c.saldo)),
+            ],
+          ]),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../ajustes/tela_chaves.dart';
 import '../comum/componentes.dart';
+import '../comum/menu_da_conta.dart';
 import 'formulario_pessoa.dart';
 import 'tela_extrato.dart';
 
@@ -30,6 +31,7 @@ class TelaPessoas extends ConsumerWidget {
             onPressed: () => abrirTela(context, const TelaChaves()),
             icon: const Icon(Icons.pix),
           ),
+          const MenuDaConta(),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

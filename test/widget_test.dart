@@ -246,7 +246,9 @@ void main() {
   testWidgets('troca para o tema escuro e lembra a escolha', (tester) async {
     await abrir(tester);
 
-    await tester.tap(find.byTooltip('Tema'));
+    await tester.tap(find.byTooltip('Conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aparência'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Escuro'));
     await tester.pumpAndSettle();
@@ -357,7 +359,8 @@ void main() {
     await tester.enterText(campo('Conta'), 'Internet');
     await tocar(find.text('Toque para escolher'));
     await tocar(find.text('OK'));
-    await tocar(find.text('Repetir todo mês'));
+    await tocar(find.text('Não repete'));
+    await tocar(find.text('Todo mês').last);
     await tocar(find.text('Salvar'));
 
     final salvos = await banco.select(banco.boletos).get();

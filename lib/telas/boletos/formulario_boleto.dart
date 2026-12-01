@@ -17,7 +17,7 @@ import '../captura/tela_leitor.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 
-enum _Exclusao { somente, eParar }
+enum _Exclusao { somente, eProximos, todos }
 
 class BoletoInicial {
   const BoletoInicial({
@@ -109,10 +109,17 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     if (lido?.valorCentavos case final valor?) {
       _valor.text = centavosParaCampo(valor);
     }
+    _valorAntesDoCodigo = '';
+    _vencimentoAntesDoCodigo = null;
     _vencimento = lido?.vencimento;
+    _preenchidoPeloCodigo = lido != null;
   }
 
   bool? _repetirEscolhido;
+  Frequencia? _frequenciaEscolhida;
+
+  Frequencia get _frequencia =>
+      _frequenciaEscolhida ?? _recorrencia?.frequencia ?? Frequencia.mensal;
 
   Recorrencia? get _recorrencia =>
       (ref.read(recorrenciasProvider).value ?? const <Recorrencia>[])
@@ -133,16 +140,34 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   CodigoBoleto? get _lido =>
       lerCodigoBoleto(_codigo.text, ref.read(hojeProvider));
 
+  bool _preenchidoPeloCodigo = false;
+  late String _valorAntesDoCodigo = _valor.text;
+  late DateTime? _vencimentoAntesDoCodigo = _vencimento;
+
   void _aoMudarCodigo(String texto) {
     final digitos = apenasDigitos(texto);
     if (digitos == _digitosLidos) return;
+    final apagando = digitos.length < _digitosLidos.length;
     _digitosLidos = digitos;
-    final lido = _lido;
+    final lido = apagando ? null : _lido;
     setState(() {
-      if (lido?.valorCentavos case final valor?) {
+      if (lido == null) {
+        if (_preenchidoPeloCodigo) {
+          _valor.text = _valorAntesDoCodigo;
+          _vencimento = _vencimentoAntesDoCodigo;
+          _preenchidoPeloCodigo = false;
+        }
+        return;
+      }
+      if (!_preenchidoPeloCodigo) {
+        _valorAntesDoCodigo = _valor.text;
+        _vencimentoAntesDoCodigo = _vencimento;
+      }
+      if (lido.valorCentavos case final valor?) {
         _valor.text = centavosParaCampo(valor);
       }
-      _vencimento = lido?.vencimento ?? _vencimento;
+      _vencimento = lido.vencimento ?? _vencimento;
+      _preenchidoPeloCodigo = true;
     });
   }
 
@@ -226,6 +251,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               _repetirEscolhido ??
               ((_recorrencia?.ativa ?? false) ? true : null),
           hoje: hoje,
+          frequencia: _frequencia,
         )
         .then((id) async {
           final inicial = widget.inicial;
@@ -245,36 +271,51 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     final navegador = Navigator.of(context);
     final repositorio = ref.read(repositorioProvider);
     final recorrencia = _recorrencia;
-    final repete = recorrencia?.ativa ?? false;
     final escolha = await showDialog<_Exclusao>(
       context: context,
       builder: (dialogo) => AlertDialog(
         title: const Text('Excluir?'),
         content: Text(
-          repete ? 'Este boleto se repete todo mês.' : 'O boleto será apagado.',
+          recorrencia != null
+              ? 'Este boleto faz parte de uma repetição.'
+              : 'O boleto será apagado.',
         ),
+        actionsOverflowDirection: VerticalDirection.up,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogo),
             child: const Text('Cancelar'),
           ),
-          if (repete)
+          if (recorrencia != null) ...[
             TextButton(
-              onPressed: () => Navigator.pop(dialogo, _Exclusao.eParar),
-              child: const Text('Excluir e parar'),
+              onPressed: () => Navigator.pop(dialogo, _Exclusao.todos),
+              child: const Text('Todos da repetição'),
             ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogo, _Exclusao.eProximos),
+              child: const Text('Este e os próximos'),
+            ),
+          ],
           FilledButton(
             onPressed: () => Navigator.pop(dialogo, _Exclusao.somente),
-            child: Text(repete ? 'Só este' : 'Excluir'),
+            child: Text(recorrencia != null ? 'Só este' : 'Excluir'),
           ),
         ],
       ),
     );
-    if (escolha == null) return;
-    if (escolha == _Exclusao.eParar) {
-      await repositorio.pararRepeticao(recorrencia!.id);
+    switch (escolha) {
+      case null:
+        return;
+      case _Exclusao.somente:
+        await repositorio.excluirBoleto(_boleto!.id);
+      case _Exclusao.eProximos:
+        await repositorio.excluirSerie(
+          recorrencia!.id,
+          aPartirDe: _boleto!.vencimento,
+        );
+      case _Exclusao.todos:
+        await repositorio.excluirSerie(recorrencia!.id);
     }
-    await repositorio.excluirBoleto(_boleto!.id);
     navegador.pop();
   }
 
@@ -388,6 +429,19 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           ),
           validator: (texto) => validarPixDePagamento(texto!),
         ),
+        if (pessoas.where((p) => p.chavePix != null && !p.ehEu).toList()
+            case final comPix when comPix.isNotEmpty)
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final pessoa in comPix)
+                ActionChip(
+                  avatar: const Icon(Icons.pix, size: 18),
+                  label: Text('Pix de ${pessoa.nome}'),
+                  onPressed: () => setState(() => _pix.text = pessoa.chavePix!),
+                ),
+            ],
+          ),
         CampoCategoria(
           id: _categoriaId,
           aoMudar: (id) => setState(() => _categoriaId = id),
@@ -409,12 +463,25 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           }),
         ),
         if (_boleto?.cartaoId == null)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Repetir todo mês'),
-            subtitle: const Text('Cria o próximo já como falta o código'),
-            value: _repetir,
-            onChanged: (valor) => setState(() => _repetirEscolhido = valor),
+          DropdownButtonFormField<Frequencia?>(
+            key: ValueKey((_repetir, _frequencia)),
+            initialValue: _repetir ? _frequencia : null,
+            decoration: const InputDecoration(
+              labelText: 'Repetir',
+              helperText: 'As próximas entram sozinhas, como falta o código',
+            ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Não repete')),
+              for (final frequencia in Frequencia.values)
+                DropdownMenuItem(
+                  value: frequencia,
+                  child: Text(frequencia.rotulo),
+                ),
+            ],
+            onChanged: (frequencia) => setState(() {
+              _repetirEscolhido = frequencia != null;
+              if (frequencia != null) _frequenciaEscolhida = frequencia;
+            }),
           ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

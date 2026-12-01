@@ -377,3 +377,13 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Limite próprio de 14 mil gravações por dia (70% das 20 mil gratuitas); o resto espera o dia seguinte. Ajustes mostra espaço estimado e gravações do dia.
 - "Restaurar da nuvem" só roda em aparelho sem contas lançadas e limpa a fila depois.
 - Desligado por padrão. Precisa do banco criado no console (southamerica-east1) e das regras de `firestore.rules`.
+
+## Repetições, cor do tema e Pix das pessoas (2.5.0)
+
+- Repetição com frequência (`Frequencia`: diária, semanal, mensal, anual) em boletos (`recorrencias.frequencia`) e entradas (`entradas.frequencia`). Mensal e anual usam a chave `AAAA-MM`; diária e semanal usam a data `AAAA-MM-DD`. Diária gera até 3 dias à frente, semanal até 14, mensal e anual até o mês seguinte.
+- Trocar a frequência apaga as próximas ainda não pagas e recomeça a série a partir da conta editada.
+- Exclusão: "Só este", "Este e os próximos" (apaga a partir do vencimento e para a série) ou "Todos da repetição" (apaga a série inteira). Entradas: "Só esta" ou "Todas da repetição".
+- Cor do tema (`tema_cor`): a semente gera o esquema de cores claro e escuro; sem escolha, fica o marrom e ouro original. Aparência e Ajustes ficam no menu da conta, presente em todas as abas.
+- `pessoas.chave_pix`: aparece no extrato com botão de copiar e como atalho no campo Pix do boleto.
+- Campo do código de barras: ao apagar dígitos, não interpreta o código parcial; se valor e vencimento tinham vindo do código, voltam ao que eram antes.
+- Finanças: filtro "Ver por quem paga" com contas e cobranças do mês daquela pessoa.

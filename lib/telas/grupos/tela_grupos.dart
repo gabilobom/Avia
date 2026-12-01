@@ -5,6 +5,7 @@ import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
+import '../comum/menu_da_conta.dart';
 import 'formulario_grupo.dart';
 import 'tela_grupo.dart';
 
@@ -14,7 +15,10 @@ class TelaGrupos extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Grupos e viagens')),
+      appBar: AppBar(
+        title: const Text('Grupos e viagens'),
+        actions: const [MenuDaConta()],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => abrirTela(context, const FormularioGrupo()),
         icon: const Icon(Icons.group_add),

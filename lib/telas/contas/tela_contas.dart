@@ -10,6 +10,7 @@ import '../calendario/tela_calendario.dart';
 import '../comum/componentes.dart';
 import '../comum/seletor_de_mes.dart';
 import '../ajustes/tela_categorias.dart';
+import '../comum/menu_da_conta.dart';
 import 'nova_conta.dart';
 
 enum FiltroDeContas {
@@ -106,6 +107,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
             onPressed: () => abrirTela(context, const TelaCategorias()),
             icon: const Icon(Icons.label),
           ),
+          const MenuDaConta(),
         ],
       ),
       floatingActionButton: const BotaoNovaConta(),

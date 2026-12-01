@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -58,6 +59,28 @@ class TelaExtrato extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 16),
           children: [
+            if (atual.chavePix case final chave?)
+              Card(
+                margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: ListTile(
+                  leading: const Icon(Icons.pix),
+                  title: Text('Pix de ${atual.nome}'),
+                  subtitle: Text(chave),
+                  trailing: IconButton(
+                    tooltip: 'Copiar Pix',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () async {
+                      final mensageiro = ScaffoldMessenger.of(context);
+                      await Clipboard.setData(ClipboardData(text: chave));
+                      mensageiro.showSnackBar(
+                        const SnackBar(
+                          content: Text('Pix copiado. Cole no app do banco.'),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
             Card(
               margin: const EdgeInsets.all(16),
               child: Column(

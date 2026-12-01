@@ -138,7 +138,10 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
     conteudo = ConteudoDoBackup(
       criadoEm: DateTime.parse(dados['criadoEm'] as String),
       pessoas: ler('pessoas', Pessoa.fromJson),
-      recorrencias: ler('recorrencias', Recorrencia.fromJson),
+      recorrencias: ler(
+        'recorrencias',
+        (linha) => Recorrencia.fromJson({'frequencia': 'mensal', ...linha}),
+      ),
       boletos: ler(
         'boletos',
         (linha) => Boleto.fromJson({'valorDigitado': false, ...linha}),
@@ -158,8 +161,12 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       partes: ler('partesDePagamento', ParteDePagamento.fromJson),
       entradas: ler(
         'entradas',
-        (linha) =>
-            Entrada.fromJson({'tipo': 'outro', 'repetir': false, ...linha}),
+        (linha) => Entrada.fromJson({
+          'tipo': 'outro',
+          'repetir': false,
+          'frequencia': 'mensal',
+          ...linha,
+        }),
       ),
       anexos: ler(
         'anexos',

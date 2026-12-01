@@ -29,6 +29,7 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
   late DateTime? _data = widget.entrada?.data ?? ref.read(hojeProvider);
   late TipoDeEntrada _tipo = widget.entrada?.tipo ?? TipoDeEntrada.salario;
   late bool _repetir = widget.entrada?.repetir ?? false;
+  late Frequencia _frequencia = widget.entrada?.frequencia ?? Frequencia.mensal;
 
   @override
   void dispose() {
@@ -50,6 +51,13 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
       repetir: entrada?.serieId != null || entrada?.repetir == _repetir
           ? null
           : _repetir,
+      frequencia:
+          entrada == null ||
+              (_repetir &&
+                  entrada.serieId == null &&
+                  (!entrada.repetir || entrada.frequencia != _frequencia))
+          ? _frequencia
+          : null,
     );
     await repositorio.gerarRecorrencias(hoje);
   }
@@ -67,13 +75,40 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
           : () async {
               final navegador = Navigator.of(context);
               final repositorio = ref.read(repositorioProvider);
-              if (!await confirmarExclusao(
-                context,
-                'A entrada será apagada.',
-              )) {
-                return;
+              final serie =
+                  entrada.serieId ?? (entrada.repetir ? entrada.id : null);
+              final escolha = await showDialog<bool>(
+                context: context,
+                builder: (dialogo) => AlertDialog(
+                  title: const Text('Excluir?'),
+                  content: Text(
+                    serie == null
+                        ? 'A entrada será apagada.'
+                        : 'Esta entrada faz parte de uma repetição.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogo),
+                      child: const Text('Cancelar'),
+                    ),
+                    if (serie != null)
+                      TextButton(
+                        onPressed: () => Navigator.pop(dialogo, true),
+                        child: const Text('Todas da repetição'),
+                      ),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(dialogo, false),
+                      child: Text(serie == null ? 'Excluir' : 'Só esta'),
+                    ),
+                  ],
+                ),
+              );
+              if (escolha == null) return;
+              if (escolha && serie != null) {
+                await repositorio.excluirSerieDeEntradas(serie);
+              } else {
+                await repositorio.excluirEntrada(entrada.id);
               }
-              await repositorio.excluirEntrada(entrada.id);
               navegador.pop();
             },
       campos: [
@@ -112,18 +147,29 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
           aoMudar: (data) => setState(() => _data = data),
         ),
         if (copiaDeSerie)
-          const Text('Esta entrada faz parte de uma repetição mensal.')
+          const Text('Esta entrada faz parte de uma repetição.')
         else
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Repetir todo mês'),
-            subtitle: Text(
-              _tipo == TipoDeEntrada.salario
+          DropdownButtonFormField<Frequencia?>(
+            key: ValueKey((_repetir, _frequencia)),
+            initialValue: _repetir ? _frequencia : null,
+            decoration: InputDecoration(
+              labelText: 'Repetir',
+              helperText: _tipo == TipoDeEntrada.salario
                   ? 'Avisa no dia em que o salário cai'
-                  : 'Cria a entrada do próximo mês sozinha',
+                  : 'Cria as próximas entradas sozinha',
             ),
-            value: _repetir,
-            onChanged: (valor) => setState(() => _repetir = valor),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Não repete')),
+              for (final frequencia in Frequencia.values)
+                DropdownMenuItem(
+                  value: frequencia,
+                  child: Text(frequencia.rotulo),
+                ),
+            ],
+            onChanged: (frequencia) => setState(() {
+              _repetir = frequencia != null;
+              if (frequencia != null) _frequencia = frequencia;
+            }),
           ),
       ],
     );

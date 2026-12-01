@@ -31,8 +31,11 @@ class AviaApp extends ConsumerWidget {
       locale: const Locale('pt', 'BR'),
       supportedLocales: const [Locale('pt', 'BR')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: temaAvia(Brightness.light),
-      darkTheme: temaAvia(Brightness.dark),
+      theme: temaAvia(Brightness.light, _semente(ref.watch(corDoTemaProvider))),
+      darkTheme: temaAvia(
+        Brightness.dark,
+        _semente(ref.watch(corDoTemaProvider)),
+      ),
       themeMode: ref.watch(modoDoTemaProvider),
       builder: (_, child) => GuardaDeBloqueio(child: child!),
       home: const Entrada(),
@@ -293,3 +296,5 @@ class _PrincipalState extends ConsumerState<Principal> {
     );
   }
 }
+
+Color? _semente(int? cor) => cor == null ? null : Color(cor);

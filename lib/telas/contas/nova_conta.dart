@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ajustes/tela_cartoes.dart';
 import '../boletos/formulario_boleto.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
@@ -34,6 +35,14 @@ void abrirNovaConta(BuildContext context) {
                   'Compra no meu cartão: à vista, parcelada ou dividida',
                 ),
                 onTap: () => escolher(const FormularioCompra()),
+              ),
+              ListTile(
+                leading: const Icon(Icons.credit_card),
+                title: const Text('Cartão de crédito'),
+                subtitle: const Text(
+                  'Cadastre o cartão e a fatura entra em Contas todo mês',
+                ),
+                onTap: () => escolher(const TelaCartoes()),
               ),
               ListTile(
                 leading: const Icon(Icons.luggage),

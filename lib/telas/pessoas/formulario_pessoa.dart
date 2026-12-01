@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../dados/banco.dart';
 import '../../dominio/codigo.dart';
+import '../../dominio/pix.dart';
 import '../comum/componentes.dart';
 
 class FormularioPessoa extends ConsumerStatefulWidget {
@@ -19,11 +20,13 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
   final _chave = GlobalKey<FormState>();
   late final _nome = TextEditingController(text: widget.pessoa?.nome);
   late final _telefone = TextEditingController(text: widget.pessoa?.telefone);
+  late final _pix = TextEditingController(text: widget.pessoa?.chavePix);
 
   @override
   void dispose() {
     _nome.dispose();
     _telefone.dispose();
+    _pix.dispose();
     super.dispose();
   }
 
@@ -35,6 +38,7 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
           id: widget.pessoa?.id,
           nome: _nome.text.trim(),
           telefone: telefone.isEmpty ? null : telefone,
+          chavePix: _pix.text.trim().isEmpty ? null : _pix.text.trim(),
         );
   }
 
@@ -78,6 +82,15 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
                 ? null
                 : 'Informe DDD e número, sem o 55';
           },
+        ),
+        TextFormField(
+          controller: _pix,
+          decoration: const InputDecoration(
+            labelText: 'Chave Pix (opcional)',
+            helperText: 'Para pagar esta pessoa direto pelo app',
+            prefixIcon: Icon(Icons.pix),
+          ),
+          validator: (texto) => validarPixDePagamento(texto!),
         ),
       ],
     );

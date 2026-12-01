@@ -28,6 +28,17 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
   );
 });
 
+class PessoaDasFinancas extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void escolher(int? id) => state = id;
+}
+
+final pessoaDasFinancasProvider = NotifierProvider<PessoaDasFinancas, int?>(
+  PessoaDasFinancas.new,
+);
+
 class UsoDoOrcamento {
   const UsoDoOrcamento({
     required this.categoria,

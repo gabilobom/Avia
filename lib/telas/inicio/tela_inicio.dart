@@ -55,17 +55,6 @@ class TelaInicio extends ConsumerWidget {
             onPressed: () => abrirTela(context, const TelaBusca()),
             icon: const Icon(Icons.search),
           ),
-          PopupMenuButton<ThemeMode>(
-            tooltip: 'Tema',
-            icon: const Icon(Icons.brightness_6),
-            initialValue: ref.watch(modoDoTemaProvider),
-            onSelected: ref.read(modoDoTemaProvider.notifier).escolher,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: ThemeMode.system, child: Text('Do celular')),
-              PopupMenuItem(value: ThemeMode.light, child: Text('Claro')),
-              PopupMenuItem(value: ThemeMode.dark, child: Text('Escuro')),
-            ],
-          ),
           IconButton(
             tooltip: 'Ajustes',
             onPressed: () => abrirTela(context, const TelaAjustes()),

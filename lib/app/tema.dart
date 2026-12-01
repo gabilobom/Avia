@@ -57,8 +57,12 @@ TextStyle? _destaque(TextStyle? base, {double? tamanho}) => base?.copyWith(
   fontVariations: const [FontVariation.weight(800)],
 );
 
-ThemeData temaAvia(Brightness brilho) {
-  final cores = brilho == Brightness.light ? _claro : _escuro;
+ThemeData temaAvia(Brightness brilho, [Color? semente]) {
+  final cores = semente != null
+      ? ColorScheme.fromSeed(seedColor: semente, brightness: brilho)
+      : brilho == Brightness.light
+      ? _claro
+      : _escuro;
   final base = ThemeData(colorScheme: cores, fontFamily: 'Nunito');
   final textos = base.textTheme.copyWith(
     headlineMedium: _destaque(base.textTheme.headlineMedium),

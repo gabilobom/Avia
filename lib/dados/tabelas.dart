@@ -6,6 +6,16 @@ enum QuemArca { familia, eu }
 
 enum TipoDeAnexo { documento, comprovante }
 
+enum Frequencia {
+  diaria('Todo dia'),
+  semanal('Toda semana'),
+  mensal('Todo mês'),
+  anual('Todo ano');
+
+  const Frequencia(this.rotulo);
+  final String rotulo;
+}
+
 enum TipoDeEntrada {
   salario('Salário'),
   extra('Renda extra'),
@@ -59,6 +69,8 @@ class Entradas extends Table {
   BoolColumn get repetir => boolean().withDefault(const Constant(false))();
   TextColumn get ultimaCompetencia => text().nullable()();
   IntColumn get serieId => integer().nullable()();
+  TextColumn get frequencia =>
+      textEnum<Frequencia>().withDefault(const Constant('mensal'))();
 }
 
 class Anexos extends Table {
@@ -92,6 +104,7 @@ class Pessoas extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text().withLength(min: 1, max: 80)();
   TextColumn get telefone => text().nullable()();
+  TextColumn get chavePix => text().nullable()();
   BoolColumn get ativo => boolean().withDefault(const Constant(true))();
   BoolColumn get ehEu => boolean().withDefault(const Constant(false))();
 }
@@ -106,6 +119,8 @@ class Recorrencias extends Table {
   TextColumn get quemArca => textEnum<QuemArca>()();
   BoolColumn get ativa => boolean().withDefault(const Constant(true))();
   TextColumn get ultimaCompetencia => text()();
+  TextColumn get frequencia =>
+      textEnum<Frequencia>().withDefault(const Constant('mensal'))();
 }
 
 @TableIndex(

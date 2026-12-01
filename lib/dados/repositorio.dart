@@ -80,10 +80,12 @@ class Repositorio {
     int? id,
     required String nome,
     String? telefone,
+    String? chavePix,
   }) async {
     final dados = PessoasCompanion(
       nome: Value(nome),
       telefone: Value(telefone),
+      chavePix: Value(chavePix),
       ativo: const Value(true),
     );
     if (id == null) {
@@ -160,6 +162,7 @@ class Repositorio {
     int? id,
     bool? repetirTodoMes,
     DateTime? hoje,
+    Frequencia frequencia = Frequencia.mensal,
   }) => banco.transaction(() async {
     final int boletoId;
     if (id == null) {
@@ -171,7 +174,12 @@ class Repositorio {
       )..where((b) => b.id.equals(id))).write(dados);
     }
     if (repetirTodoMes != null) {
-      await _ajustarRepeticao(boletoId, repetirTodoMes, hoje ?? DateTime.now());
+      await _ajustarRepeticao(
+        boletoId,
+        repetirTodoMes,
+        hoje ?? DateTime.now(),
+        frequencia,
+      );
     }
     return boletoId;
   });
@@ -180,6 +188,7 @@ class Repositorio {
     int boletoId,
     bool repetir,
     DateTime hoje,
+    Frequencia frequencia,
   ) async {
     final boleto = await (banco.select(
       banco.boletos,
@@ -192,7 +201,11 @@ class Repositorio {
           )..where((r) => r.id.equals(atualId))).getSingle();
     if (atual == null && !repetir) return;
 
-    final competencia = boleto.competencia ?? competenciaDe(boleto.vencimento);
+    final mudouFrequencia = atual != null && atual.frequencia != frequencia;
+    final chave = chaveDaOcorrencia(frequencia, boleto.vencimento);
+    final competencia = atual == null || mudouFrequencia
+        ? chave
+        : boleto.competencia ?? chave;
     if (atual == null) {
       final novaId = await banco
           .into(banco.recorrencias)
@@ -204,6 +217,7 @@ class Repositorio {
               responsavelId: Value(boleto.responsavelId),
               quemArca: boleto.quemArca,
               ultimaCompetencia: competencia,
+              frequencia: Value(frequencia),
             ),
           );
       await (banco.update(
@@ -221,6 +235,34 @@ class Repositorio {
       ..where((r) => r.id.equals(atual.id));
     if (!repetir) {
       await alvo.write(const RecorrenciasCompanion(ativa: Value(false)));
+      return;
+    }
+    if (mudouFrequencia) {
+      await banco.customUpdate(
+        'DELETE FROM boletos WHERE recorrencia_id = ? AND pago_em IS NULL '
+        'AND vencimento > ? AND id <> ?',
+        variables: [
+          Variable.withInt(atual.id),
+          Variable.withString(dataParaTexto(boleto.vencimento)),
+          Variable.withInt(boletoId),
+        ],
+        updates: {banco.boletos},
+        updateKind: UpdateKind.delete,
+      );
+      await alvo.write(
+        RecorrenciasCompanion(
+          ativa: const Value(true),
+          frequencia: Value(frequencia),
+          ultimaCompetencia: Value(competencia),
+          nome: Value(boleto.descricao),
+          diaVencimento: Value(boleto.vencimento.day),
+          valorEstimado: Value(boleto.valorCentavos),
+          responsavelId: Value(boleto.responsavelId),
+          quemArca: Value(boleto.quemArca),
+        ),
+      );
+      await (banco.update(banco.boletos)..where((b) => b.id.equals(boletoId)))
+          .write(BoletosCompanion(competencia: Value(competencia)));
       return;
     }
     final ehOMaisNovo = competencia.compareTo(atual.ultimaCompetencia) >= 0;
@@ -251,6 +293,37 @@ class Repositorio {
 
   Stream<List<Recorrencia>> observarRecorrencias() =>
       banco.select(banco.recorrencias).watch();
+
+  Future<void> excluirSerie(
+    int recorrenciaId, {
+    DateTime? aPartirDe,
+  }) => banco.transaction(() async {
+    await banco.customUpdate(
+      aPartirDe == null
+          ? 'DELETE FROM boletos WHERE recorrencia_id = ?'
+          : 'DELETE FROM boletos WHERE recorrencia_id = ? AND vencimento >= ?',
+      variables: [
+        Variable.withInt(recorrenciaId),
+        if (aPartirDe != null) Variable.withString(dataParaTexto(aPartirDe)),
+      ],
+      updates: {banco.boletos},
+      updateKind: UpdateKind.delete,
+    );
+    if (aPartirDe == null) {
+      await (banco.delete(
+        banco.recorrencias,
+      )..where((r) => r.id.equals(recorrenciaId))).go();
+    } else {
+      await pararRepeticao(recorrenciaId);
+    }
+  });
+
+  Future<void> excluirSerieDeEntradas(int serieId) => banco.customUpdate(
+    'DELETE FROM entradas WHERE id = ? OR serie_id = ?',
+    variables: [Variable.withInt(serieId), Variable.withInt(serieId)],
+    updates: {banco.entradas},
+    updateKind: UpdateKind.delete,
+  );
 
   Future<void> pararRepeticao(int recorrenciaId) =>
       (banco.update(banco.recorrencias)
@@ -401,7 +474,11 @@ class Repositorio {
       banco.recorrencias,
     )..where((r) => r.ativa.equals(true))).get();
     for (final modelo in ativas) {
-      final pendentes = competenciasPendentes(modelo.ultimaCompetencia, hoje);
+      final pendentes = ocorrenciasPendentes(
+        modelo.frequencia,
+        modelo.ultimaCompetencia,
+        hoje,
+      );
       if (pendentes.isEmpty) continue;
       final anterior = await _ultimoDaSerie(modelo.id);
       final pix = anterior?.chavePix;
@@ -412,7 +489,8 @@ class Repositorio {
               BoletosCompanion.insert(
                 descricao: modelo.nome,
                 valorCentavos: Value(modelo.valorEstimado),
-                vencimento: dataNaCompetencia(
+                vencimento: dataDaOcorrencia(
+                  modelo.frequencia,
                   competencia,
                   modelo.diaVencimento,
                 ),
@@ -910,6 +988,7 @@ class Repositorio {
     required DateTime data,
     TipoDeEntrada tipo = TipoDeEntrada.outro,
     bool? repetir,
+    Frequencia? frequencia,
   }) async {
     final dados = EntradasCompanion(
       descricao: Value(descricao),
@@ -917,8 +996,9 @@ class Repositorio {
       data: Value(data),
       tipo: Value(tipo),
       repetir: repetir == null ? const Value.absent() : Value(repetir),
-      ultimaCompetencia: id == null || repetir == true
-          ? Value(competenciaDe(data))
+      frequencia: frequencia == null ? const Value.absent() : Value(frequencia),
+      ultimaCompetencia: id == null || repetir == true || frequencia != null
+          ? Value(chaveDaOcorrencia(frequencia ?? Frequencia.mensal, data))
           : const Value.absent(),
     );
     if (id == null) {
@@ -935,8 +1015,10 @@ class Repositorio {
       banco.entradas,
     )..where((e) => e.repetir.equals(true))).get();
     for (final modelo in series) {
-      final pendentes = competenciasPendentes(
-        modelo.ultimaCompetencia ?? competenciaDe(modelo.data),
+      final pendentes = ocorrenciasPendentes(
+        modelo.frequencia,
+        modelo.ultimaCompetencia ??
+            chaveDaOcorrencia(modelo.frequencia, modelo.data),
         hoje,
       );
       if (pendentes.isEmpty) continue;
@@ -947,7 +1029,11 @@ class Repositorio {
               EntradasCompanion.insert(
                 descricao: modelo.descricao,
                 valor: modelo.valor,
-                data: dataNaCompetencia(competencia, modelo.data.day),
+                data: dataDaOcorrencia(
+                  modelo.frequencia,
+                  competencia,
+                  modelo.data.day,
+                ),
                 tipo: Value(modelo.tipo),
                 serieId: Value(modelo.id),
               ),

@@ -45,6 +45,17 @@ class $PessoasTable extends Pessoas with TableInfo<$PessoasTable, Pessoa> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _chavePixMeta = const VerificationMeta(
+    'chavePix',
+  );
+  @override
+  late final GeneratedColumn<String> chavePix = GeneratedColumn<String>(
+    'chave_pix',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _ativoMeta = const VerificationMeta('ativo');
   @override
   late final GeneratedColumn<bool> ativo = GeneratedColumn<bool>(
@@ -72,7 +83,14 @@ class $PessoasTable extends Pessoas with TableInfo<$PessoasTable, Pessoa> {
     defaultValue: const Constant(false),
   );
   @override
-  List<GeneratedColumn> get $columns => [id, nome, telefone, ativo, ehEu];
+  List<GeneratedColumn> get $columns => [
+    id,
+    nome,
+    telefone,
+    chavePix,
+    ativo,
+    ehEu,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -100,6 +118,12 @@ class $PessoasTable extends Pessoas with TableInfo<$PessoasTable, Pessoa> {
       context.handle(
         _telefoneMeta,
         telefone.isAcceptableOrUnknown(data['telefone']!, _telefoneMeta),
+      );
+    }
+    if (data.containsKey('chave_pix')) {
+      context.handle(
+        _chavePixMeta,
+        chavePix.isAcceptableOrUnknown(data['chave_pix']!, _chavePixMeta),
       );
     }
     if (data.containsKey('ativo')) {
@@ -135,6 +159,10 @@ class $PessoasTable extends Pessoas with TableInfo<$PessoasTable, Pessoa> {
         DriftSqlType.string,
         data['${effectivePrefix}telefone'],
       ),
+      chavePix: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}chave_pix'],
+      ),
       ativo: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}ativo'],
@@ -156,12 +184,14 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
   final int id;
   final String nome;
   final String? telefone;
+  final String? chavePix;
   final bool ativo;
   final bool ehEu;
   const Pessoa({
     required this.id,
     required this.nome,
     this.telefone,
+    this.chavePix,
     required this.ativo,
     required this.ehEu,
   });
@@ -172,6 +202,9 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
     map['nome'] = Variable<String>(nome);
     if (!nullToAbsent || telefone != null) {
       map['telefone'] = Variable<String>(telefone);
+    }
+    if (!nullToAbsent || chavePix != null) {
+      map['chave_pix'] = Variable<String>(chavePix);
     }
     map['ativo'] = Variable<bool>(ativo);
     map['eh_eu'] = Variable<bool>(ehEu);
@@ -185,6 +218,9 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
       telefone: telefone == null && nullToAbsent
           ? const Value.absent()
           : Value(telefone),
+      chavePix: chavePix == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chavePix),
       ativo: Value(ativo),
       ehEu: Value(ehEu),
     );
@@ -199,6 +235,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
       id: serializer.fromJson<int>(json['id']),
       nome: serializer.fromJson<String>(json['nome']),
       telefone: serializer.fromJson<String?>(json['telefone']),
+      chavePix: serializer.fromJson<String?>(json['chavePix']),
       ativo: serializer.fromJson<bool>(json['ativo']),
       ehEu: serializer.fromJson<bool>(json['ehEu']),
     );
@@ -210,6 +247,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
       'id': serializer.toJson<int>(id),
       'nome': serializer.toJson<String>(nome),
       'telefone': serializer.toJson<String?>(telefone),
+      'chavePix': serializer.toJson<String?>(chavePix),
       'ativo': serializer.toJson<bool>(ativo),
       'ehEu': serializer.toJson<bool>(ehEu),
     };
@@ -219,12 +257,14 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
     int? id,
     String? nome,
     Value<String?> telefone = const Value.absent(),
+    Value<String?> chavePix = const Value.absent(),
     bool? ativo,
     bool? ehEu,
   }) => Pessoa(
     id: id ?? this.id,
     nome: nome ?? this.nome,
     telefone: telefone.present ? telefone.value : this.telefone,
+    chavePix: chavePix.present ? chavePix.value : this.chavePix,
     ativo: ativo ?? this.ativo,
     ehEu: ehEu ?? this.ehEu,
   );
@@ -233,6 +273,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
       id: data.id.present ? data.id.value : this.id,
       nome: data.nome.present ? data.nome.value : this.nome,
       telefone: data.telefone.present ? data.telefone.value : this.telefone,
+      chavePix: data.chavePix.present ? data.chavePix.value : this.chavePix,
       ativo: data.ativo.present ? data.ativo.value : this.ativo,
       ehEu: data.ehEu.present ? data.ehEu.value : this.ehEu,
     );
@@ -244,6 +285,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
           ..write('id: $id, ')
           ..write('nome: $nome, ')
           ..write('telefone: $telefone, ')
+          ..write('chavePix: $chavePix, ')
           ..write('ativo: $ativo, ')
           ..write('ehEu: $ehEu')
           ..write(')'))
@@ -251,7 +293,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
   }
 
   @override
-  int get hashCode => Object.hash(id, nome, telefone, ativo, ehEu);
+  int get hashCode => Object.hash(id, nome, telefone, chavePix, ativo, ehEu);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -259,6 +301,7 @@ class Pessoa extends DataClass implements Insertable<Pessoa> {
           other.id == this.id &&
           other.nome == this.nome &&
           other.telefone == this.telefone &&
+          other.chavePix == this.chavePix &&
           other.ativo == this.ativo &&
           other.ehEu == this.ehEu);
 }
@@ -267,12 +310,14 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
   final Value<int> id;
   final Value<String> nome;
   final Value<String?> telefone;
+  final Value<String?> chavePix;
   final Value<bool> ativo;
   final Value<bool> ehEu;
   const PessoasCompanion({
     this.id = const Value.absent(),
     this.nome = const Value.absent(),
     this.telefone = const Value.absent(),
+    this.chavePix = const Value.absent(),
     this.ativo = const Value.absent(),
     this.ehEu = const Value.absent(),
   });
@@ -280,6 +325,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
     this.id = const Value.absent(),
     required String nome,
     this.telefone = const Value.absent(),
+    this.chavePix = const Value.absent(),
     this.ativo = const Value.absent(),
     this.ehEu = const Value.absent(),
   }) : nome = Value(nome);
@@ -287,6 +333,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
     Expression<int>? id,
     Expression<String>? nome,
     Expression<String>? telefone,
+    Expression<String>? chavePix,
     Expression<bool>? ativo,
     Expression<bool>? ehEu,
   }) {
@@ -294,6 +341,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
       if (id != null) 'id': id,
       if (nome != null) 'nome': nome,
       if (telefone != null) 'telefone': telefone,
+      if (chavePix != null) 'chave_pix': chavePix,
       if (ativo != null) 'ativo': ativo,
       if (ehEu != null) 'eh_eu': ehEu,
     });
@@ -303,6 +351,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
     Value<int>? id,
     Value<String>? nome,
     Value<String?>? telefone,
+    Value<String?>? chavePix,
     Value<bool>? ativo,
     Value<bool>? ehEu,
   }) {
@@ -310,6 +359,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
       id: id ?? this.id,
       nome: nome ?? this.nome,
       telefone: telefone ?? this.telefone,
+      chavePix: chavePix ?? this.chavePix,
       ativo: ativo ?? this.ativo,
       ehEu: ehEu ?? this.ehEu,
     );
@@ -327,6 +377,9 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
     if (telefone.present) {
       map['telefone'] = Variable<String>(telefone.value);
     }
+    if (chavePix.present) {
+      map['chave_pix'] = Variable<String>(chavePix.value);
+    }
     if (ativo.present) {
       map['ativo'] = Variable<bool>(ativo.value);
     }
@@ -342,6 +395,7 @@ class PessoasCompanion extends UpdateCompanion<Pessoa> {
           ..write('id: $id, ')
           ..write('nome: $nome, ')
           ..write('telefone: $telefone, ')
+          ..write('chavePix: $chavePix, ')
           ..write('ativo: $ativo, ')
           ..write('ehEu: $ehEu')
           ..write(')'))
@@ -452,6 +506,16 @@ class $RecorrenciasTable extends Recorrencias
         requiredDuringInsert: true,
       );
   @override
+  late final GeneratedColumnWithTypeConverter<Frequencia, String> frequencia =
+      GeneratedColumn<String>(
+        'frequencia',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('mensal'),
+      ).withConverter<Frequencia>($RecorrenciasTable.$converterfrequencia);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     nome,
@@ -461,6 +525,7 @@ class $RecorrenciasTable extends Recorrencias
     quemArca,
     ativa,
     ultimaCompetencia,
+    frequencia,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -574,6 +639,12 @@ class $RecorrenciasTable extends Recorrencias
         DriftSqlType.string,
         data['${effectivePrefix}ultima_competencia'],
       )!,
+      frequencia: $RecorrenciasTable.$converterfrequencia.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}frequencia'],
+        )!,
+      ),
     );
   }
 
@@ -584,6 +655,8 @@ class $RecorrenciasTable extends Recorrencias
 
   static JsonTypeConverter2<QuemArca, String, String> $converterquemArca =
       const EnumNameConverter<QuemArca>(QuemArca.values);
+  static JsonTypeConverter2<Frequencia, String, String> $converterfrequencia =
+      const EnumNameConverter<Frequencia>(Frequencia.values);
 }
 
 class Recorrencia extends DataClass implements Insertable<Recorrencia> {
@@ -595,6 +668,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
   final QuemArca quemArca;
   final bool ativa;
   final String ultimaCompetencia;
+  final Frequencia frequencia;
   const Recorrencia({
     required this.id,
     required this.nome,
@@ -604,6 +678,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
     required this.quemArca,
     required this.ativa,
     required this.ultimaCompetencia,
+    required this.frequencia,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -624,6 +699,11 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
     }
     map['ativa'] = Variable<bool>(ativa);
     map['ultima_competencia'] = Variable<String>(ultimaCompetencia);
+    {
+      map['frequencia'] = Variable<String>(
+        $RecorrenciasTable.$converterfrequencia.toSql(frequencia),
+      );
+    }
     return map;
   }
 
@@ -641,6 +721,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
       quemArca: Value(quemArca),
       ativa: Value(ativa),
       ultimaCompetencia: Value(ultimaCompetencia),
+      frequencia: Value(frequencia),
     );
   }
 
@@ -660,6 +741,9 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
       ),
       ativa: serializer.fromJson<bool>(json['ativa']),
       ultimaCompetencia: serializer.fromJson<String>(json['ultimaCompetencia']),
+      frequencia: $RecorrenciasTable.$converterfrequencia.fromJson(
+        serializer.fromJson<String>(json['frequencia']),
+      ),
     );
   }
   @override
@@ -676,6 +760,9 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
       ),
       'ativa': serializer.toJson<bool>(ativa),
       'ultimaCompetencia': serializer.toJson<String>(ultimaCompetencia),
+      'frequencia': serializer.toJson<String>(
+        $RecorrenciasTable.$converterfrequencia.toJson(frequencia),
+      ),
     };
   }
 
@@ -688,6 +775,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
     QuemArca? quemArca,
     bool? ativa,
     String? ultimaCompetencia,
+    Frequencia? frequencia,
   }) => Recorrencia(
     id: id ?? this.id,
     nome: nome ?? this.nome,
@@ -701,6 +789,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
     quemArca: quemArca ?? this.quemArca,
     ativa: ativa ?? this.ativa,
     ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
+    frequencia: frequencia ?? this.frequencia,
   );
   Recorrencia copyWithCompanion(RecorrenciasCompanion data) {
     return Recorrencia(
@@ -720,6 +809,9 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
       ultimaCompetencia: data.ultimaCompetencia.present
           ? data.ultimaCompetencia.value
           : this.ultimaCompetencia,
+      frequencia: data.frequencia.present
+          ? data.frequencia.value
+          : this.frequencia,
     );
   }
 
@@ -733,7 +825,8 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
           ..write('responsavelId: $responsavelId, ')
           ..write('quemArca: $quemArca, ')
           ..write('ativa: $ativa, ')
-          ..write('ultimaCompetencia: $ultimaCompetencia')
+          ..write('ultimaCompetencia: $ultimaCompetencia, ')
+          ..write('frequencia: $frequencia')
           ..write(')'))
         .toString();
   }
@@ -748,6 +841,7 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
     quemArca,
     ativa,
     ultimaCompetencia,
+    frequencia,
   );
   @override
   bool operator ==(Object other) =>
@@ -760,7 +854,8 @@ class Recorrencia extends DataClass implements Insertable<Recorrencia> {
           other.responsavelId == this.responsavelId &&
           other.quemArca == this.quemArca &&
           other.ativa == this.ativa &&
-          other.ultimaCompetencia == this.ultimaCompetencia);
+          other.ultimaCompetencia == this.ultimaCompetencia &&
+          other.frequencia == this.frequencia);
 }
 
 class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
@@ -772,6 +867,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
   final Value<QuemArca> quemArca;
   final Value<bool> ativa;
   final Value<String> ultimaCompetencia;
+  final Value<Frequencia> frequencia;
   const RecorrenciasCompanion({
     this.id = const Value.absent(),
     this.nome = const Value.absent(),
@@ -781,6 +877,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
     this.quemArca = const Value.absent(),
     this.ativa = const Value.absent(),
     this.ultimaCompetencia = const Value.absent(),
+    this.frequencia = const Value.absent(),
   });
   RecorrenciasCompanion.insert({
     this.id = const Value.absent(),
@@ -791,6 +888,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
     required QuemArca quemArca,
     this.ativa = const Value.absent(),
     required String ultimaCompetencia,
+    this.frequencia = const Value.absent(),
   }) : nome = Value(nome),
        diaVencimento = Value(diaVencimento),
        quemArca = Value(quemArca),
@@ -804,6 +902,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
     Expression<String>? quemArca,
     Expression<bool>? ativa,
     Expression<String>? ultimaCompetencia,
+    Expression<String>? frequencia,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -814,6 +913,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
       if (quemArca != null) 'quem_arca': quemArca,
       if (ativa != null) 'ativa': ativa,
       if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
+      if (frequencia != null) 'frequencia': frequencia,
     });
   }
 
@@ -826,6 +926,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
     Value<QuemArca>? quemArca,
     Value<bool>? ativa,
     Value<String>? ultimaCompetencia,
+    Value<Frequencia>? frequencia,
   }) {
     return RecorrenciasCompanion(
       id: id ?? this.id,
@@ -836,6 +937,7 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
       quemArca: quemArca ?? this.quemArca,
       ativa: ativa ?? this.ativa,
       ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
+      frequencia: frequencia ?? this.frequencia,
     );
   }
 
@@ -868,6 +970,11 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
     if (ultimaCompetencia.present) {
       map['ultima_competencia'] = Variable<String>(ultimaCompetencia.value);
     }
+    if (frequencia.present) {
+      map['frequencia'] = Variable<String>(
+        $RecorrenciasTable.$converterfrequencia.toSql(frequencia.value),
+      );
+    }
     return map;
   }
 
@@ -881,7 +988,8 @@ class RecorrenciasCompanion extends UpdateCompanion<Recorrencia> {
           ..write('responsavelId: $responsavelId, ')
           ..write('quemArca: $quemArca, ')
           ..write('ativa: $ativa, ')
-          ..write('ultimaCompetencia: $ultimaCompetencia')
+          ..write('ultimaCompetencia: $ultimaCompetencia, ')
+          ..write('frequencia: $frequencia')
           ..write(')'))
         .toString();
   }
@@ -5083,6 +5191,16 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<Frequencia, String> frequencia =
+      GeneratedColumn<String>(
+        'frequencia',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('mensal'),
+      ).withConverter<Frequencia>($EntradasTable.$converterfrequencia);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     descricao,
@@ -5092,6 +5210,7 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
     repetir,
     ultimaCompetencia,
     serieId,
+    frequencia,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5190,6 +5309,12 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
         DriftSqlType.int,
         data['${effectivePrefix}serie_id'],
       ),
+      frequencia: $EntradasTable.$converterfrequencia.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}frequencia'],
+        )!,
+      ),
     );
   }
 
@@ -5201,6 +5326,8 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
   static TypeConverter<DateTime, String> $converterdata = const ConversorDia();
   static JsonTypeConverter2<TipoDeEntrada, String, String> $convertertipo =
       const EnumNameConverter<TipoDeEntrada>(TipoDeEntrada.values);
+  static JsonTypeConverter2<Frequencia, String, String> $converterfrequencia =
+      const EnumNameConverter<Frequencia>(Frequencia.values);
 }
 
 class Entrada extends DataClass implements Insertable<Entrada> {
@@ -5212,6 +5339,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
   final bool repetir;
   final String? ultimaCompetencia;
   final int? serieId;
+  final Frequencia frequencia;
   const Entrada({
     required this.id,
     required this.descricao,
@@ -5221,6 +5349,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     required this.repetir,
     this.ultimaCompetencia,
     this.serieId,
+    required this.frequencia,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5241,6 +5370,11 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     if (!nullToAbsent || serieId != null) {
       map['serie_id'] = Variable<int>(serieId);
     }
+    {
+      map['frequencia'] = Variable<String>(
+        $EntradasTable.$converterfrequencia.toSql(frequencia),
+      );
+    }
     return map;
   }
 
@@ -5258,6 +5392,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       serieId: serieId == null && nullToAbsent
           ? const Value.absent()
           : Value(serieId),
+      frequencia: Value(frequencia),
     );
   }
 
@@ -5279,6 +5414,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         json['ultimaCompetencia'],
       ),
       serieId: serializer.fromJson<int?>(json['serieId']),
+      frequencia: $EntradasTable.$converterfrequencia.fromJson(
+        serializer.fromJson<String>(json['frequencia']),
+      ),
     );
   }
   @override
@@ -5295,6 +5433,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       'repetir': serializer.toJson<bool>(repetir),
       'ultimaCompetencia': serializer.toJson<String?>(ultimaCompetencia),
       'serieId': serializer.toJson<int?>(serieId),
+      'frequencia': serializer.toJson<String>(
+        $EntradasTable.$converterfrequencia.toJson(frequencia),
+      ),
     };
   }
 
@@ -5307,6 +5448,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     bool? repetir,
     Value<String?> ultimaCompetencia = const Value.absent(),
     Value<int?> serieId = const Value.absent(),
+    Frequencia? frequencia,
   }) => Entrada(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -5318,6 +5460,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         ? ultimaCompetencia.value
         : this.ultimaCompetencia,
     serieId: serieId.present ? serieId.value : this.serieId,
+    frequencia: frequencia ?? this.frequencia,
   );
   Entrada copyWithCompanion(EntradasCompanion data) {
     return Entrada(
@@ -5331,6 +5474,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           ? data.ultimaCompetencia.value
           : this.ultimaCompetencia,
       serieId: data.serieId.present ? data.serieId.value : this.serieId,
+      frequencia: data.frequencia.present
+          ? data.frequencia.value
+          : this.frequencia,
     );
   }
 
@@ -5344,7 +5490,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           ..write('tipo: $tipo, ')
           ..write('repetir: $repetir, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
-          ..write('serieId: $serieId')
+          ..write('serieId: $serieId, ')
+          ..write('frequencia: $frequencia')
           ..write(')'))
         .toString();
   }
@@ -5359,6 +5506,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     repetir,
     ultimaCompetencia,
     serieId,
+    frequencia,
   );
   @override
   bool operator ==(Object other) =>
@@ -5371,7 +5519,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           other.tipo == this.tipo &&
           other.repetir == this.repetir &&
           other.ultimaCompetencia == this.ultimaCompetencia &&
-          other.serieId == this.serieId);
+          other.serieId == this.serieId &&
+          other.frequencia == this.frequencia);
 }
 
 class EntradasCompanion extends UpdateCompanion<Entrada> {
@@ -5383,6 +5532,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
   final Value<bool> repetir;
   final Value<String?> ultimaCompetencia;
   final Value<int?> serieId;
+  final Value<Frequencia> frequencia;
   const EntradasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -5392,6 +5542,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.repetir = const Value.absent(),
     this.ultimaCompetencia = const Value.absent(),
     this.serieId = const Value.absent(),
+    this.frequencia = const Value.absent(),
   });
   EntradasCompanion.insert({
     this.id = const Value.absent(),
@@ -5402,6 +5553,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.repetir = const Value.absent(),
     this.ultimaCompetencia = const Value.absent(),
     this.serieId = const Value.absent(),
+    this.frequencia = const Value.absent(),
   }) : descricao = Value(descricao),
        valor = Value(valor),
        data = Value(data);
@@ -5414,6 +5566,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Expression<bool>? repetir,
     Expression<String>? ultimaCompetencia,
     Expression<int>? serieId,
+    Expression<String>? frequencia,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5424,6 +5577,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       if (repetir != null) 'repetir': repetir,
       if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
       if (serieId != null) 'serie_id': serieId,
+      if (frequencia != null) 'frequencia': frequencia,
     });
   }
 
@@ -5436,6 +5590,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Value<bool>? repetir,
     Value<String?>? ultimaCompetencia,
     Value<int?>? serieId,
+    Value<Frequencia>? frequencia,
   }) {
     return EntradasCompanion(
       id: id ?? this.id,
@@ -5446,6 +5601,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       repetir: repetir ?? this.repetir,
       ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
       serieId: serieId ?? this.serieId,
+      frequencia: frequencia ?? this.frequencia,
     );
   }
 
@@ -5480,6 +5636,11 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     if (serieId.present) {
       map['serie_id'] = Variable<int>(serieId.value);
     }
+    if (frequencia.present) {
+      map['frequencia'] = Variable<String>(
+        $EntradasTable.$converterfrequencia.toSql(frequencia.value),
+      );
+    }
     return map;
   }
 
@@ -5493,7 +5654,8 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
           ..write('tipo: $tipo, ')
           ..write('repetir: $repetir, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
-          ..write('serieId: $serieId')
+          ..write('serieId: $serieId, ')
+          ..write('frequencia: $frequencia')
           ..write(')'))
         .toString();
   }
@@ -7906,6 +8068,7 @@ typedef $$PessoasTableCreateCompanionBuilder = PessoasCompanion Function({
   Value<int> id,
   required String nome,
   Value<String?> telefone,
+  Value<String?> chavePix,
   Value<bool> ativo,
   Value<bool> ehEu,
 });
@@ -7913,6 +8076,7 @@ typedef $$PessoasTableUpdateCompanionBuilder = PessoasCompanion Function({
   Value<int> id,
   Value<String> nome,
   Value<String?> telefone,
+  Value<String?> chavePix,
   Value<bool> ativo,
   Value<bool> ehEu,
 });
@@ -8055,6 +8219,11 @@ class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
 
   ColumnFilters<String> get telefone => $composableBuilder(
     column: $table.telefone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chavePix => $composableBuilder(
+    column: $table.chavePix,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8242,6 +8411,11 @@ class $$PessoasTableOrderingComposer extends Composer<_$Banco, $PessoasTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get chavePix => $composableBuilder(
+    column: $table.chavePix,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get ativo => $composableBuilder(
     column: $table.ativo,
     builder: (column) => ColumnOrderings(column),
@@ -8270,6 +8444,9 @@ class $$PessoasTableAnnotationComposer
 
   GeneratedColumn<String> get telefone =>
       $composableBuilder(column: $table.telefone, builder: (column) => column);
+
+  GeneratedColumn<String> get chavePix =>
+      $composableBuilder(column: $table.chavePix, builder: (column) => column);
 
   GeneratedColumn<bool> get ativo =>
       $composableBuilder(column: $table.ativo, builder: (column) => column);
@@ -8468,12 +8645,14 @@ class $$PessoasTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> nome = const Value.absent(),
                 Value<String?> telefone = const Value.absent(),
+                Value<String?> chavePix = const Value.absent(),
                 Value<bool> ativo = const Value.absent(),
                 Value<bool> ehEu = const Value.absent(),
               }) => PessoasCompanion(
                 id: id,
                 nome: nome,
                 telefone: telefone,
+                chavePix: chavePix,
                 ativo: ativo,
                 ehEu: ehEu,
               ),
@@ -8482,12 +8661,14 @@ class $$PessoasTableTableManager
                 Value<int> id = const Value.absent(),
                 required String nome,
                 Value<String?> telefone = const Value.absent(),
+                Value<String?> chavePix = const Value.absent(),
                 Value<bool> ativo = const Value.absent(),
                 Value<bool> ehEu = const Value.absent(),
               }) => PessoasCompanion.insert(
                 id: id,
                 nome: nome,
                 telefone: telefone,
+                chavePix: chavePix,
                 ativo: ativo,
                 ehEu: ehEu,
               ),
@@ -8680,6 +8861,7 @@ typedef $$RecorrenciasTableCreateCompanionBuilder =
       required QuemArca quemArca,
       Value<bool> ativa,
       required String ultimaCompetencia,
+      Value<Frequencia> frequencia,
     });
 typedef $$RecorrenciasTableUpdateCompanionBuilder =
     RecorrenciasCompanion Function({
@@ -8691,6 +8873,7 @@ typedef $$RecorrenciasTableUpdateCompanionBuilder =
       Value<QuemArca> quemArca,
       Value<bool> ativa,
       Value<String> ultimaCompetencia,
+      Value<Frequencia> frequencia,
     });
 
 final class $$RecorrenciasTableReferences
@@ -8777,6 +8960,12 @@ class $$RecorrenciasTableFilterComposer
   ColumnFilters<String> get ultimaCompetencia => $composableBuilder(
     column: $table.ultimaCompetencia,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Frequencia, Frequencia, String>
+  get frequencia => $composableBuilder(
+    column: $table.frequencia,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   $$PessoasTableFilterComposer get responsavelId {
@@ -8872,6 +9061,11 @@ class $$RecorrenciasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get frequencia => $composableBuilder(
+    column: $table.frequencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PessoasTableOrderingComposer get responsavelId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -8931,6 +9125,12 @@ class $$RecorrenciasTableAnnotationComposer
     column: $table.ultimaCompetencia,
     builder: (column) => column,
   );
+
+  GeneratedColumnWithTypeConverter<Frequencia, String> get frequencia =>
+      $composableBuilder(
+        column: $table.frequencia,
+        builder: (column) => column,
+      );
 
   $$PessoasTableAnnotationComposer get responsavelId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
@@ -9017,6 +9217,7 @@ class $$RecorrenciasTableTableManager
                 Value<QuemArca> quemArca = const Value.absent(),
                 Value<bool> ativa = const Value.absent(),
                 Value<String> ultimaCompetencia = const Value.absent(),
+                Value<Frequencia> frequencia = const Value.absent(),
               }) => RecorrenciasCompanion(
                 id: id,
                 nome: nome,
@@ -9026,6 +9227,7 @@ class $$RecorrenciasTableTableManager
                 quemArca: quemArca,
                 ativa: ativa,
                 ultimaCompetencia: ultimaCompetencia,
+                frequencia: frequencia,
               ),
           createCompanionCallback:
               ({
@@ -9037,6 +9239,7 @@ class $$RecorrenciasTableTableManager
                 required QuemArca quemArca,
                 Value<bool> ativa = const Value.absent(),
                 required String ultimaCompetencia,
+                Value<Frequencia> frequencia = const Value.absent(),
               }) => RecorrenciasCompanion.insert(
                 id: id,
                 nome: nome,
@@ -9046,6 +9249,7 @@ class $$RecorrenciasTableTableManager
                 quemArca: quemArca,
                 ativa: ativa,
                 ultimaCompetencia: ultimaCompetencia,
+                frequencia: frequencia,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -13490,6 +13694,7 @@ typedef $$EntradasTableCreateCompanionBuilder = EntradasCompanion Function({
   Value<bool> repetir,
   Value<String?> ultimaCompetencia,
   Value<int?> serieId,
+  Value<Frequencia> frequencia,
 });
 typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<int> id,
@@ -13500,6 +13705,7 @@ typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<bool> repetir,
   Value<String?> ultimaCompetencia,
   Value<int?> serieId,
+  Value<Frequencia> frequencia,
 });
 
 class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
@@ -13551,6 +13757,12 @@ class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
     column: $table.serieId,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<Frequencia, Frequencia, String>
+  get frequencia => $composableBuilder(
+    column: $table.frequencia,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
 }
 
 class $$EntradasTableOrderingComposer
@@ -13601,6 +13813,11 @@ class $$EntradasTableOrderingComposer
     column: $table.serieId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get frequencia => $composableBuilder(
+    column: $table.frequencia,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EntradasTableAnnotationComposer
@@ -13637,6 +13854,12 @@ class $$EntradasTableAnnotationComposer
 
   GeneratedColumn<int> get serieId =>
       $composableBuilder(column: $table.serieId, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Frequencia, String> get frequencia =>
+      $composableBuilder(
+        column: $table.frequencia,
+        builder: (column) => column,
+      );
 }
 
 class $$EntradasTableTableManager
@@ -13675,6 +13898,7 @@ class $$EntradasTableTableManager
                 Value<bool> repetir = const Value.absent(),
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> serieId = const Value.absent(),
+                Value<Frequencia> frequencia = const Value.absent(),
               }) => EntradasCompanion(
                 id: id,
                 descricao: descricao,
@@ -13684,6 +13908,7 @@ class $$EntradasTableTableManager
                 repetir: repetir,
                 ultimaCompetencia: ultimaCompetencia,
                 serieId: serieId,
+                frequencia: frequencia,
               ),
           createCompanionCallback:
               ({
@@ -13695,6 +13920,7 @@ class $$EntradasTableTableManager
                 Value<bool> repetir = const Value.absent(),
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> serieId = const Value.absent(),
+                Value<Frequencia> frequencia = const Value.absent(),
               }) => EntradasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -13704,6 +13930,7 @@ class $$EntradasTableTableManager
                 repetir: repetir,
                 ultimaCompetencia: ultimaCompetencia,
                 serieId: serieId,
+                frequencia: frequencia,
               ),
           withReferenceMapper: (p0) => p0
               .map(

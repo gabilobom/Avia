@@ -71,6 +71,7 @@ class Entradas extends Table {
   IntColumn get serieId => integer().nullable()();
   TextColumn get frequencia =>
       textEnum<Frequencia>().withDefault(const Constant('mensal'))();
+  TextColumn get recebidoEm => text().map(const ConversorDia()).nullable()();
 }
 
 class Anexos extends Table {

@@ -1015,12 +1015,14 @@ class Repositorio {
     TipoDeEntrada tipo = TipoDeEntrada.outro,
     bool? repetir,
     Frequencia? frequencia,
+    Value<DateTime?> recebidoEm = const Value.absent(),
   }) async {
     final dados = EntradasCompanion(
       descricao: Value(descricao),
       valor: Value(valor),
       data: Value(data),
       tipo: Value(tipo),
+      recebidoEm: recebidoEm,
       repetir: repetir == null ? const Value.absent() : Value(repetir),
       frequencia: frequencia == null ? const Value.absent() : Value(frequencia),
       ultimaCompetencia: id == null || repetir == true || frequencia != null
@@ -1037,6 +1039,11 @@ class Repositorio {
       )..where((e) => e.id.equals(id))).write(dados);
     }
   }
+
+  Future<void> marcarEntradaRecebida(int id, DateTime? quando) =>
+      (banco.update(banco.entradas)..where((e) => e.id.equals(id))).write(
+        EntradasCompanion(recebidoEm: Value(quando)),
+      );
 
   Future<void> atualizarProximasEntradas({
     required int serieId,

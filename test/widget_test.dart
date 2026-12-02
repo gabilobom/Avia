@@ -18,6 +18,7 @@ import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/parcelamento.dart';
 import 'package:avia/servicos/autenticacao.dart';
+import 'package:avia/servicos/convites.dart';
 import 'package:avia/telas/comum/componentes.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
@@ -25,6 +26,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class ConvitesFalsos implements Convites {
+  ConvitesFalsos({this.acesso = Acesso.dono});
+
+  Acesso acesso;
+  Exception? falha;
+  final convidadosAtuais = <String>{'amiga@exemplo.com'};
+
+  @override
+  Future<Acesso> verificar(String email) async {
+    if (falha case final erro?) throw erro;
+    return acesso;
+  }
+
+  @override
+  Stream<List<Convidado>> convidados() => Stream.value([
+    const Convidado(email: 'ana@exemplo.com', dono: true),
+    for (final email in convidadosAtuais) Convidado(email: email, dono: false),
+  ]);
+
+  @override
+  Future<void> convidar(String email) async => convidadosAtuais.add(email);
+
+  @override
+  Future<void> remover(String email) async => convidadosAtuais.remove(email);
+}
 
 class ContaFalsa implements Autenticacao {
   ContaFalsa(this.atual);
@@ -162,8 +189,10 @@ void main() {
   late CompartilhadosFalsos compartilhados;
   late AparelhoFalso aparelho;
   late WidgetFalso widgetFalso;
+  late ConvitesFalsos convites;
 
   setUp(() {
+    convites = ConvitesFalsos();
     widgetFalso = WidgetFalso();
     nuvem = NuvemFalsa();
     bloqueio = BloqueioFalso();
@@ -189,6 +218,7 @@ void main() {
       ProviderScope(
         overrides: [
           autenticacaoProvider.overrideWithValue(conta),
+          convitesProvider.overrideWithValue(convites),
           avisosProvider.overrideWithValue(avisos),
           arquivosProvider.overrideWithValue(arquivos),
           nuvemProvider.overrideWithValue(nuvem),
@@ -239,6 +269,75 @@ void main() {
 
     expect(find.byType(LogoAvia), findsOneWidget);
     expect(find.text('Nenhuma conta cadastrada.'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('quem não tem convite não entra no app', (tester) async {
+    convites.acesso = Acesso.semConvite;
+    await abrir(tester);
+
+    expect(find.text('Acesso só por convite'), findsOneWidget);
+    expect(find.textContaining('ana@exemplo.com'), findsOneWidget);
+    expect(find.byType(LogoAvia), findsOneWidget);
+    expect(find.text('Nenhuma conta cadastrada.'), findsNothing);
+
+    await tester.tap(find.text('Sair'));
+    await tester.pumpAndSettle();
+    expect(find.text('Continuar com Google'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('sem internet e sem convite guardado pede para tentar de novo', (
+    tester,
+  ) async {
+    convites.falha = Exception('offline');
+    await abrir(tester);
+
+    expect(find.text('Sem conexão'), findsOneWidget);
+
+    convites.falha = null;
+    await tester.tap(find.text('Tentar de novo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nenhuma conta cadastrada.'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('dono convida e remove pessoas em Ajustes', (tester) async {
+    await abrir(tester);
+
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Quem pode entrar'));
+    await tester.pumpAndSettle();
+    expect(find.text('amiga@exemplo.com'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'Nova@Gmail.com');
+    await tester.tap(find.byTooltip('Convidar'));
+    await tester.pumpAndSettle();
+    expect(convites.convidadosAtuais, contains('nova@gmail.com'));
+
+    await tester.enterText(find.byType(TextField), 'sem-arroba');
+    await tester.tap(find.byTooltip('Convidar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('e-mail válido'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remover').first);
+    await tester.pumpAndSettle();
+    expect(convites.convidadosAtuais, hasLength(1));
+
+    await fechar(tester);
+  });
+
+  testWidgets('convidado comum não vê a lista de convites', (tester) async {
+    convites.acesso = Acesso.convidado;
+    await abrir(tester);
+
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quem pode entrar'), findsNothing);
 
     await fechar(tester);
   });
@@ -323,7 +422,10 @@ void main() {
     expect(avisos.testes, 1);
     await tocar(find.text('Fazer backup'));
     expect(arquivos.compartilhado, contains('Água'));
-    expect(find.textContaining('Último backup'), findsOneWidget);
+    expect(
+      find.textContaining('Último backup', skipOffstage: false),
+      findsOneWidget,
+    );
 
     final id = (await banco.select(banco.boletos).getSingle()).id;
     await repositorio.excluirBoleto(id);

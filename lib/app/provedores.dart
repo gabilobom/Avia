@@ -13,6 +13,7 @@ import '../dominio/modelos.dart';
 import '../servicos/aparelho.dart';
 import '../servicos/autenticacao.dart';
 import '../servicos/banco_da_conta.dart';
+import '../servicos/convites.dart';
 
 class ModoDoTema extends Notifier<ThemeMode> {
   static const _chave = 'tema';
@@ -87,6 +88,36 @@ final sessaoProvider = StreamProvider<Sessao?>(
                 nomeDoBanco: await nomeDoBancoDaConta(usuario.id),
               ),
       ),
+);
+
+final convitesProvider = Provider<Convites>((ref) => ConvitesDoFirestore());
+
+final acessoProvider = FutureProvider<Acesso>((ref) async {
+  final usuario = await ref.watch(
+    sessaoProvider.selectAsync((sessao) => sessao?.usuario),
+  );
+  final email = usuario?.email;
+  if (usuario == null || email == null) return Acesso.semConvite;
+  final chave = 'acesso_${usuario.id}';
+  final preferencias = await SharedPreferences.getInstance();
+  try {
+    final acesso = await ref.read(convitesProvider).verificar(email);
+    if (acesso == Acesso.semConvite) {
+      await preferencias.remove(chave);
+    } else {
+      await preferencias.setString(chave, acesso.name);
+    }
+    return acesso;
+  } on Exception {
+    final guardado = preferencias.getString(chave);
+    final acesso = Acesso.values.where((a) => a.name == guardado).firstOrNull;
+    if (acesso == null || acesso == Acesso.semConvite) rethrow;
+    return acesso;
+  }
+});
+
+final convidadosProvider = StreamProvider<List<Convidado>>(
+  (ref) => ref.watch(convitesProvider).convidados(),
 );
 
 final bancoNomeProvider = Provider<String?>(

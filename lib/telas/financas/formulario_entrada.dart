@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,6 +31,9 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
   late DateTime? _data = widget.entrada?.data ?? ref.read(hojeProvider);
   late TipoDeEntrada _tipo = widget.entrada?.tipo ?? TipoDeEntrada.salario;
   late bool _repetir = widget.entrada?.repetir ?? false;
+  late bool? _recebida = widget.entrada == null
+      ? null
+      : widget.entrada!.recebidoEm != null;
   late Frequencia _frequencia = widget.entrada?.frequencia ?? Frequencia.mensal;
 
   @override
@@ -38,6 +42,9 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
     _valor.dispose();
     super.dispose();
   }
+
+  bool _recebidaAgora(DateTime hoje) =>
+      _recebida ?? (_data != null && !_data!.isAfter(hoje));
 
   Future<bool?> _perguntarAlcance() => showDialog<bool>(
     context: context,
@@ -90,6 +97,13 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
       valor: valor,
       data: _data!,
       tipo: _tipo,
+      recebidoEm: _recebida == null && entrada != null
+          ? const Value.absent()
+          : Value(
+              _recebidaAgora(hoje)
+                  ? (_data!.isAfter(hoje) ? hoje : _data)
+                  : null,
+            ),
       repetir: entrada?.serieId != null || entrada?.repetir == _repetir
           ? null
           : _repetir,
@@ -192,28 +206,37 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
         if (copiaDeSerie)
           const Text('Esta entrada faz parte de uma repetição.')
         else
-          DropdownButtonFormField<Frequencia?>(
-            key: ValueKey((_repetir, _frequencia)),
-            initialValue: _repetir ? _frequencia : null,
-            decoration: InputDecoration(
-              labelText: 'Repetir',
-              helperText: _tipo == TipoDeEntrada.salario
-                  ? 'Avisa no dia em que o salário cai'
-                  : 'Cria as próximas entradas sozinha',
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Já recebi'),
+            subtitle: const Text(
+              'Só o que ainda não caiu entra em "A receber no mês"',
             ),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Não repete')),
-              for (final frequencia in Frequencia.values)
-                DropdownMenuItem(
-                  value: frequencia,
-                  child: Text(frequencia.rotulo),
-                ),
-            ],
-            onChanged: (frequencia) => setState(() {
-              _repetir = frequencia != null;
-              if (frequencia != null) _frequencia = frequencia;
-            }),
+            value: _recebidaAgora(ref.read(hojeProvider)),
+            onChanged: (valor) => setState(() => _recebida = valor),
           ),
+        DropdownButtonFormField<Frequencia?>(
+          key: ValueKey((_repetir, _frequencia)),
+          initialValue: _repetir ? _frequencia : null,
+          decoration: InputDecoration(
+            labelText: 'Repetir',
+            helperText: _tipo == TipoDeEntrada.salario
+                ? 'Avisa no dia em que o salário cai'
+                : 'Cria as próximas entradas sozinha',
+          ),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Não repete')),
+            for (final frequencia in Frequencia.values)
+              DropdownMenuItem(
+                value: frequencia,
+                child: Text(frequencia.rotulo),
+              ),
+          ],
+          onChanged: (frequencia) => setState(() {
+            _repetir = frequencia != null;
+            if (frequencia != null) _frequencia = frequencia;
+          }),
+        ),
       ],
     );
   }

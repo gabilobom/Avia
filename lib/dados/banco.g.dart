@@ -5201,6 +5201,15 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
         defaultValue: const Constant('mensal'),
       ).withConverter<Frequencia>($EntradasTable.$converterfrequencia);
   @override
+  late final GeneratedColumnWithTypeConverter<DateTime?, String> recebidoEm =
+      GeneratedColumn<String>(
+        'recebido_em',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<DateTime?>($EntradasTable.$converterrecebidoEmn);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     descricao,
@@ -5211,6 +5220,7 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
     ultimaCompetencia,
     serieId,
     frequencia,
+    recebidoEm,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5315,6 +5325,12 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
           data['${effectivePrefix}frequencia'],
         )!,
       ),
+      recebidoEm: $EntradasTable.$converterrecebidoEmn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}recebido_em'],
+        ),
+      ),
     );
   }
 
@@ -5328,6 +5344,10 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
       const EnumNameConverter<TipoDeEntrada>(TipoDeEntrada.values);
   static JsonTypeConverter2<Frequencia, String, String> $converterfrequencia =
       const EnumNameConverter<Frequencia>(Frequencia.values);
+  static TypeConverter<DateTime, String> $converterrecebidoEm =
+      const ConversorDia();
+  static TypeConverter<DateTime?, String?> $converterrecebidoEmn =
+      NullAwareTypeConverter.wrap($converterrecebidoEm);
 }
 
 class Entrada extends DataClass implements Insertable<Entrada> {
@@ -5340,6 +5360,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
   final String? ultimaCompetencia;
   final int? serieId;
   final Frequencia frequencia;
+  final DateTime? recebidoEm;
   const Entrada({
     required this.id,
     required this.descricao,
@@ -5350,6 +5371,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     this.ultimaCompetencia,
     this.serieId,
     required this.frequencia,
+    this.recebidoEm,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5375,6 +5397,11 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         $EntradasTable.$converterfrequencia.toSql(frequencia),
       );
     }
+    if (!nullToAbsent || recebidoEm != null) {
+      map['recebido_em'] = Variable<String>(
+        $EntradasTable.$converterrecebidoEmn.toSql(recebidoEm),
+      );
+    }
     return map;
   }
 
@@ -5393,6 +5420,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           ? const Value.absent()
           : Value(serieId),
       frequencia: Value(frequencia),
+      recebidoEm: recebidoEm == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recebidoEm),
     );
   }
 
@@ -5417,6 +5447,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       frequencia: $EntradasTable.$converterfrequencia.fromJson(
         serializer.fromJson<String>(json['frequencia']),
       ),
+      recebidoEm: serializer.fromJson<DateTime?>(json['recebidoEm']),
     );
   }
   @override
@@ -5436,6 +5467,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       'frequencia': serializer.toJson<String>(
         $EntradasTable.$converterfrequencia.toJson(frequencia),
       ),
+      'recebidoEm': serializer.toJson<DateTime?>(recebidoEm),
     };
   }
 
@@ -5449,6 +5481,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     Value<String?> ultimaCompetencia = const Value.absent(),
     Value<int?> serieId = const Value.absent(),
     Frequencia? frequencia,
+    Value<DateTime?> recebidoEm = const Value.absent(),
   }) => Entrada(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -5461,6 +5494,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         : this.ultimaCompetencia,
     serieId: serieId.present ? serieId.value : this.serieId,
     frequencia: frequencia ?? this.frequencia,
+    recebidoEm: recebidoEm.present ? recebidoEm.value : this.recebidoEm,
   );
   Entrada copyWithCompanion(EntradasCompanion data) {
     return Entrada(
@@ -5477,6 +5511,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       frequencia: data.frequencia.present
           ? data.frequencia.value
           : this.frequencia,
+      recebidoEm: data.recebidoEm.present
+          ? data.recebidoEm.value
+          : this.recebidoEm,
     );
   }
 
@@ -5491,7 +5528,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           ..write('repetir: $repetir, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('serieId: $serieId, ')
-          ..write('frequencia: $frequencia')
+          ..write('frequencia: $frequencia, ')
+          ..write('recebidoEm: $recebidoEm')
           ..write(')'))
         .toString();
   }
@@ -5507,6 +5545,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     ultimaCompetencia,
     serieId,
     frequencia,
+    recebidoEm,
   );
   @override
   bool operator ==(Object other) =>
@@ -5520,7 +5559,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           other.repetir == this.repetir &&
           other.ultimaCompetencia == this.ultimaCompetencia &&
           other.serieId == this.serieId &&
-          other.frequencia == this.frequencia);
+          other.frequencia == this.frequencia &&
+          other.recebidoEm == this.recebidoEm);
 }
 
 class EntradasCompanion extends UpdateCompanion<Entrada> {
@@ -5533,6 +5573,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
   final Value<String?> ultimaCompetencia;
   final Value<int?> serieId;
   final Value<Frequencia> frequencia;
+  final Value<DateTime?> recebidoEm;
   const EntradasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -5543,6 +5584,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.ultimaCompetencia = const Value.absent(),
     this.serieId = const Value.absent(),
     this.frequencia = const Value.absent(),
+    this.recebidoEm = const Value.absent(),
   });
   EntradasCompanion.insert({
     this.id = const Value.absent(),
@@ -5554,6 +5596,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.ultimaCompetencia = const Value.absent(),
     this.serieId = const Value.absent(),
     this.frequencia = const Value.absent(),
+    this.recebidoEm = const Value.absent(),
   }) : descricao = Value(descricao),
        valor = Value(valor),
        data = Value(data);
@@ -5567,6 +5610,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Expression<String>? ultimaCompetencia,
     Expression<int>? serieId,
     Expression<String>? frequencia,
+    Expression<String>? recebidoEm,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5578,6 +5622,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       if (ultimaCompetencia != null) 'ultima_competencia': ultimaCompetencia,
       if (serieId != null) 'serie_id': serieId,
       if (frequencia != null) 'frequencia': frequencia,
+      if (recebidoEm != null) 'recebido_em': recebidoEm,
     });
   }
 
@@ -5591,6 +5636,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Value<String?>? ultimaCompetencia,
     Value<int?>? serieId,
     Value<Frequencia>? frequencia,
+    Value<DateTime?>? recebidoEm,
   }) {
     return EntradasCompanion(
       id: id ?? this.id,
@@ -5602,6 +5648,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       ultimaCompetencia: ultimaCompetencia ?? this.ultimaCompetencia,
       serieId: serieId ?? this.serieId,
       frequencia: frequencia ?? this.frequencia,
+      recebidoEm: recebidoEm ?? this.recebidoEm,
     );
   }
 
@@ -5641,6 +5688,11 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
         $EntradasTable.$converterfrequencia.toSql(frequencia.value),
       );
     }
+    if (recebidoEm.present) {
+      map['recebido_em'] = Variable<String>(
+        $EntradasTable.$converterrecebidoEmn.toSql(recebidoEm.value),
+      );
+    }
     return map;
   }
 
@@ -5655,7 +5707,8 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
           ..write('repetir: $repetir, ')
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('serieId: $serieId, ')
-          ..write('frequencia: $frequencia')
+          ..write('frequencia: $frequencia, ')
+          ..write('recebidoEm: $recebidoEm')
           ..write(')'))
         .toString();
   }
@@ -13695,6 +13748,7 @@ typedef $$EntradasTableCreateCompanionBuilder = EntradasCompanion Function({
   Value<String?> ultimaCompetencia,
   Value<int?> serieId,
   Value<Frequencia> frequencia,
+  Value<DateTime?> recebidoEm,
 });
 typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<int> id,
@@ -13706,6 +13760,7 @@ typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<String?> ultimaCompetencia,
   Value<int?> serieId,
   Value<Frequencia> frequencia,
+  Value<DateTime?> recebidoEm,
 });
 
 class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
@@ -13763,6 +13818,12 @@ class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
     column: $table.frequencia,
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
+
+  ColumnWithTypeConverterFilters<DateTime?, DateTime, String> get recebidoEm =>
+      $composableBuilder(
+        column: $table.recebidoEm,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
 }
 
 class $$EntradasTableOrderingComposer
@@ -13818,6 +13879,11 @@ class $$EntradasTableOrderingComposer
     column: $table.frequencia,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get recebidoEm => $composableBuilder(
+    column: $table.recebidoEm,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$EntradasTableAnnotationComposer
@@ -13860,6 +13926,12 @@ class $$EntradasTableAnnotationComposer
         column: $table.frequencia,
         builder: (column) => column,
       );
+
+  GeneratedColumnWithTypeConverter<DateTime?, String> get recebidoEm =>
+      $composableBuilder(
+        column: $table.recebidoEm,
+        builder: (column) => column,
+      );
 }
 
 class $$EntradasTableTableManager
@@ -13899,6 +13971,7 @@ class $$EntradasTableTableManager
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> serieId = const Value.absent(),
                 Value<Frequencia> frequencia = const Value.absent(),
+                Value<DateTime?> recebidoEm = const Value.absent(),
               }) => EntradasCompanion(
                 id: id,
                 descricao: descricao,
@@ -13909,6 +13982,7 @@ class $$EntradasTableTableManager
                 ultimaCompetencia: ultimaCompetencia,
                 serieId: serieId,
                 frequencia: frequencia,
+                recebidoEm: recebidoEm,
               ),
           createCompanionCallback:
               ({
@@ -13921,6 +13995,7 @@ class $$EntradasTableTableManager
                 Value<String?> ultimaCompetencia = const Value.absent(),
                 Value<int?> serieId = const Value.absent(),
                 Value<Frequencia> frequencia = const Value.absent(),
+                Value<DateTime?> recebidoEm = const Value.absent(),
               }) => EntradasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -13931,6 +14006,7 @@ class $$EntradasTableTableManager
                 ultimaCompetencia: ultimaCompetencia,
                 serieId: serieId,
                 frequencia: frequencia,
+                recebidoEm: recebidoEm,
               ),
           withReferenceMapper: (p0) => p0
               .map(

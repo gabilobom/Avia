@@ -58,16 +58,19 @@ final planoDeAvisosProvider = Provider<List<Aviso>?>((ref) {
   final cobrancas = ref.watch(cobrancasProvider).value;
   final config = ref.watch(configAvisosProvider).value;
   final entradas = ref.watch(entradasProvider).value;
+  final cartoes = ref.watch(cartoesProvider).value;
   if (boletos == null ||
       cobrancas == null ||
       config == null ||
-      entradas == null) {
+      entradas == null ||
+      cartoes == null) {
     return null;
   }
   return planejarAvisos(
     boletos: boletos,
     cobrancas: cobrancas,
     entradas: entradas,
+    cartoes: cartoes,
     config: config,
     agora: ref.watch(agoraProvider)(),
   );

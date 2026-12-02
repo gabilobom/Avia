@@ -90,3 +90,10 @@ Busca de vulnerabilidades conhecidas nas dependências, análise do APK por ferr
 ## Atualização na 2.4.1
 
 - Item 3 resolvido: backup automático do Android desligado (`allowBackup="false"` e `fullBackupContent="false"`). O banco não vai mais para a conta Google do celular nem é copiado na transferência entre aparelhos. A cópia de segurança passa a ser só o backup do Drive, controlado pelo app.
+
+## 3.2.0: acesso por convite
+
+- O repositório é público, então a lista de quem pode entrar fica só no Firestore (`convidados`), nunca no código.
+- O login com Google continua aberto a qualquer conta, mas sem convite as regras do Firestore negam leitura e escrita, e o app mostra a tela de acesso restrito e não abre os dados.
+- Só o dono (documento com `dono: true`, criado à mão no console) cria ou apaga convites. O convite vale para o e-mail Google exato, em minúsculas, e exige e-mail verificado.
+- Para tirar o acesso de alguém: remover o convite em Ajustes → Quem pode entrar.

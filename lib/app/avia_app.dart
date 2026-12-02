@@ -14,6 +14,8 @@ import '../telas/importar/abrir_recebido.dart';
 import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
+import '../telas/entrar/tela_sem_convite.dart';
+import '../servicos/convites.dart';
 import '../telas/financas/tela_financas.dart';
 import 'extras.dart';
 import 'provedores.dart';
@@ -61,7 +63,17 @@ class Entrada extends ConsumerWidget {
         .when(
           data: (sessao) => sessao == null
               ? const TelaEntrar()
-              : Principal(key: ValueKey(sessao.usuario.id)),
+              : ref
+                    .watch(acessoProvider)
+                    .when(
+                      data: (acesso) => acesso == Acesso.semConvite
+                          ? const TelaSemConvite()
+                          : Principal(key: ValueKey(sessao.usuario.id)),
+                      loading: () => const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      ),
+                      error: (_, _) => const TelaSemConvite(falhou: true),
+                    ),
           loading: () =>
               const Scaffold(body: Center(child: CircularProgressIndicator())),
           error: (_, _) => const Scaffold(

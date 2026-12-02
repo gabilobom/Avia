@@ -1,6 +1,7 @@
 import '../core/datas.dart';
 import '../core/dinheiro.dart';
 import '../dados/banco.dart';
+import 'recorrencia.dart';
 import 'mensagens.dart';
 import 'modelos.dart';
 
@@ -53,6 +54,7 @@ class Aviso {
 }
 
 const diasAgendados = 30;
+const _diasAntesDoFechamento = 3;
 const _linhasPorAviso = 6;
 
 int _diasEntre(DateTime de, DateTime ate) => DateTime.utc(
@@ -149,6 +151,23 @@ class _Linha {
   final String? item;
 }
 
+_Linha? _linhaDoCartao(CartaoDeCredito cartao, DateTime dia) {
+  for (final mes in [dia, DateTime(dia.year, dia.month + 1)]) {
+    final fecha = dataNaCompetencia(competenciaDe(mes), cartao.fechamento);
+    final faltam = _diasEntre(dia, fecha);
+    if (faltam == 0) {
+      return _Linha(3, 'A fatura do ${cartao.nome} fecha hoje.');
+    }
+    if (faltam == _diasAntesDoFechamento) {
+      return _Linha(
+        3,
+        'A fatura do ${cartao.nome} fecha em $_diasAntesDoFechamento dias.',
+      );
+    }
+  }
+  return null;
+}
+
 _Linha? _linhaDaEntrada(Entrada entrada, DateTime dia) {
   if (entrada.tipo != TipoDeEntrada.salario || entrada.data != dia) return null;
   return _Linha(4, 'Pai d\'égua! Hoje cai: ${entrada.descricao}.');
@@ -183,6 +202,7 @@ List<Aviso> planejarAvisos({
   required DateTime agora,
   required ConfigAvisos config,
   List<Entrada> entradas = const [],
+  List<CartaoDeCredito> cartoes = const [],
 }) {
   if (!config.ativos) return const [];
   final hoje = somenteDia(agora);
@@ -205,6 +225,7 @@ List<Aviso> planejarAvisos({
       for (final item in boletos) ?_linhaDoBoleto(item, dia, config.diasAntes),
       for (final item in cobrancas) ?_linhaDaCobranca(item, dia),
       for (final entrada in entradas) ?_linhaDaEntrada(entrada, dia),
+      for (final cartao in cartoes) ?_linhaDoCartao(cartao, dia),
       ?_resumoDoMes(boletos, cobrancas, dia),
     ]..sort((a, b) => a.prioridade.compareTo(b.prioridade));
     if (linhas.isEmpty) continue;

@@ -11,7 +11,9 @@ import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../servicos/arquivos.dart';
 import '../../servicos/backup.dart';
+import '../../servicos/convites.dart';
 import '../../servicos/nuvem.dart';
+import 'tela_convidados.dart';
 import '../../servicos/sincronizacao.dart';
 import '../comum/componentes.dart';
 import 'tela_cartoes.dart';
@@ -356,6 +358,15 @@ class _TelaAjustesState extends ConsumerState<TelaAjustes> {
               label: const Text('Salvar no Drive agora'),
             ),
             const SizedBox(height: 16),
+            if (ref.watch(acessoProvider).value == Acesso.dono)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.how_to_reg),
+                title: const Text('Quem pode entrar'),
+                subtitle: const Text('Convide ou remova pessoas por e-mail'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => abrirTela(context, const TelaConvidados()),
+              ),
             Text('Nuvem (Firestore)', style: textos.titleLarge),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

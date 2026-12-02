@@ -95,7 +95,7 @@ Resumo montarResumo({
     final doMes =
         entrada.data.year == escolhido.year &&
         entrada.data.month == escolhido.month;
-    if (doMes && !entrada.data.isBefore(hoje)) {
+    if (doMes && entrada.recebidoEm == null) {
       resumo.entradasNoMes += entrada.valor;
     }
   }

@@ -414,3 +414,9 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - Finanças com outra pessoa escolhida mostra só as contas e cobranças dela; entradas, cartão, reservas e gráficos são do dono do app.
 - Campo valor (`lib/telas/comum/campo_de_valor.dart`): vírgula separa os centavos, ponto digitado vira vírgula, ponto de milhar entra sozinho (1.234,56); só dígitos e uma vírgula, no máximo 2 casas.
 - Paleta de cores com 20 opções.
+
+## 3.2.0: entrada recebida, aviso de fatura e acesso por convite
+
+- `entradas.recebido_em` (esquema 11): entradas de datas já passadas entram como recebidas na migração. "A receber no mês" do Início soma só as entradas do mês ainda não recebidas. Botão de marcar na lista de entradas e chave "Já recebi" no formulário.
+- Aviso "A fatura do cartão fecha em 3 dias" e "fecha hoje" (`_linhaDoCartao` em `avisos.dart`), além do aviso de vencimento que a fatura já tinha como boleto.
+- Acesso por convite: a coleção `convidados/{email em minúsculas}` do Firestore guarda quem pode usar o app; o documento do dono tem `dono: true`. As regras (`firestore.rules`) só liberam `usuarios/{uid}/...` para e-mail verificado que tenha convite, e só o dono cria, atualiza ou apaga convites. Nenhum e-mail fica no código. No app, `acessoProvider` consulta o convite depois do login: sem convite aparece `TelaSemConvite`; sem internet usa a última resposta guardada no aparelho. Em Ajustes, o dono tem "Quem pode entrar" para convidar e remover.

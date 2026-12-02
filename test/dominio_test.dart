@@ -98,21 +98,23 @@ void main() {
   });
 
   test('a receber no mês soma as entradas que ainda vão cair', () {
-    Entrada entrada(DateTime data, int valor) => Entrada(
-      id: data.day,
-      descricao: 'Salário',
-      valor: valor,
-      data: data,
-      tipo: TipoDeEntrada.salario,
-      repetir: false,
-      frequencia: Frequencia.mensal,
-    );
+    Entrada entrada(DateTime data, int valor, {bool recebida = false}) =>
+        Entrada(
+          id: data.day,
+          descricao: 'Salário',
+          valor: valor,
+          data: data,
+          tipo: TipoDeEntrada.salario,
+          repetir: false,
+          frequencia: Frequencia.mensal,
+          recebidoEm: recebida ? data : null,
+        );
     final resumo = montarResumo(
       hoje: hoje,
       boletos: const [],
       cobrancas: const [],
       entradas: [
-        entrada(somarDias(hoje, -1), 100000),
+        entrada(somarDias(hoje, -1), 100000, recebida: true),
         entrada(hoje, 500000),
         entrada(DateTime(hoje.year, hoje.month + 1, 5), 700000),
       ],

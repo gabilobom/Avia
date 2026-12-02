@@ -47,7 +47,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -115,6 +115,13 @@ class Banco extends _$Banco {
       }
       if (de >= 4 && de < 10) {
         await m.addColumn(entradas, entradas.frequencia);
+      }
+      if (de >= 4 && de < 11) {
+        await m.addColumn(entradas, entradas.recebidoEm);
+        await customStatement(
+          "UPDATE entradas SET recebido_em = data "
+          "WHERE data < date('now', 'localtime')",
+        );
       }
     },
     beforeOpen: (_) async {

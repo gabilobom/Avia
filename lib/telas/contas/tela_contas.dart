@@ -325,19 +325,37 @@ class _TelaContasState extends ConsumerState<TelaContas> {
   }
 }
 
-class _ItemEntrada extends StatelessWidget {
+class _ItemEntrada extends ConsumerWidget {
   const _ItemEntrada(this.entrada);
 
   final Entrada entrada;
 
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context, WidgetRef ref) => Card(
     margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
     clipBehavior: Clip.antiAlias,
     child: ListTile(
-      leading: const Icon(Icons.savings),
+      leading: IconButton(
+        tooltip: entrada.recebidoEm == null
+            ? 'Marcar como recebida'
+            : 'Desmarcar recebimento',
+        onPressed: () => ref
+            .read(repositorioProvider)
+            .marcarEntradaRecebida(
+              entrada.id,
+              entrada.recebidoEm == null ? ref.read(hojeProvider) : null,
+            ),
+        icon: Icon(
+          entrada.recebidoEm == null
+              ? Icons.radio_button_unchecked
+              : Icons.check_circle,
+        ),
+      ),
       title: Text(entrada.descricao),
-      subtitle: Text('${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'),
+      subtitle: Text(
+        '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
+        '${entrada.recebidoEm == null ? '' : ' · recebida'}',
+      ),
       trailing: Text(
         formatarCentavos(entrada.valor),
         style: Theme.of(context).textTheme.titleMedium,

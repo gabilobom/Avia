@@ -4,8 +4,12 @@ final _moeda = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 
 String formatarCentavos(int centavos) => _moeda.format(centavos / 100);
 
+String comMilhar(String digitos) =>
+    digitos.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
+
 String centavosParaCampo(int centavos) =>
-    '${centavos ~/ 100},${(centavos % 100).toString().padLeft(2, '0')}';
+    '${comMilhar('${centavos ~/ 100}')},'
+    '${(centavos % 100).toString().padLeft(2, '0')}';
 
 int? lerCentavos(String texto) {
   var valor = texto.replaceAll('R\$', '').replaceAll(RegExp(r'\s'), '');

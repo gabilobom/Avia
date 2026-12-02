@@ -1,35 +1,41 @@
 import 'package:flutter/services.dart';
 
+import '../../core/dinheiro.dart';
+
 const tecladoDeValor = TextInputType.numberWithOptions(decimal: true);
 
 final formatoDeValor = <TextInputFormatter>[FormatoDeValor()];
 
 class FormatoDeValor extends TextInputFormatter {
   static const _maximoDeDigitos = 10;
+  static final _digito = RegExp(r'^[0-9]$');
 
-  String _limpar(String texto) {
-    final saida = StringBuffer();
+  static bool _conta(String letra) => letra == ',' || _digito.hasMatch(letra);
+
+  static String _limpar(String texto) {
+    final inteiros = StringBuffer();
+    final centavos = StringBuffer();
     var temVirgula = false;
-    var inteiros = 0;
-    var centavos = 0;
-    for (final letra in texto.replaceAll('.', ',').split('')) {
+    for (final letra in texto.split('')) {
       if (letra == ',') {
-        if (temVirgula) continue;
         temVirgula = true;
-        saida.write(inteiros == 0 ? '0,' : ',');
+      } else if (!_digito.hasMatch(letra)) {
         continue;
+      } else if (temVirgula) {
+        if (centavos.length < 2) centavos.write(letra);
+      } else if (inteiros.length < _maximoDeDigitos) {
+        inteiros.write(letra);
       }
-      if (!RegExp(r'^[0-9]$').hasMatch(letra)) continue;
-      if (temVirgula) {
-        if (centavos == 2) continue;
-        centavos++;
-      } else {
-        if (inteiros == _maximoDeDigitos) continue;
-        inteiros++;
-      }
-      saida.write(letra);
     }
-    return saida.toString();
+    var inteira = inteiros.toString().replaceFirst(RegExp(r'^0+(?=\d)'), '');
+    if (inteira.isEmpty && temVirgula) inteira = '0';
+    return temVirgula ? '$inteira,$centavos' : inteira;
+  }
+
+  static String _formatar(String limpo) {
+    final virgula = limpo.indexOf(',');
+    if (virgula < 0) return comMilhar(limpo);
+    return comMilhar(limpo.substring(0, virgula)) + limpo.substring(virgula);
   }
 
   @override
@@ -37,13 +43,41 @@ class FormatoDeValor extends TextInputFormatter {
     TextEditingValue antigo,
     TextEditingValue novo,
   ) {
-    final limpo = _limpar(novo.text);
-    if (limpo == novo.text) return novo;
-    if (limpo.length == novo.text.length) return novo.copyWith(text: limpo);
-    if (limpo == antigo.text) return antigo;
+    final a = antigo.text;
+    final n = novo.text;
+    final limite = a.length < n.length ? a.length : n.length;
+    var inicio = 0;
+    while (inicio < limite && a[inicio] == n[inicio]) {
+      inicio++;
+    }
+    var fim = 0;
+    while (fim < limite - inicio &&
+        a[a.length - 1 - fim] == n[n.length - 1 - fim]) {
+      fim++;
+    }
+    final inserido = n.substring(inicio, n.length - fim);
+    final removido = a.substring(inicio, a.length - fim);
+    var antes = a.substring(0, inicio).replaceAll('.', '');
+    final depois = a.substring(a.length - fim).replaceAll('.', '');
+    if (inserido.isEmpty &&
+        removido.isNotEmpty &&
+        removido.replaceAll('.', '').isEmpty &&
+        antes.isNotEmpty) {
+      antes = antes.substring(0, antes.length - 1);
+    }
+    final ateOCursor = _limpar(antes + inserido.replaceAll('.', ','));
+    final limpo = _limpar(antes + inserido.replaceAll('.', ',') + depois);
+    final formatado = _formatar(limpo);
+    final quantos = ateOCursor.split('').where(_conta).length;
+    var posicao = 0;
+    var vistos = 0;
+    while (posicao < formatado.length && vistos < quantos) {
+      if (_conta(formatado[posicao])) vistos++;
+      posicao++;
+    }
     return TextEditingValue(
-      text: limpo,
-      selection: TextSelection.collapsed(offset: limpo.length),
+      text: formatado,
+      selection: TextSelection.collapsed(offset: posicao),
     );
   }
 }

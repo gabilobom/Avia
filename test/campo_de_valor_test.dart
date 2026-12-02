@@ -30,6 +30,25 @@ void main() {
     expect(digitar('R\$ 50'), '50');
     expect(digitar('1.234,56'), '1,23');
     expect(lerCentavos(digitar('1234,56')), 123456);
+    expect(digitar('1234,56'), '1.234,56');
+    expect(digitar('1234567'), '1.234.567');
+    expect(digitar('1234.5'), '1.234,5');
+  });
+
+  test('apagar um ponto de milhar apaga o dígito antes dele', () {
+    final formato = FormatoDeValor();
+    final resultado = formato.formatEditUpdate(
+      const TextEditingValue(
+        text: '1.234',
+        selection: TextSelection.collapsed(offset: 2),
+      ),
+      const TextEditingValue(
+        text: '1234',
+        selection: TextSelection.collapsed(offset: 1),
+      ),
+    );
+    expect(resultado.text, '234');
+
     expect(lerCentavos(digitar('99,9')), 9990);
   });
 }

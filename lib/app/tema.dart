@@ -18,7 +18,7 @@ const _claro = ColorScheme(
   onError: Color(0xFFFCF8F1),
   surface: _creme,
   onSurface: Color(0xFF3E1B0B),
-  onSurfaceVariant: Color(0xFF7B5B4A),
+  onSurfaceVariant: Color(0xFF5C4033),
   surfaceContainerLow: Color(0xFFFEF9F1),
   surfaceContainer: Color(0xFFFEF9F1),
   surfaceContainerHigh: Color(0xFFFEF9F1),
@@ -41,7 +41,7 @@ const _escuro = ColorScheme(
   onError: Color(0xFF3E1B0B),
   surface: Color(0xFF241109),
   onSurface: Color(0xFFFCF2E5),
-  onSurfaceVariant: Color(0xFFD3BBA8),
+  onSurfaceVariant: Color(0xFFE6D3C1),
   surfaceContainerLow: Color(0xFF331A0E),
   surfaceContainer: Color(0xFF331A0E),
   surfaceContainerHigh: Color(0xFF3B2012),
@@ -57,6 +57,13 @@ TextStyle? _destaque(TextStyle? base, {double? tamanho}) => base?.copyWith(
   fontVariations: const [FontVariation.weight(800)],
 );
 
+TextStyle? _peso(TextStyle? base, double peso, {double? tamanho}) =>
+    base?.copyWith(
+      fontSize: tamanho,
+      fontWeight: FontWeight.values[((peso / 100).round() - 1).clamp(0, 8)],
+      fontVariations: [FontVariation.weight(peso)],
+    );
+
 ThemeData temaAvia(Brightness brilho, [Color? semente]) {
   final cores = semente != null
       ? ColorScheme.fromSeed(seedColor: semente, brightness: brilho)
@@ -68,6 +75,14 @@ ThemeData temaAvia(Brightness brilho, [Color? semente]) {
     headlineMedium: _destaque(base.textTheme.headlineMedium),
     headlineSmall: _destaque(base.textTheme.headlineSmall),
     titleLarge: _destaque(base.textTheme.titleLarge),
+    titleMedium: _peso(base.textTheme.titleMedium, 700),
+    titleSmall: _peso(base.textTheme.titleSmall, 700),
+    bodyLarge: _peso(base.textTheme.bodyLarge, 600),
+    bodyMedium: _peso(base.textTheme.bodyMedium, 600),
+    bodySmall: _peso(base.textTheme.bodySmall, 600, tamanho: 13),
+    labelLarge: _peso(base.textTheme.labelLarge, 700),
+    labelMedium: _peso(base.textTheme.labelMedium, 700, tamanho: 12.5),
+    labelSmall: _peso(base.textTheme.labelSmall, 700, tamanho: 12),
   );
   OutlineInputBorder borda(Color cor, [double largura = 1]) =>
       OutlineInputBorder(

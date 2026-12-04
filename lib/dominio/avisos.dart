@@ -11,7 +11,11 @@ class ConfigAvisos {
     this.hora = 9,
     this.minuto = 0,
     this.diasAntes = 2,
+    this.diasEscolhidos = const [],
   });
+
+  final List<int> diasEscolhidos;
+  static const opcoesDeDiasEscolhidos = [1, 2, 3, 5, 7, 10, 15];
 
   final int diasAntes;
   static const opcoesDeDiasAntes = [0, 1, 2, 3, 5, 7];
@@ -24,13 +28,19 @@ class ConfigAvisos {
   static const diasParaEnviar = 5;
   static const diasParaCobrar = 5;
 
-  ConfigAvisos copiar({bool? ativos, int? hora, int? minuto, int? diasAntes}) =>
-      ConfigAvisos(
-        ativos: ativos ?? this.ativos,
-        hora: hora ?? this.hora,
-        minuto: minuto ?? this.minuto,
-        diasAntes: diasAntes ?? this.diasAntes,
-      );
+  ConfigAvisos copiar({
+    bool? ativos,
+    int? hora,
+    int? minuto,
+    int? diasAntes,
+    List<int>? diasEscolhidos,
+  }) => ConfigAvisos(
+    diasEscolhidos: diasEscolhidos ?? this.diasEscolhidos,
+    ativos: ativos ?? this.ativos,
+    hora: hora ?? this.hora,
+    minuto: minuto ?? this.minuto,
+    diasAntes: diasAntes ?? this.diasAntes,
+  );
 }
 
 class Aviso {
@@ -63,7 +73,12 @@ int _diasEntre(DateTime de, DateTime ate) => DateTime.utc(
   ate.day,
 ).difference(DateTime.utc(de.year, de.month, de.day)).inDays;
 
-_Linha? _linhaDoBoleto(BoletoDetalhado item, DateTime dia, int diasAntes) {
+_Linha? _linhaDoBoleto(
+  BoletoDetalhado item,
+  DateTime dia,
+  ConfigAvisos config,
+) {
+  final diasAntes = config.diasAntes;
   final boleto = item.boleto;
   if (boleto.pagoEm != null) return null;
   final conta = boleto.descricao;
@@ -83,7 +98,10 @@ _Linha? _linhaDoBoleto(BoletoDetalhado item, DateTime dia, int diasAntes) {
           )
         : _Linha(1, 'Avia! $conta vence hoje.', 'boleto:${boleto.id}');
   }
-  if (faltam <= diasAntes) {
+  final avisaHoje = config.diasEscolhidos.isEmpty
+      ? faltam <= diasAntes
+      : config.diasEscolhidos.contains(faltam);
+  if (avisaHoje) {
     final prazo = faltam == 1 ? 'amanhã' : 'em $faltam dias';
     final pendencia = item.faltaCodigo ? ' Falta o código.' : '';
     return _Linha(
@@ -222,7 +240,7 @@ List<Aviso> planejarAvisos({
     );
     if (!quando.isAfter(agora)) continue;
     final linhas = [
-      for (final item in boletos) ?_linhaDoBoleto(item, dia, config.diasAntes),
+      for (final item in boletos) ?_linhaDoBoleto(item, dia, config),
       for (final item in cobrancas) ?_linhaDaCobranca(item, dia),
       for (final entrada in entradas) ?_linhaDaEntrada(entrada, dia),
       for (final cartao in cartoes) ?_linhaDoCartao(cartao, dia),

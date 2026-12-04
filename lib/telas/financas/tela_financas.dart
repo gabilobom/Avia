@@ -1,3 +1,5 @@
+import '../comum/valores.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,7 +9,6 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/financas.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
@@ -126,14 +127,16 @@ class TelaFinancas extends ConsumerWidget {
       children: [
         const SeletorDeMes(),
         _FiltroDePessoa(dados: dados, mes: mes),
-        _Fechamento(dados: dados, mes: mes, financas: f),
-        _Quadro('Saldo previsto', [
-          ('Entradas', f.entradas),
-          ('A receber do cartão', f.reembolsavel),
-          ('Meus boletos', -f.meusBoletos),
-          ('Fatura do cartão', -f.fatura),
-          ('Saldo', f.saldoPrevisto),
-        ]),
+        _Resumo(financas: f, mes: mes),
+        cartao(
+          'Entradas e saídas',
+          GraficoEntradasSaidas(
+            meses: [
+              for (final (i, m) in historico.indexed)
+                (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
+            ],
+          ),
+        ),
         cartao(
           'Para onde foi o dinheiro',
           Column(
@@ -157,6 +160,15 @@ class TelaFinancas extends ConsumerWidget {
             ],
           ),
         ),
+        cartao(
+          'Saldo ao longo dos meses',
+          GraficoLinha(
+            pontos: [
+              for (final (i, m) in historico.indexed)
+                (rotulo(m), porMes[i].saldoPrevisto),
+            ],
+          ),
+        ),
         if (orcamento.isNotEmpty)
           cartao(
             'Orçamento do mês',
@@ -173,8 +185,8 @@ class TelaFinancas extends ConsumerWidget {
                         children: [
                           Expanded(child: Text(uso.categoria)),
                           Text(
-                            '${formatarCentavos(uso.gasto)} de '
-                            '${formatarCentavos(uso.limite)}',
+                            '${mostrarCentavos(uso.gasto)} de '
+                            '${mostrarCentavos(uso.limite)}',
                           ),
                         ],
                       ),
@@ -193,37 +205,40 @@ class TelaFinancas extends ConsumerWidget {
               ],
             ),
           ),
-        cartao(
-          'Entradas e saídas',
-          GraficoEntradasSaidas(
-            meses: [
-              for (final (i, m) in historico.indexed)
-                (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
-            ],
-          ),
-        ),
-        cartao(
-          'Saldo ao longo dos meses',
-          GraficoLinha(
-            pontos: [
-              for (final (i, m) in historico.indexed)
-                (rotulo(m), porMes[i].saldoPrevisto),
-            ],
-          ),
-        ),
         const CartaoDeReservas(),
-        _Quadro('Cartão', [
-          ('Total da fatura', f.fatura),
-          ('Minha parte', f.minhaParteNoCartao),
-          ('Será reembolsado', f.reembolsavel),
-          ('Falta receber deste mês', f.aReceber),
-          ('Recebido neste mês', f.recebidoNoMes),
-        ]),
-        _Quadro('Boletos', [
-          ('Meus, pagos', f.boletosPagos),
-          ('Meus, pendentes', f.boletosPendentes),
-          ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
-        ]),
+        _Fechamento(dados: dados, mes: mes, financas: f),
+        Card(
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          clipBehavior: Clip.antiAlias,
+          child: ExpansionTile(
+            shape: const Border(),
+            leading: const Icon(Icons.table_rows),
+            title: Text('Detalhes do mês', style: textos.titleLarge),
+            subtitle: const Text('Saldo, cartão e boletos em números'),
+            childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
+            children: [
+              _Quadro('Contas do mês', [
+                ('Entradas', f.entradas),
+                ('A receber do cartão', f.reembolsavel),
+                ('Meus boletos', -f.meusBoletos),
+                ('Fatura do cartão', -f.fatura),
+                ('Saldo', f.saldoPrevisto),
+              ]),
+              _Quadro('Cartão', [
+                ('Total da fatura', f.fatura),
+                ('Minha parte', f.minhaParteNoCartao),
+                ('Será reembolsado', f.reembolsavel),
+                ('Falta receber deste mês', f.aReceber),
+                ('Recebido neste mês', f.recebidoNoMes),
+              ]),
+              _Quadro('Boletos', [
+                ('Meus, pagos', f.boletosPagos),
+                ('Meus, pendentes', f.boletosPendentes),
+                ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
+              ]),
+            ],
+          ),
+        ),
         if (doMes.isNotEmpty)
           cartao(
             'Entradas do mês',
@@ -237,7 +252,7 @@ class TelaFinancas extends ConsumerWidget {
                       '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
                       '${entrada.repetir || entrada.serieId != null ? ' · todo mês' : ''}',
                     ),
-                    trailing: Text(formatarCentavos(entrada.valor)),
+                    trailing: Text(mostrarCentavos(entrada.valor)),
                     onTap: () =>
                         abrirTela(context, FormularioEntrada(entrada: entrada)),
                   ),
@@ -251,6 +266,82 @@ class TelaFinancas extends ConsumerWidget {
           label: const Text('Exportar planilha do mês'),
         ),
       ],
+    );
+  }
+}
+
+class _Resumo extends StatelessWidget {
+  const _Resumo({required this.financas, required this.mes});
+
+  final Financas financas;
+  final DateTime mes;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+    final negativo = financas.saldoPrevisto < 0;
+    Widget item(String rotulo, int valor, IconData icone) => Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Row(
+            spacing: 4,
+            children: [
+              Icon(icone, size: 14, color: cores.onSurfaceVariant),
+              Flexible(
+                child: Text(
+                  rotulo,
+                  style: tema.textTheme.labelMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              mostrarCentavos(valor),
+              style: tema.textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: [
+            Text('Saldo previsto', style: tema.textTheme.labelLarge),
+            Text(
+              mostrarCentavos(financas.saldoPrevisto),
+              style: tema.textTheme.headlineMedium?.copyWith(
+                color: negativo ? cores.error : cores.onSurface,
+              ),
+            ),
+            Text(
+              'Como deve fechar ${nomeDoMes(mes)}',
+              style: tema.textTheme.bodySmall,
+            ),
+            const Divider(height: 8),
+            Row(
+              spacing: 12,
+              children: [
+                item('Entradas', financas.entradas, Icons.south_west),
+                item('Boletos', financas.meusBoletos, Icons.receipt_long),
+                item('Cartão', financas.minhaParteNoCartao, Icons.credit_card),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -280,7 +371,7 @@ class _Quadro extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Expanded(child: Text(nome)),
-                  Text(formatarCentavos(valor), style: textos.titleSmall),
+                  Text(mostrarCentavos(valor), style: textos.titleSmall),
                 ],
               ),
           ],

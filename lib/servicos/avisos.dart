@@ -16,10 +16,22 @@ abstract interface class Avisos {
 
   Future<void> testar();
 
+  Future<void> testarEm(Duration atraso) => testar();
+
+  Future<bool> notificacoesLiberadas();
+
+  Future<bool> alarmeExatoLiberado();
+
+  Future<void> pedirAlarmeExato();
+
   Stream<String> get acoes;
 }
 
 const _idDeTeste = 1000;
+const canalDosAvisos = 'vencimentos_v2';
+const _canalId = canalDosAvisos;
+const _canalNome = 'Vencimentos e cobranças';
+const _canalDescricao = 'Lembretes de boletos e cobranças';
 const _acaoDePagar = 'pagar';
 const _acaoDePix = 'pix';
 
@@ -46,13 +58,35 @@ class AvisosDoAparelho implements Avisos {
 
   Future<void> _preparar() async {
     dados_de_fuso.initializeTimeZones();
-    final local = await FlutterTimezone.getLocalTimezone();
-    fuso.setLocalLocation(fuso.getLocation(local.identifier));
+    try {
+      final local = await FlutterTimezone.getLocalTimezone();
+      fuso.setLocalLocation(fuso.getLocation(local.identifier));
+    } on Exception {
+      try {
+        fuso.setLocalLocation(fuso.getLocation('America/Sao_Paulo'));
+      } on Exception {
+        fuso.setLocalLocation(fuso.UTC);
+      }
+    }
     await _plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_aviso'),
       ),
       onDidReceiveNotificationResponse: _responder,
+    );
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        _canalId,
+        _canalNome,
+        description: _canalDescricao,
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+      ),
     );
     final abertura = await _plugin.getNotificationAppLaunchDetails();
     final resposta = abertura?.notificationResponse;
@@ -77,11 +111,13 @@ class AvisosDoAparelho implements Avisos {
     bool pix = false,
   }) => NotificationDetails(
     android: AndroidNotificationDetails(
-      'vencimentos',
-      'Vencimentos e cobranças',
-      channelDescription: 'Lembretes de boletos e cobranças',
-      importance: Importance.high,
-      priority: Priority.high,
+      _canalId,
+      _canalNome,
+      channelDescription: _canalDescricao,
+      importance: Importance.max,
+      priority: Priority.max,
+      playSound: true,
+      enableVibration: true,
       visibility: NotificationVisibility.private,
       styleInformation: BigTextStyleInformation(corpo),
       actions: [
@@ -121,8 +157,50 @@ class AvisosDoAparelho implements Avisos {
   }
 
   @override
+  Future<bool> notificacoesLiberadas() async {
+    await _preparo;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.areNotificationsEnabled() ?? false;
+  }
+
+  @override
+  Future<bool> alarmeExatoLiberado() async {
+    await _preparo;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    return await android?.canScheduleExactNotifications() ?? false;
+  }
+
+  @override
+  Future<void> pedirAlarmeExato() async {
+    await _preparo;
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await android?.requestExactAlarmsPermission();
+  }
+
+  Future<AndroidScheduleMode> _modoDeAgendamento() async {
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    final exato = await android?.canScheduleExactNotifications() ?? false;
+    return exato
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+  }
+
+  @override
   Future<void> reagendar(List<Aviso> avisos) => _emOrdem(() async {
     await _plugin.cancelAll();
+    final modo = await _modoDeAgendamento();
     for (final aviso in avisos) {
       final quando = fuso.TZDateTime(
         fuso.local,
@@ -144,7 +222,7 @@ class AvisosDoAparelho implements Avisos {
           pix: aviso.pix,
         ),
         payload: aviso.acao,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        androidScheduleMode: modo,
       );
     }
   });
@@ -160,6 +238,21 @@ class AvisosDoAparelho implements Avisos {
       title: 'Avia!',
       body: corpo,
       notificationDetails: _detalhes(corpo),
+    );
+  });
+
+  @override
+  Future<void> testarEm(Duration atraso) => _emOrdem(() async {
+    const corpo = 'Avia! Aviso em segundo plano funcionando.';
+    final modo = await _modoDeAgendamento();
+    final quando = fuso.TZDateTime.now(fuso.local).add(atraso);
+    await _plugin.zonedSchedule(
+      id: _idDeTeste + 1,
+      title: 'Avia!',
+      body: corpo,
+      scheduledDate: quando,
+      notificationDetails: _detalhes(corpo),
+      androidScheduleMode: modo,
     );
   });
 }

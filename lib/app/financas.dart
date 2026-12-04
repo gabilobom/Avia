@@ -10,6 +10,7 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
   final recebimentos = ref.watch(recebimentosProvider).value;
   final entradas = ref.watch(entradasProvider).value;
   final categorias = ref.watch(categoriasProvider).value;
+  final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
   if (boletos == null ||
       cobrancas == null ||
       parcelas == null ||
@@ -25,6 +26,7 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
     recebimentos: recebimentos,
     entradas: entradas,
     categorias: categorias,
+    compartilhadas: compartilhadas,
   );
 });
 

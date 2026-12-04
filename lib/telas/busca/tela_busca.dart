@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dominio/busca.dart';
 import '../ajustes/tela_categorias.dart';
 import '../ajustes/tela_chaves.dart';
@@ -135,7 +136,7 @@ class _TelaBuscaState extends ConsumerState<TelaBusca> {
                           '${entrada.tipo.rotulo} · '
                           '${formatarData(entrada.data)}',
                         ),
-                        trailing: Text(formatarCentavos(entrada.valor)),
+                        trailing: Text(mostrarCentavos(entrada.valor)),
                         onTap: () => abrirTela(
                           context,
                           FormularioEntrada(entrada: entrada),

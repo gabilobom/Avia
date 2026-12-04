@@ -1,3 +1,5 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,7 +49,7 @@ class TelaCategorias extends ConsumerWidget {
                           categoria.limiteMensal == null
                               ? 'Sem orçamento'
                               : 'Orçamento: '
-                                    '${formatarCentavos(categoria.limiteMensal!)} por mês',
+                                    '${mostrarCentavos(categoria.limiteMensal!)} por mês',
                         ),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => abrirTela(

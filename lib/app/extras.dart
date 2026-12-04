@@ -79,12 +79,14 @@ final resumoDaTelaProvider = Provider<({String titulo, String detalhe})?>((
   final boletos = ref.watch(boletosProvider).value;
   final cobrancas = ref.watch(cobrancasProvider).value;
   final bloqueio = ref.watch(bloqueioLigadoProvider).value;
+  final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
   if (boletos == null || cobrancas == null || bloqueio == null) return null;
   return resumoDaTela(
     boletos: boletos,
     cobrancas: cobrancas,
     hoje: ref.watch(hojeProvider),
     ocultarValores: bloqueio,
+    compartilhadas: compartilhadas,
   );
 });
 

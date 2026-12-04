@@ -1,15 +1,18 @@
+import '../comum/valores.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../boletos/envio_boleto.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/envio_cobranca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import 'formulario_pessoa.dart';
+import 'meios_da_pessoa.dart';
 
 class TelaExtrato extends ConsumerWidget {
   const TelaExtrato({super.key, required this.pessoa});
@@ -33,12 +36,16 @@ class TelaExtrato extends ConsumerWidget {
         .toList();
     final devendo = cobrancas.fold(0, (soma, c) => soma + c.saldo);
     final recebido = cobrancas.fold(0, (soma, c) => soma + c.recebido);
-    final comEla = boletos
-        .where((b) => b.boleto.pagoEm == null)
-        .fold(0, (soma, b) => soma + (b.boleto.valorCentavos ?? 0));
-    final itens = [
+    final boletosEmAberto = [
       for (final b in boletos)
-        if (b.boleto.pagoEm == null) ItemBoleto(b),
+        if (b.boleto.pagoEm == null) b,
+    ];
+    final comEla = boletosEmAberto.fold(
+      0,
+      (soma, b) => soma + (b.boleto.valorCentavos ?? 0),
+    );
+    final itens = [
+      for (final b in boletosEmAberto) ItemBoleto(b),
       for (final c in cobrancas)
         if (c.saldo > 0) ItemCobranca(c),
     ];
@@ -93,13 +100,14 @@ class TelaExtrato extends ConsumerWidget {
                     ListTile(
                       title: Text(nome),
                       trailing: Text(
-                        formatarCentavos(valor),
+                        mostrarCentavos(valor),
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                     ),
                 ],
               ),
             ),
+            MeiosDaPessoa(pessoaId: pessoa.id),
             if (devendo > 0)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -107,6 +115,19 @@ class TelaExtrato extends ConsumerWidget {
                   onPressed: () => abrirCobrancaDaPessoa(context, atual),
                   icon: const Icon(Icons.send),
                   label: const Text('Cobrar no WhatsApp'),
+                ),
+              ),
+            if (boletosEmAberto.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: OutlinedButton.icon(
+                  onPressed: () => abrirEnvioDeBoletosEmLote(
+                    context,
+                    pessoa: atual,
+                    boletos: boletosEmAberto,
+                  ),
+                  icon: const Icon(Icons.receipt_long),
+                  label: const Text('Enviar contas para pagar'),
                 ),
               ),
             if (itens.isEmpty)

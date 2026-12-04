@@ -1,5 +1,6 @@
 import '../core/datas.dart';
 import '../dados/banco.dart' show Entrada;
+import '../servicos/parcelas_compartilhadas.dart';
 import 'modelos.dart';
 import 'periodo.dart';
 import 'situacao.dart';
@@ -34,6 +35,7 @@ Resumo montarResumo({
   required DateTime hoje,
   DateTime? mes,
   List<Entrada> entradas = const [],
+  List<ParcelaCompartilhada> compartilhadas = const [],
 }) {
   final resumo = Resumo();
   final limite = somarDias(hoje, diasProximos);
@@ -91,6 +93,22 @@ Resumo montarResumo({
     grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
   }
 
+  for (final item in compartilhadas) {
+    if (item.saldo == 0) continue;
+    resumo.totalBoletos += item.saldo;
+    if (noPeriodo(
+      item.vencimento,
+      quitado: false,
+      mes: escolhido,
+      hoje: hoje,
+    )) {
+      resumo.totalDoMes += item.saldo;
+    }
+    if (estaVencido(item.vencimento, hoje)) {
+      resumo.atrasadas++;
+    }
+  }
+
   for (final entrada in entradas) {
     final doMes =
         entrada.data.year == escolhido.year &&
@@ -101,7 +119,7 @@ Resumo montarResumo({
   }
   resumo.aReceberNoMes += resumo.entradasNoMes;
 
-  resumo.atrasadas =
+  resumo.atrasadas +=
       resumo.vencidas.boletos.length + resumo.vencidas.cobrancas.length;
   return resumo;
 }

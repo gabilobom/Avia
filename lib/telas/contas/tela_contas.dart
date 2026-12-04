@@ -1,13 +1,15 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/busca.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/periodo.dart';
+import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/formulario_boleto.dart';
 import '../boletos/item_boleto.dart';
 import '../calendario/tela_calendario.dart';
@@ -22,6 +24,10 @@ enum FiltroDeContas {
   todas('Tudo', 'Nada em aberto neste mês.'),
   aPagar('A pagar', 'Nada para pagar.'),
   aReceber('A receber', 'Nada a receber.'),
+  deOutrasPessoas(
+    'De outras pessoas',
+    'Nenhuma parcela compartilhada com você.',
+  ),
   entradas('Entradas', 'Nenhuma entrada neste mês.'),
   cartoes('Cartões', 'Nenhuma fatura neste mês.'),
   pagas('Pagas', 'Nada pago ou recebido ainda.');
@@ -100,6 +106,28 @@ class _TelaContasState extends ConsumerState<TelaContas> {
             (entrada.data, _ItemEntrada(entrada)),
       ]..sort((a, b) => b.$1.compareTo(a.$1));
     }
+    if (_filtro == FiltroDeContas.deOutrasPessoas) {
+      final compartilhadas =
+          ref.watch(parcelasRecebidasProvider).value ?? const [];
+      return [
+        for (final item in compartilhadas)
+          if (_visivel(item.vencimento, item.quitada) &&
+              _pessoaId == null &&
+              _categoriaId == null &&
+              combina(
+                _termo,
+                textos: [item.titulo, item.credorNome, item.credorEmail],
+                valor: item.valor,
+              ))
+            (
+              item.vencimento,
+              _ItemCompartilhada(
+                item,
+                key: ValueKey('compartilhada ${item.id}'),
+              ),
+            ),
+      ]..sort((a, b) => a.$1.compareTo(b.$1));
+    }
     if (_filtro == FiltroDeContas.cartoes) {
       return [
         for (final item in boletos)
@@ -132,66 +160,149 @@ class _TelaContasState extends ConsumerState<TelaContas> {
     return pagas ? itens.reversed.toList() : itens;
   }
 
-  Future<void> _escolherPessoa() async {
-    final pessoas = [
-      for (final p in ref.read(pessoasProvider).value ?? const <Pessoa>[])
-        if (p.ativo) p,
-    ];
-    final escolha = await showDialog<int>(
-      context: context,
-      builder: (dialogo) => SimpleDialog(
-        title: const Text('Filtrar por pessoa'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialogo, -1),
-            child: const Text('Todas as pessoas'),
-          ),
-          for (final p in pessoas)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialogo, p.id),
-              child: Text(p.ehEu ? 'Eu' : p.nome),
-            ),
-        ],
-      ),
-    );
-    if (escolha == null) return;
-    setState(() => _pessoaId = escolha == -1 ? null : escolha);
-  }
+  static const _filtrosRapidos = [
+    FiltroDeContas.todas,
+    FiltroDeContas.aPagar,
+    FiltroDeContas.aReceber,
+    FiltroDeContas.pagas,
+  ];
 
-  Future<void> _escolherCategoria() async {
-    final categorias =
-        ref.read(categoriasProvider).value ?? const <Categoria>[];
-    final escolha = await showDialog<int>(
-      context: context,
-      builder: (dialogo) => SimpleDialog(
-        title: const Text('Filtrar por categoria'),
-        children: [
-          SimpleDialogOption(
-            onPressed: () => Navigator.pop(dialogo, -1),
-            child: const Text('Todas as categorias'),
-          ),
-          for (final c in categorias)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(dialogo, c.id),
-              child: Row(
+  int get _extras =>
+      (_filtrosRapidos.contains(_filtro) ? 0 : 1) +
+      (_pessoaId != null ? 1 : 0) +
+      (_categoriaId != null ? 1 : 0) +
+      (_todosOsMeses ? 1 : 0);
+
+  Future<void> _abrirFiltros() => showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => Consumer(
+      builder: (contexto, ref, _) => StatefulBuilder(
+        builder: (contexto, atualizar) {
+          void mudar(VoidCallback acao) {
+            setState(acao);
+            atualizar(() {});
+          }
+
+          final pessoas = [
+            for (final p
+                in ref.watch(pessoasProvider).value ?? const <Pessoa>[])
+              if (p.ativo) p,
+          ];
+          final categorias =
+              ref.watch(categoriasProvider).value ?? const <Categoria>[];
+          final titulo = Theme.of(contexto).textTheme.titleMedium;
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 spacing: 8,
                 children: [
-                  CircleAvatar(radius: 8, backgroundColor: corDe(c.cor)),
-                  Text(c.nome),
+                  Text('Mostrar', style: titulo),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final filtro in FiltroDeContas.values)
+                        ChoiceChip(
+                          key: ValueKey('tipo ${filtro.name}'),
+                          label: Text(filtro.rotulo),
+                          selected: _filtro == filtro,
+                          onSelected: (_) => mudar(() => _filtro = filtro),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Pessoa', style: titulo),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      ChoiceChip(
+                        label: const Text('Todas'),
+                        selected: _pessoaId == null,
+                        onSelected: (_) => mudar(() => _pessoaId = null),
+                      ),
+                      for (final p in pessoas)
+                        ChoiceChip(
+                          label: Text(p.ehEu ? 'Eu' : p.nome),
+                          selected: _pessoaId == p.id,
+                          onSelected: (_) => mudar(() => _pessoaId = p.id),
+                        ),
+                    ],
+                  ),
+                  if (categorias.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text('Categoria', style: titulo),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        ChoiceChip(
+                          label: const Text('Todas'),
+                          selected: _categoriaId == null,
+                          onSelected: (_) => mudar(() => _categoriaId = null),
+                        ),
+                        for (final c in categorias)
+                          ChoiceChip(
+                            avatar: CircleAvatar(
+                              radius: 6,
+                              backgroundColor: corDe(c.cor),
+                            ),
+                            label: Text(c.nome),
+                            selected: _categoriaId == c.id,
+                            onSelected: (_) => mudar(() => _categoriaId = c.id),
+                          ),
+                      ],
+                    ),
+                  ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Todos os meses'),
+                    subtitle: const Text('Ignora o mês escolhido no topo'),
+                    value: _todosOsMeses,
+                    onChanged: (valor) => mudar(() => _todosOsMeses = valor),
+                  ),
+                  Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _extras == 0
+                              ? null
+                              : () => mudar(() {
+                                  _filtro = _filtrosRapidos.contains(_filtro)
+                                      ? _filtro
+                                      : FiltroDeContas.todas;
+                                  _pessoaId = null;
+                                  _categoriaId = null;
+                                  _todosOsMeses = false;
+                                }),
+                          child: const Text('Limpar'),
+                        ),
+                      ),
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(contexto),
+                          child: const Text('Pronto'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),
-        ],
+          );
+        },
       ),
-    );
-    if (escolha == null) return;
-    setState(() => _categoriaId = escolha == -1 ? null : escolha);
-  }
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
     final boletos = ref.watch(boletosProvider);
     final cobrancas = ref.watch(cobrancasProvider);
+    final compartilhadas = ref.watch(parcelasRecebidasProvider);
     final pessoa = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
         .where((p) => p.id == _pessoaId)
         .firstOrNull;
@@ -242,73 +353,78 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                   ),
                 if (!_todosOsMeses && !_procurando) const SeletorDeMes(),
                 SizedBox(
-                  height: 48,
+                  height: 52,
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Row(
+                      spacing: 8,
                       children: [
-                        for (final filtro in FiltroDeContas.values)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(filtro.rotulo),
-                              selected: _filtro == filtro,
-                              onSelected: (_) =>
-                                  setState(() => _filtro = filtro),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  height: 48,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            avatar: const Icon(Icons.person, size: 18),
-                            label: Text(
-                              pessoa == null
-                                  ? 'Pessoa'
-                                  : pessoa.ehEu
-                                  ? 'Eu'
-                                  : pessoa.nome,
-                            ),
-                            selected: pessoa != null,
-                            onSelected: (_) => _escolherPessoa(),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            avatar: const Icon(Icons.label, size: 18),
-                            label: Text(categoria?.nome ?? 'Categoria'),
-                            selected: categoria != null,
-                            onSelected: (_) => _escolherCategoria(),
-                          ),
-                        ),
                         FilterChip(
-                          label: const Text('Todos os meses'),
-                          selected: _todosOsMeses,
-                          onSelected: (valor) =>
-                              setState(() => _todosOsMeses = valor),
+                          avatar: const Icon(Icons.tune, size: 18),
+                          label: Text(
+                            _extras == 0 ? 'Filtros' : 'Filtros ($_extras)',
+                          ),
+                          selected: _extras > 0,
+                          onSelected: (_) => _abrirFiltros(),
                         ),
+                        for (final filtro in _filtrosRapidos)
+                          ChoiceChip(
+                            label: Text(filtro.rotulo),
+                            selected: _filtro == filtro,
+                            onSelected: (_) => setState(() => _filtro = filtro),
+                          ),
                       ],
                     ),
                   ),
                 ),
+                if (_extras > 0)
+                  SizedBox(
+                    height: 44,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          if (!_filtrosRapidos.contains(_filtro))
+                            InputChip(
+                              label: Text(_filtro.rotulo),
+                              onDeleted: () => setState(
+                                () => _filtro = FiltroDeContas.todas,
+                              ),
+                            ),
+                          if (pessoa != null)
+                            InputChip(
+                              avatar: const Icon(Icons.person, size: 18),
+                              label: Text(pessoa.ehEu ? 'Eu' : pessoa.nome),
+                              onDeleted: () => setState(() => _pessoaId = null),
+                            ),
+                          if (categoria != null)
+                            InputChip(
+                              avatar: const Icon(Icons.label, size: 18),
+                              label: Text(categoria.nome),
+                              onDeleted: () =>
+                                  setState(() => _categoriaId = null),
+                            ),
+                          if (_todosOsMeses)
+                            InputChip(
+                              label: const Text('Todos os meses'),
+                              onDeleted: () =>
+                                  setState(() => _todosOsMeses = false),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
                 Expanded(
                   child: Carregado(
-                    valor: boletos.isLoading ? boletos : cobrancas,
-                    construir: (_) => boletos.hasError
-                        ? const Vazio('Não foi possível carregar.')
-                        : itens.isEmpty
+                    valor: _filtro == FiltroDeContas.deOutrasPessoas
+                        ? compartilhadas
+                        : boletos.isLoading
+                        ? boletos
+                        : cobrancas,
+                    construir: (_) => itens.isEmpty
                         ? Vazio(
                             _procurando ? 'Nada encontrado.' : _filtro.vazio,
                           )
@@ -357,7 +473,7 @@ class _ItemEntrada extends ConsumerWidget {
         '${entrada.recebidoEm == null ? '' : ' · recebida'}',
       ),
       trailing: Text(
-        formatarCentavos(entrada.valor),
+        mostrarCentavos(entrada.valor),
         style: Theme.of(context).textTheme.titleMedium,
       ),
       onTap: () => abrirTela(context, FormularioEntrada(entrada: entrada)),
@@ -391,7 +507,7 @@ class _Fatura extends ConsumerWidget {
         title: Text(boleto.descricao),
         subtitle: Text(
           [
-            valor == null ? 'Sem valor' : formatarCentavos(valor),
+            valor == null ? 'Sem valor' : mostrarCentavos(valor),
             'vence ${formatarData(boleto.vencimento)}',
             if (boleto.pagoEm != null) 'paga',
             '${compras.length} compra(s)',
@@ -407,7 +523,7 @@ class _Fatura extends ConsumerWidget {
                       'Parcela ${p.parcela.numero} de ${p.compra.qtdParcelas}',
                     )
                   : null,
-              trailing: Text(formatarCentavos(p.parcela.valor)),
+              trailing: Text(mostrarCentavos(p.parcela.valor)),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -422,6 +538,43 @@ class _Fatura extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ItemCompartilhada extends StatelessWidget {
+  const _ItemCompartilhada(this.item, {super.key});
+
+  final ParcelaCompartilhada item;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+    final subtitulo = [
+      'De ${item.credorNome}',
+      if (item.quitada) 'Quitada' else 'Vence ${formatarData(item.vencimento)}',
+      if (!item.quitada && item.recebido > 0)
+        'Pago ${mostrarCentavos(item.recebido)} de ${mostrarCentavos(item.valor)}',
+    ].join(' · ');
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: Icon(
+          item.quitada ? Icons.check_circle : Icons.receipt_long,
+          color: item.quitada ? cores.primary : cores.onSurfaceVariant,
+        ),
+        title: Text(item.titulo),
+        subtitle: Text(subtitulo),
+        trailing: Text(
+          mostrarCentavos(item.quitada ? item.valor : item.saldo),
+          style: tema.textTheme.titleMedium?.copyWith(
+            decoration: item.quitada ? TextDecoration.lineThrough : null,
+          ),
+        ),
       ),
     );
   }

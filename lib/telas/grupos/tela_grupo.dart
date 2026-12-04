@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
@@ -31,8 +32,7 @@ Future<void> _alternarEncerramento(
       title: const Text('Encerrar grupo?'),
       content: Text(
         [
-          if (aReceber > 0)
-            'Ainda falta receber ${formatarCentavos(aReceber)}.',
+          if (aReceber > 0) 'Ainda falta receber ${mostrarCentavos(aReceber)}.',
           'O grupo vai para Encerrados. Se a limpeza estiver ligada em '
               'Ajustes, os comprovantes dele são apagados '
               '$diasParaGuardarAnexos dias depois. Dá para reabrir.',
@@ -122,7 +122,7 @@ class TelaGrupo extends ConsumerWidget {
                       dense: true,
                       title: Text(nome),
                       trailing: Text(
-                        formatarCentavos(valor),
+                        mostrarCentavos(valor),
                         style: textos.titleLarge,
                       ),
                     ),
@@ -155,7 +155,7 @@ class TelaGrupo extends ConsumerWidget {
                 child: ExpansionTile(
                   title: Text(gasto.descricao),
                   subtitle: Text(
-                    '${formatarCentavos(gasto.valorTotal)} · '
+                    '${mostrarCentavos(gasto.valorTotal)} · '
                     '${formatarData(gasto.dataCompra)}',
                   ),
                   children: [
@@ -204,8 +204,8 @@ class TelaGrupo extends ConsumerWidget {
       subtitle: Text(
         membro.pessoa.ehEu
             ? 'Paga $cotas'
-            : 'Paga $cotas · parte ${formatarCentavos(parte)}\n'
-                  'Falta ${formatarCentavos(devendo)}',
+            : 'Paga $cotas · parte ${mostrarCentavos(parte)}\n'
+                  'Falta ${mostrarCentavos(devendo)}',
       ),
       trailing: devendo > 0
           ? FilledButton(

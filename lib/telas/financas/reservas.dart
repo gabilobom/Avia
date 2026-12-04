@@ -1,3 +1,5 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,7 +42,7 @@ class CartaoDeReservas extends ConsumerWidget {
                     style: textos.titleLarge,
                   ),
                 ),
-                Text(formatarCentavos(total), style: textos.titleSmall),
+                Text(mostrarCentavos(total), style: textos.titleSmall),
               ],
             ),
             for (final item in reservas)
@@ -56,7 +58,7 @@ class CartaoDeReservas extends ConsumerWidget {
                       Row(
                         children: [
                           Expanded(child: Text(item.reserva.nome)),
-                          Text(formatarCentavos(item.saldo)),
+                          Text(mostrarCentavos(item.saldo)),
                         ],
                       ),
                       if (item.reserva.meta case final meta?)
@@ -239,9 +241,9 @@ class TelaReserva extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(formatarCentavos(item.saldo), style: textos.headlineMedium),
+            Text(mostrarCentavos(item.saldo), style: textos.headlineMedium),
             if (meta != null) ...[
-              Text('de ${formatarCentavos(meta)}'),
+              Text('de ${mostrarCentavos(meta)}'),
               const SizedBox(height: 8),
               LinearProgressIndicator(
                 value: (item.saldo / meta).clamp(0, 1),
@@ -278,7 +280,7 @@ class TelaReserva extends ConsumerWidget {
                 ),
                 title: Text(movimento.valor > 0 ? 'Guardado' : 'Retirado'),
                 subtitle: Text(formatarData(movimento.data)),
-                trailing: Text(formatarCentavos(movimento.valor.abs())),
+                trailing: Text(mostrarCentavos(movimento.valor.abs())),
               ),
           ],
         ),

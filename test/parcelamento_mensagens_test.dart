@@ -122,6 +122,57 @@ void main() {
     expect(mensagem, contains('Total: R\$ 280,00'));
   });
 
+  test('resumo da cobrança leva a chave Pix, se houver', () {
+    final itens = [cobranca(id: 1, vencimento: DateTime(2026, 12, 5))];
+    final com = semEspacoFixo(
+      mensagemDeCobranca(
+        nome: 'Ana',
+        mes: DateTime(2026, 12),
+        itens: itens,
+        chavePix: 'gabi@pix.com',
+      ),
+    );
+    final sem = mensagemDeCobranca(
+      nome: 'Ana',
+      mes: DateTime(2026, 12),
+      itens: itens,
+    );
+    expect(com, contains('Pix: gabi@pix.com'));
+    expect(sem, isNot(contains('Pix:')));
+    expect(
+      mensagemDoGrupo(
+        nome: 'Ana',
+        grupo: 'Viagem',
+        itens: itens,
+        chavePix: 'gabi@pix.com',
+      ),
+      contains('Pix: gabi@pix.com'),
+    );
+  });
+
+  test('resumo do boleto leva o código de barras ou o Pix', () {
+    BoletoDetalhado boleto({String? codigo, String? pix}) => BoletoDetalhado(
+      boleto: Boleto(
+        id: 1,
+        descricao: 'Água',
+        vencimento: DateTime(2026, 12, 5),
+        quemArca: QuemArca.familia,
+        valorCentavos: 9000,
+        linhaDigitavel: codigo,
+        chavePix: pix,
+        valorDigitado: false,
+      ),
+    );
+
+    final comCodigo = mensagemDoBoleto(boleto(codigo: '34191.79001 01043'));
+    expect(comCodigo, contains('Código de barras: 34191.79001 01043'));
+    expect(comCodigo, contains('Segue boleto'));
+    final comPix = mensagemDoBoleto(boleto(pix: 'agua@pix.com'));
+    expect(comPix, contains('Pix: agua@pix.com'));
+    expect(comPix, contains('por Pix'));
+    expect(mensagemDoBoleto(boleto()), isNot(contains('Pix:')));
+  });
+
   test('monta o link do WhatsApp sem trocar espaço por sinal de mais', () {
     final link = linkDoWhatsApp(
       'Oi, Ana!\nValor: R\$ 1,00 & +',

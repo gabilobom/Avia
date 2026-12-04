@@ -212,9 +212,11 @@ No máximo **um aviso por dia**, no horário escolhido (padrão 9h), reunindo as
 
 - A regra está em `dominio/avisos.dart` e cobre os próximos 30 dias.
 - A agenda é refeita ao abrir ou retomar o app e a cada alteração. **Não há tarefa em segundo plano**: sem abrir o app por 30 dias, os avisos acabam.
-- Alarmes não exatos, sem permissão especial; o Android pode atrasar alguns minutos.
+- Alarmes exatos quando o usuário libera "Alarmes e lembretes" (botão "Avisar na hora certa" em Ajustes, permissão `SCHEDULE_EXACT_ALARM`); sem ela, alarmes não exatos e o Android pode atrasar vários minutos.
+- Ajustes tem "Tirar da economia de bateria" (abre a configuração do sistema) e "Testar em 5s", que agenda um aviso para testar com o app minimizado.
+- Canal `vencimentos_v2`, importância máxima (pop-up). Canal Android não muda depois de criado: para mudar a importância, criar outro id.
 - Reagendados pelo sistema após reiniciar o celular.
-- Tocar no aviso abre o app. Não há botões de ação.
+- Tocar no aviso abre o app. Com um único item, há os botões "Marcar como pago"/"Recebido" e "Copiar Pix".
 - Sair da conta cancela os avisos.
 
 ### Contas mensais
@@ -420,3 +422,27 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
 - `entradas.recebido_em` (esquema 11): entradas de datas já passadas entram como recebidas na migração. "A receber no mês" do Início soma só as entradas do mês ainda não recebidas. Botão de marcar na lista de entradas e chave "Já recebi" no formulário.
 - Aviso "A fatura do cartão fecha em 3 dias" e "fecha hoje" (`_linhaDoCartao` em `avisos.dart`), além do aviso de vencimento que a fatura já tinha como boleto.
 - Acesso por convite: a coleção `convidados/{email em minúsculas}` do Firestore guarda quem pode usar o app; o documento do dono tem `dono: true`. As regras (`firestore.rules`) só liberam `usuarios/{uid}/...` para e-mail verificado que tenha convite, e só o dono cria, atualiza ou apaga convites. Nenhum e-mail fica no código. No app, `acessoProvider` consulta o convite depois do login: sem convite aparece `TelaSemConvite`; sem internet usa a última resposta guardada no aparelho. Em Ajustes, o dono tem "Quem pode entrar" para convidar e remover.
+
+## Cartões e contas bancárias por pessoa (esquema 13)
+
+- `cartoes_de_credito.pessoa_id` (nulo = meu) e a tabela `contas_bancarias` (nome, banco, agência, número, cor, `pessoa_id`; nulo = minha). A exclusão da pessoa zera o vínculo no banco, mas `removerPessoa` só desativa quem tem cartão ou conta, para o dono não se perder.
+- Catálogo de bancos em `dominio/bancos.dart` (nome, cor e código COMPE), sem API externa. Ligar ao banco de verdade (Open Finance) exigiria um agregador pago e servidor, fora do plano Spark.
+- Em Pessoas: cada pessoa tem "Cartões de crédito" e "Contas bancárias" (adicionar e editar), e há "Meus cartões e contas". O formulário de cartão e o de conta têm o campo "De quem é".
+- **Tela do cartão** (`telas/ajustes/tela_cartao.dart`): escolhe o mês da fatura e mostra o total, a divisão por pessoa (valor e %) e as compras de cada uma com a parcela (2/5) e o total da compra. "Lançar compra" abre o formulário já com o cartão. A regra está em `dominio/estratificacao.dart`: a parte das outras pessoas vem das cobranças; o que sobra da parcela é meu.
+- Sincronização e backup incluem `contas_bancarias`; backups antigos continuam abrindo.
+
+## 3.3.0: início com cartões e contas, ajustes em telas, avisos por dia escolhido (esquema 14)
+
+- **Início**: filtro por pessoa, resumo do mês, depois carrosséis de cartões
+  (fatura do mês, vencimento e melhor dia de compra = dia seguinte ao
+  fechamento) e de contas bancárias (`meios_do_inicio.dart`). Botão de olho
+  esconde os valores (`comum/valores.dart`: `mostrarCentavos` na interface,
+  `formatarCentavos` continua nas mensagens e formulários).
+- **Ajustes** virou um menu: Avisos, Backup e Drive, Nuvem, Segurança e acesso
+  (`acoes_de_ajustes.dart` guarda as ações compartilhadas).
+- **Avisos**: `ConfigAvisos.diasEscolhidos` (ex.: 7 e 2 dias antes) substitui a
+  contagem diária; no dia e depois de vencer continua todo dia até pagar.
+- **Contas bancárias** (esquema 14): `tipo` (corrente, poupança, pagamento),
+  `empresa` e `documento` (CNPJ validado em `core/documentos.dart`).
+- **Parcelas da cobrança**: o formulário sempre confere as parcelas reais
+  (`alterarParcelamento`) em vez de confiar em `qtdParcelas`.

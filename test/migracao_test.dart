@@ -7,8 +7,8 @@ import 'esquemas/schema.dart';
 void main() {
   final verificador = SchemaVerifier(GeneratedHelper());
 
-  for (final versao in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-    test('atualiza da versão $versao para a 11 sem perder dados', () async {
+  for (final versao in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) {
+    test('atualiza da versão $versao para a 14 sem perder dados', () async {
       final conexao = await verificador.schemaAt(versao);
       conexao.rawDatabase
         ..execute("INSERT INTO pessoas (nome, eh_eu) VALUES ('Eu', 1)")
@@ -22,7 +22,7 @@ void main() {
         );
 
       final banco = Banco(conexao.newConnection());
-      await verificador.migrateAndValidate(banco, 11);
+      await verificador.migrateAndValidate(banco, 14);
 
       final boleto = await banco.select(banco.boletos).getSingle();
       expect(boleto.descricao, 'Água');
@@ -30,6 +30,7 @@ void main() {
       expect((await banco.select(banco.compras).getSingle()).valorTotal, 100);
       expect(await banco.select(banco.pessoas).get(), hasLength(1));
       expect(await banco.select(banco.recorrencias).get(), isEmpty);
+      expect(await banco.select(banco.contasBancarias).get(), isEmpty);
       await banco.close();
     });
   }

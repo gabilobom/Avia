@@ -11,6 +11,7 @@ import 'package:avia/servicos/widget_da_tela.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/app/rotina.dart';
 import 'package:avia/core/datas.dart';
+import 'package:avia/telas/comum/valores.dart';
 import 'package:avia/dominio/avisos.dart';
 import 'package:avia/servicos/arquivos.dart';
 import 'package:avia/servicos/avisos.dart';
@@ -97,6 +98,23 @@ class AvisosFalsos implements Avisos {
   @override
   Future<void> testar() async => testes++;
 
+  @override
+  Future<void> testarEm(Duration atraso) async => testes++;
+
+  var notificacoesAbertas = true;
+
+  @override
+  Future<bool> notificacoesLiberadas() async => notificacoesAbertas;
+
+  var exatoLiberado = false;
+  var pedidosDeExato = 0;
+
+  @override
+  Future<bool> alarmeExatoLiberado() async => exatoLiberado;
+
+  @override
+  Future<void> pedirAlarmeExato() async => pedidosDeExato++;
+
   final acoesDoAviso = StreamController<String>.broadcast();
 
   @override
@@ -177,6 +195,23 @@ class AparelhoFalso implements Aparelho {
 
   @override
   Future<void> ocultarNaPrevia(bool ocultar) async => ocultou = ocultar;
+
+  @override
+  Future<String> versao() async => '3.3.0';
+
+  var abriuBateria = false;
+  var naoPerturbe = false;
+  String? canalAberto;
+
+  @override
+  Future<EstadoDosAvisos> estadoDosAvisos() async =>
+      EstadoDosAvisos(naoPerturbe: naoPerturbe, bateriaLivre: abriuBateria);
+
+  @override
+  Future<void> abrirCanalDeAvisos(String canal) async => canalAberto = canal;
+
+  @override
+  Future<void> abrirAjusteDeBateria() async => abriuBateria = true;
 }
 
 void main() {
@@ -211,7 +246,7 @@ void main() {
   });
 
   Future<void> abrir(WidgetTester tester, {List<Uri>? links}) async {
-    tester.view.physicalSize = const Size(412, 915);
+    tester.view.physicalSize = const Size(412, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -285,6 +320,7 @@ void main() {
     await tester.tap(find.text('Sair'));
     await tester.pumpAndSettle();
     expect(find.text('Continuar com Google'), findsOneWidget);
+    expect(find.text('Avia! v3.3.0'), findsOneWidget);
 
     await fechar(tester);
   });
@@ -310,6 +346,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Segurança e acesso'));
     await tocarEm(tester, find.text('Quem pode entrar'));
     await tester.pumpAndSettle();
     expect(find.text('amiga@exemplo.com'), findsOneWidget);
@@ -337,6 +374,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Segurança e acesso'));
     expect(find.text('Quem pode entrar'), findsNothing);
 
     await fechar(tester);
@@ -416,10 +454,23 @@ void main() {
 
     Future<void> tocar(Finder alvo) => tocarEm(tester, alvo);
 
+    aparelho.naoPerturbe = true;
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
+    await tocar(find.text('Avisos e notificações'));
+    await tocar(find.text('Liberar o Avia!'));
+    expect(aparelho.canalAberto, canalDosAvisos);
+    await tocar(find.text('Liberar'));
+    expect(avisos.pedidosDeExato, 1);
+    await tocar(find.text('Ajustar'));
+    expect(aparelho.abriuBateria, isTrue);
     await tocar(find.text('Testar notificação'));
     expect(avisos.testes, 1);
+    await tocar(find.text('Testar em 5s (minimize o app)'));
+    expect(avisos.testes, 2);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tocar(find.text('Backup e Google Drive'));
     await tocar(find.text('Fazer backup'));
     expect(arquivos.compartilhado, contains('Água'));
     expect(
@@ -436,11 +487,9 @@ void main() {
     expect(arquivos.copia, isNotNull);
     expect((await banco.select(banco.boletos).getSingle()).descricao, 'Água');
 
-    await tester.scrollUntilVisible(
-      find.text('Receber lembretes'),
-      -200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tocar(find.text('Avisos e notificações'));
     await tester.tap(find.text('Receber lembretes'));
     await tester.pumpAndSettle();
     expect(avisos.agendados, isEmpty);
@@ -533,6 +582,100 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('botão de visibilidade esconde e mostra os valores', (
+    tester,
+  ) async {
+    addTearDown(() => valoresOcultos = false);
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Luz',
+        vencimento: somarDias(DateTime.now(), 2),
+        valorCentavos: const Value(123456),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'R\$\s*\d').hasMatch(w.data ?? ''),
+      ),
+      findsWidgets,
+    );
+
+    await tester.tap(find.byTooltip('Ocultar valores'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'R\$\s*\d').hasMatch(w.data ?? ''),
+      ),
+      findsNothing,
+    );
+    expect(find.textContaining('••••'), findsWidgets);
+    expect(find.byTooltip('Mostrar valores'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mostrar valores'));
+    await tester.pumpAndSettle();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Text && RegExp(r'R\$\s*\d').hasMatch(w.data ?? ''),
+      ),
+      findsWidgets,
+    );
+
+    await fechar(tester);
+  });
+
+  testWidgets('início mostra cartões e contas e filtra por pessoa', (
+    tester,
+  ) async {
+    await abrir(tester);
+    final ana = await banco
+        .into(banco.pessoas)
+        .insert(PessoasCompanion.insert(nome: 'Ana'));
+    final repo = Repositorio(banco);
+    await repo.salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Nubank da Ana',
+        fechamento: 5,
+        vencimento: 12,
+        pessoaId: Value(ana),
+      ),
+    );
+    await repo.salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Cartão do Eu',
+        fechamento: 1,
+        vencimento: 8,
+      ),
+    );
+    await repo.salvarContaBancaria(
+      ContasBancariasCompanion.insert(
+        nome: 'Itaú da Ana',
+        banco: const Value('itau'),
+        pessoaId: Value(ana),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Cartões'), findsOneWidget);
+    expect(find.text('Itaú da Ana'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Ana'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nubank da Ana'), findsOneWidget);
+    expect(find.textContaining('melhor dia de compra: dia 6'), findsOneWidget);
+    expect(find.text('Cartão do Eu'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Eu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nubank da Ana'), findsNothing);
+    expect(find.text('Cartão do Eu'), findsOneWidget);
+    expect(find.text('Itaú da Ana'), findsNothing);
+
+    await fechar(tester);
+  });
+
   testWidgets('abre finanças, liga o bloqueio e salva no Drive', (
     tester,
   ) async {
@@ -549,8 +692,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Backup e Google Drive'));
     await tocarEm(tester, find.text('Salvar no Drive agora'));
     expect(nuvem.salvo, contains('Salário'));
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    await tocarEm(tester, find.text('Segurança e acesso'));
     await tocarEm(tester, find.text('Bloquear com digital ou senha'));
     expect(aparelho.ocultou, isTrue);
 
@@ -916,19 +1063,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Água'), findsNothing);
-    await tester.ensureVisible(
-      find.widgetWithText(FilterChip, 'Todos os meses'),
-    );
+    await tester.tap(find.widgetWithText(FilterChip, 'Filtros'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilterChip, 'Todos os meses'));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Todos os meses'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Pronto'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilterChip, 'Filtros (1)'), findsOneWidget);
+    expect(find.widgetWithText(InputChip, 'Todos os meses'), findsOneWidget);
     expect(find.text('Água'), findsOneWidget);
     expect(find.text('Ana · Mercado'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'A pagar'));
     await tester.pumpAndSettle();
     expect(find.text('Ana · Mercado'), findsNothing);
+    await tester.tap(
+      find.descendant(
+        of: find.widgetWithText(InputChip, 'Todos os meses'),
+        matching: find.byIcon(Icons.clear),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(FilterChip, 'Filtros'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, 'Filtros'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Todos os meses'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pronto'));
+    await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'A receber'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'A receber'));
     await tester.pumpAndSettle();
     expect(find.text('Água'), findsNothing);

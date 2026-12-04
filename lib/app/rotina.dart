@@ -24,6 +24,7 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
   static const _hora = 'avisos_hora';
   static const _minuto = 'avisos_minuto';
   static const _diasAntes = 'avisos_dias_antes';
+  static const _diasEscolhidos = 'avisos_dias_escolhidos';
 
   @override
   Future<ConfigAvisos> build() async {
@@ -34,6 +35,11 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
       hora: preferencias.getInt(_hora) ?? padrao.hora,
       minuto: preferencias.getInt(_minuto) ?? padrao.minuto,
       diasAntes: preferencias.getInt(_diasAntes) ?? padrao.diasAntes,
+      diasEscolhidos: [
+        for (final dia
+            in preferencias.getStringList(_diasEscolhidos) ?? const <String>[])
+          ?int.tryParse(dia),
+      ],
     );
   }
 
@@ -44,6 +50,9 @@ class ConfiguracaoDeAvisos extends AsyncNotifier<ConfigAvisos> {
     await preferencias.setInt(_hora, config.hora);
     await preferencias.setInt(_minuto, config.minuto);
     await preferencias.setInt(_diasAntes, config.diasAntes);
+    await preferencias.setStringList(_diasEscolhidos, [
+      for (final dia in config.diasEscolhidos) '$dia',
+    ]);
   }
 }
 

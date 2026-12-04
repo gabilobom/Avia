@@ -13,9 +13,16 @@ import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
-  const FormularioCompra({super.key, this.modelo});
+  const FormularioCompra({
+    super.key,
+    this.modelo,
+    this.cartaoId,
+    this.pessoaId,
+  });
 
   final CobrancaDetalhada? modelo;
+  final int? cartaoId;
+  final int? pessoaId;
 
   @override
   ConsumerState<FormularioCompra> createState() => _FormularioCompraState();
@@ -31,12 +38,15 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   bool _partesIguais = true;
   bool _euEntro = false;
   bool _mensal = false;
+  bool _valorPorParcela = false;
   int? _categoriaId;
   late DateTime? _dataCompra = ref.read(hojeProvider);
-  late int? _cartaoId = switch (ref.read(cartoesProvider).value) {
-    [final unico] => unico.id,
-    _ => null,
-  };
+  late int? _cartaoId =
+      widget.cartaoId ??
+      switch (ref.read(cartoesProvider).value) {
+        [final unico] => unico.id,
+        _ => null,
+      };
   late DateTime? _vencimento = vencimentoNoCartao(_cartao, _dataCompra);
 
   CartaoDeCredito? get _cartao => (ref.read(cartoesProvider).value ?? const [])
@@ -46,6 +56,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   @override
   void initState() {
     super.initState();
+    if (widget.pessoaId case final id?) _escolhidas.add(id);
     final modelo = widget.modelo;
     if (modelo == null) return;
     final compra = modelo.compra;
@@ -92,8 +103,17 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         : null;
   }
 
+  int? _totalCompra() {
+    final digitado = lerCentavos(_valor.text);
+    if (digitado == null || digitado <= 0) return null;
+    if (_mensal || !_valorPorParcela) return digitado;
+    final quantidade = _quantidade;
+    if (quantidade == null) return null;
+    return digitado * quantidade;
+  }
+
   List<Parte>? _partes() {
-    final total = lerCentavos(_valor.text);
+    final total = _totalCompra();
     if (total == null || total <= 0 || _escolhidas.isEmpty) return null;
     final List<int> valores;
     if (_partesIguais) {
@@ -102,9 +122,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         _escolhidas.length + (_euEntro ? 1 : 0),
       ).take(_escolhidas.length).toList();
     } else {
+      final fator = !_mensal && _valorPorParcela ? (_quantidade ?? 1) : 1;
       valores = [
         for (final id in _escolhidas)
-          lerCentavos(_valores[id]?.text ?? '') ?? 0,
+          (lerCentavos(_valores[id]?.text ?? '') ?? 0) * fator,
       ];
     }
     final soma = valores.fold(0, (a, b) => a + b);
@@ -121,7 +142,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     await repositorio.criarCompra(
       DadosCompra(
         descricao: _descricao.text.trim(),
-        valorTotal: lerCentavos(_valor.text)!,
+        valorTotal: _totalCompra()!,
         quantidade: _quantidade!,
         dataCompra: _dataCompra!,
         primeiroVencimento: _vencimento!,
@@ -137,8 +158,8 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   String? _resumo(List<Pessoa> pessoas) {
     final partes = _partes();
     final quantidade = _quantidade;
-    if (partes == null || quantidade == null) return null;
-    final total = lerCentavos(_valor.text)!;
+    final total = _totalCompra();
+    if (partes == null || quantidade == null || total == null) return null;
     final minha = total - partes.fold<int>(0, (soma, p) => soma + p.valor);
     String linha(String nome, int valor) => quantidade == 1
         ? '$nome: ${formatarCentavos(valor)}'
@@ -179,13 +200,27 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
           keyboardType: tecladoDeValor,
           inputFormatters: formatoDeValor,
           decoration: InputDecoration(
-            labelText: _mensal ? 'Valor por mês' : 'Valor total',
+            labelText: _mensal
+                ? 'Valor por mês'
+                : _valorPorParcela && (_quantidade ?? 1) > 1
+                ? 'Valor da parcela'
+                : 'Valor total',
             prefixText: 'R\$ ',
           ),
           onChanged: (_) => setState(() {}),
           validator: (texto) =>
               (lerCentavos(texto!) ?? 0) <= 0 ? 'Informe um valor' : null,
         ),
+        if (!_mensal && (_quantidade ?? 1) > 1)
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Valor total')),
+              ButtonSegment(value: true, label: Text('Valor da parcela')),
+            ],
+            selected: {_valorPorParcela},
+            onSelectionChanged: (escolha) =>
+                setState(() => _valorPorParcela = escolha.single),
+          ),
         CampoCategoria(
           id: _categoriaId,
           aoMudar: (id) => setState(() => _categoriaId = id),
@@ -193,9 +228,14 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Repetir todo mês'),
-          subtitle: const Text('Para assinaturas e cobranças fixas'),
+          subtitle: const Text(
+            'Assinaturas sem fim definido (gera até o próximo mês)',
+          ),
           value: _mensal,
-          onChanged: (valor) => setState(() => _mensal = valor),
+          onChanged: (valor) => setState(() {
+            _mensal = valor;
+            if (valor) _valorPorParcela = false;
+          }),
         ),
         if (!_mensal)
           TextFormField(
@@ -287,7 +327,9 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
               inputFormatters: formatoDeValor,
               decoration: InputDecoration(
                 labelText:
-                    'Parte de ${pessoas.where((p) => p.id == id).firstOrNull?.nome ?? ''}',
+                    !_mensal && _valorPorParcela && (_quantidade ?? 1) > 1
+                    ? 'Parte por parcela de ${pessoas.where((p) => p.id == id).firstOrNull?.nome ?? ''}'
+                    : 'Parte de ${pessoas.where((p) => p.id == id).firstOrNull?.nome ?? ''}',
                 prefixText: 'R\$ ',
               ),
               onChanged: (_) => setState(() {}),

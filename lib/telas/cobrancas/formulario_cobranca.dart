@@ -3,10 +3,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
+import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
 import '../../dominio/modelos.dart';
+import '../../dominio/parcelamento.dart';
 import '../captura/secao_de_anexos.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
@@ -34,11 +36,16 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
   late int? _categoriaId = _atual.compra.categoriaId;
   late DateTime? _dataCompra = _atual.compra.dataCompra;
   late DateTime? _vencimento = _atual.cobranca.vencimento;
+  late final _parcelas = TextEditingController(
+    text: '${_atual.compra.qtdParcelas}',
+  );
+  bool _igualar = false;
 
   @override
   void dispose() {
     _descricao.dispose();
     _valor.dispose();
+    _parcelas.dispose();
     super.dispose();
   }
 
@@ -51,9 +58,18 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     return null;
   }
 
-  Future<void> _salvar() => ref
-      .read(repositorioProvider)
-      .atualizarCobranca(
+  int? get _quantidade {
+    final numero = int.tryParse(_parcelas.text.trim());
+    return numero != null && numero >= 1 && numero <= maximoDeParcelas
+        ? numero
+        : null;
+  }
+
+  Future<bool> _tentarSalvar() async {
+    final repositorio = ref.read(repositorioProvider);
+    final mensageiro = ScaffoldMessenger.of(context);
+    try {
+      await repositorio.atualizarCobranca(
         _atual,
         DadosCobranca(
           descricao: _descricao.text.trim(),
@@ -64,6 +80,20 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           categoriaId: _categoriaId,
         ),
       );
+      final quantidade = _quantidade ?? _atual.compra.qtdParcelas;
+      if (!_atual.compra.mensal) {
+        await repositorio.alterarParcelamento(
+          _atual,
+          quantidade: quantidade,
+          igualarValor: _igualar,
+        );
+      }
+      return true;
+    } on AlteracaoNaoPermitida catch (erro) {
+      mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
+      return false;
+    }
+  }
 
   Future<void> _receberParte() async {
     final repositorio = ref.read(repositorioProvider);
@@ -159,7 +189,8 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     return Formulario(
       titulo: _atual.titulo,
       chave: _chave,
-      aoSalvar: _salvar,
+      antesDeSalvar: _tentarSalvar,
+      aoSalvar: () async {},
       aoExcluir: _excluir,
       campos: [
         DropdownButtonFormField<int>(
@@ -200,6 +231,33 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           ),
           validator: (texto) => _validarValor(texto!),
         ),
+        if (!_atual.compra.mensal) ...[
+          TextFormField(
+            controller: _parcelas,
+            keyboardType: TextInputType.number,
+            decoration: InputDecoration(
+              labelText: 'Parcelas da compra',
+              helperText:
+                  'Hoje são ${_atual.compra.qtdParcelas}. Aumente para criar '
+                  'as parcelas que faltam.',
+            ),
+            onChanged: (_) => setState(() {}),
+            validator: (_) =>
+                _quantidade == null ? 'De 1 a $maximoDeParcelas' : null,
+          ),
+          if ((_quantidade ?? 1) > 1)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              title: const Text('Usar este valor em todas as parcelas'),
+              subtitle: const Text(
+                'As parcelas novas e as ainda não recebidas ficam com o valor '
+                'e a pessoa desta.',
+              ),
+              value: _igualar,
+              onChanged: (valor) => setState(() => _igualar = valor ?? false),
+            ),
+        ],
         CampoData(
           rotulo: 'Data da compra',
           data: _dataCompra,
@@ -227,6 +285,8 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
           icon: const Icon(Icons.copy_all),
           label: const Text('Duplicar compra'),
         ),
+        if (_atual.compra.qtdParcelas > 1 && !_atual.compra.mensal)
+          _TodasAsParcelas(item: _atual),
         SecaoDeAnexos(cobrancaId: _atual.cobranca.id),
         if (_atual.compra.mensal)
           OutlinedButton.icon(
@@ -247,6 +307,61 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
             label: const Text('Parar de repetir todo mês'),
           ),
       ],
+    );
+  }
+}
+
+class _TodasAsParcelas extends ConsumerWidget {
+  const _TodasAsParcelas({required this.item});
+
+  final CobrancaDetalhada item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final todas =
+        <CobrancaDetalhada>[
+          for (final c
+              in ref.watch(cobrancasProvider).value ??
+                  const <CobrancaDetalhada>[])
+            if (c.compra.id == item.compra.id) c,
+        ]..sort((a, b) {
+          final porNumero = a.parcela.numero.compareTo(b.parcela.numero);
+          return porNumero != 0
+              ? porNumero
+              : a.pessoa.nome.compareTo(b.pessoa.nome);
+        });
+    final total = todas.fold<int>(0, (soma, c) => soma + c.cobranca.valor);
+    final recebidas = todas.where((c) => c.saldo == 0).length;
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        shape: const Border(),
+        leading: const Icon(Icons.list_alt),
+        title: Text('Todas as parcelas (${todas.length})'),
+        subtitle: Text(
+          '${formatarCentavos(total)} no total · $recebidas recebida(s)',
+        ),
+        children: [
+          for (final c in todas)
+            ListTile(
+              dense: true,
+              selected: c.cobranca.id == item.cobranca.id,
+              leading: Icon(
+                c.saldo == 0 ? Icons.check_circle : Icons.circle_outlined,
+                size: 20,
+              ),
+              title: Text(
+                '${c.parcela.numero}/${c.compra.qtdParcelas} · ${c.pessoa.nome}',
+              ),
+              subtitle: Text(formatarData(c.cobranca.vencimento)),
+              trailing: Text(formatarCentavos(c.cobranca.valor)),
+              onTap: c.cobranca.id == item.cobranca.id
+                  ? null
+                  : () => abrirTela(context, FormularioCobranca(item: c)),
+            ),
+        ],
+      ),
     );
   }
 }

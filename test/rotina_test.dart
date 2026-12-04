@@ -1,6 +1,7 @@
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/dominio/avisos.dart';
+import 'package:avia/dominio/bancos.dart';
 import 'package:avia/dominio/modelos.dart';
 import 'package:avia/dominio/parcelamento.dart';
 import 'package:avia/dominio/recorrencia.dart';
@@ -161,6 +162,39 @@ void main() {
     );
   });
 
+  test(
+    'avisa só nos dias escolhidos, no dia e todo dia depois de vencer',
+    () async {
+      await repositorio.salvarBoleto(
+        BoletosCompanion.insert(
+          descricao: 'Luz',
+          vencimento: DateTime(2027, 1, 20),
+          linhaDigitavel: const Value('123'),
+          quemArca: QuemArca.eu,
+        ),
+      );
+      final itens = await repositorio.observarBoletos().first;
+      final avisos = planejarAvisos(
+        boletos: itens,
+        cobrancas: const [],
+        agora: DateTime(2027, 1, 2),
+        config: const ConfigAvisos(diasEscolhidos: [7, 2]),
+      );
+      expect(avisos.take(4).map((a) => (a.quando.day, a.corpo)), [
+        (13, 'Avia! Luz vence em 7 dias.'),
+        (18, 'Avia! Luz vence em 2 dias.'),
+        (20, 'Avia! Luz vence hoje.'),
+        (21, 'Vixe, venceu: Luz.'),
+      ]);
+    },
+  );
+
+  test('melhor dia de compra é o dia seguinte ao fechamento', () {
+    expect(melhorDiaDeCompra(5), 6);
+    expect(melhorDiaDeCompra(30), 31);
+    expect(melhorDiaDeCompra(31), 1);
+  });
+
   test('avisa 2 dias antes e repete todo dia até pagar', () async {
     await repositorio.salvarBoleto(
       BoletosCompanion.insert(
@@ -246,7 +280,7 @@ void main() {
 
     recusa('isto não é json');
     recusa('{"app":"outro"}');
-    recusa(bom.replaceFirst('"versao":11', '"versao":109'));
+    recusa(bom.replaceFirst('"versao":14', '"versao":109'));
     recusa(bom.replaceFirst('"valorTotal":9000', '"valorTotal":-1'));
     recusa(bom.replaceFirst('"ehEu":true', '"ehEu":false'));
 

@@ -82,7 +82,7 @@ void main() {
     expect(await gerarBackup(outro, dia), copia);
 
     final antigo = copia
-        .replaceFirst('"versao":11', '"versao":4')
+        .replaceFirst('"versao":14', '"versao":4')
         .replaceFirst(RegExp(r'"grupos":\[[^\]]*\],'), '')
         .replaceFirst(RegExp(r'"membrosDoGrupo":\[[^\]]*\],'), '')
         .replaceAll(RegExp(r',"grupoId":\d+'), '');

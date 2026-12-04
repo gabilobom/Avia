@@ -29,6 +29,7 @@ part 'banco.g.dart';
     PagamentosDeGrupo,
     PartesDePagamento,
     CartoesDeCredito,
+    ContasBancarias,
     FilaDeEnvio,
   ],
 )
@@ -47,7 +48,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -122,6 +123,17 @@ class Banco extends _$Banco {
           "UPDATE entradas SET recebido_em = data "
           "WHERE data < date('now', 'localtime')",
         );
+      }
+      if (de < 12) await m.addColumn(pessoas, pessoas.email);
+      if (de < 13) {
+        await m.createTable(contasBancarias);
+        if (de >= 8) {
+          await m.addColumn(cartoesDeCredito, cartoesDeCredito.pessoaId);
+        }
+      } else if (de < 14) {
+        await m.addColumn(contasBancarias, contasBancarias.tipo);
+        await m.addColumn(contasBancarias, contasBancarias.empresa);
+        await m.addColumn(contasBancarias, contasBancarias.documento);
       }
     },
     beforeOpen: (_) async {

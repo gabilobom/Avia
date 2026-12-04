@@ -10,7 +10,8 @@ const _novasNaVersao5 = {'grupos', 'membrosDoGrupo'};
 bool _ausentePermitida(int versao, String nome) =>
     (versao < 5 && _novasNaVersao5.contains(nome)) ||
     (versao < 6 && _novasNaVersao6.contains(nome)) ||
-    (versao < 8 && nome == 'cartoesDeCredito');
+    (versao < 8 && nome == 'cartoesDeCredito') ||
+    (versao < 13 && nome == 'contasBancarias');
 
 const _novasNaVersao6 = {
   'reservas',
@@ -49,9 +50,11 @@ class ConteudoDoBackup {
     required this.pagamentos,
     required this.partes,
     required this.cartoes,
+    required this.contas,
   });
 
   final List<CartaoDeCredito> cartoes;
+  final List<ContaBancaria> contas;
 
   final List<Reserva> reservas;
   final List<MovimentoDeReserva> movimentos;
@@ -99,6 +102,7 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'chavesPix': await linhas(banco.chavesPix),
         'categorias': await linhas(banco.categorias),
         'cartoesDeCredito': await linhas(banco.cartoesDeCredito),
+        'contasBancarias': await linhas(banco.contasBancarias),
         'grupos': await linhas(banco.grupos),
         'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
         'reservas': await linhas(banco.reservas),
@@ -147,6 +151,14 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
         (linha) => Boleto.fromJson({'valorDigitado': false, ...linha}),
       ),
       cartoes: ler('cartoesDeCredito', CartaoDeCredito.fromJson),
+      contas: ler(
+        'contasBancarias',
+        (linha) => ContaBancaria.fromJson({
+          'empresa': false,
+          'tipo': 'corrente',
+          ...linha,
+        }),
+      ),
       compras: ler('compras', Compra.fromJson),
       parcelas: ler('parcelas', Parcela.fromJson),
       cobrancas: ler('cobrancas', Cobranca.fromJson),
@@ -234,6 +246,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.grupos,
         banco.boletos,
         banco.recorrencias,
+        banco.contasBancarias,
         banco.cartoesDeCredito,
         banco.chavesPix,
         banco.pessoas,
@@ -244,8 +257,9 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
       await banco.batch((lote) {
         lote
           ..insertAll(banco.categorias, c.categorias)
-          ..insertAll(banco.cartoesDeCredito, c.cartoes)
           ..insertAll(banco.pessoas, c.pessoas)
+          ..insertAll(banco.cartoesDeCredito, c.cartoes)
+          ..insertAll(banco.contasBancarias, c.contas)
           ..insertAll(banco.recorrencias, c.recorrencias)
           ..insertAll(banco.boletos, c.boletos)
           ..insertAll(banco.grupos, c.grupos)

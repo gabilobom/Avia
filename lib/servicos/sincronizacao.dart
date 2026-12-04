@@ -8,8 +8,9 @@ import '../dados/banco.dart';
 
 const tabelasSincronizadas = [
   'categorias',
-  'cartoes_de_credito',
   'pessoas',
+  'cartoes_de_credito',
+  'contas_bancarias',
   'chaves_pix',
   'recorrencias',
   'boletos',

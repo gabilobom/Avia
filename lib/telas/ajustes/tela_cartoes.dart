@@ -6,6 +6,8 @@ import '../../app/provedores.dart';
 import '../../dados/banco.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../pessoas/meios_da_pessoa.dart';
+import 'tela_cartao.dart';
 
 class TelaCartoes extends ConsumerWidget {
   const TelaCartoes({super.key});
@@ -39,12 +41,11 @@ class TelaCartoes extends ConsumerWidget {
                         title: Text(cartao.nome),
                         subtitle: Text(
                           'Fecha dia ${cartao.fechamento}, vence dia '
-                          '${cartao.vencimento}',
+                          '${cartao.vencimento}'
+                          '${_dono(ref, cartao.pessoaId)}',
                         ),
-                        onTap: () => abrirTela(
-                          context,
-                          FormularioCartao(cartao: cartao),
-                        ),
+                        onTap: () =>
+                            abrirTela(context, TelaCartao(cartao: cartao)),
                       ),
                   ],
                 ),
@@ -54,10 +55,19 @@ class TelaCartoes extends ConsumerWidget {
   }
 }
 
+String _dono(WidgetRef ref, int? pessoaId) {
+  if (pessoaId == null) return '';
+  final pessoa = (ref.watch(pessoasProvider).value ?? const [])
+      .where((p) => p.id == pessoaId)
+      .firstOrNull;
+  return pessoa == null ? '' : ' · ${pessoa.nome}';
+}
+
 class FormularioCartao extends ConsumerStatefulWidget {
-  const FormularioCartao({super.key, this.cartao});
+  const FormularioCartao({super.key, this.cartao, this.pessoaId});
 
   final CartaoDeCredito? cartao;
+  final int? pessoaId;
 
   @override
   ConsumerState<FormularioCartao> createState() => _FormularioCartaoState();
@@ -69,6 +79,7 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
   late int? _fechamento = widget.cartao?.fechamento;
   late int? _vencimento = widget.cartao?.vencimento;
   late int? _cor = widget.cartao?.cor;
+  late int? _pessoaId = widget.cartao?.pessoaId ?? widget.pessoaId;
 
   @override
   void dispose() {
@@ -84,6 +95,7 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
         fechamento: Value(_fechamento!),
         vencimento: Value(_vencimento!),
         cor: Value(_cor),
+        pessoaId: Value(_pessoaId),
       ),
       id: widget.cartao?.id,
     );
@@ -147,6 +159,10 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
           'Vence no dia',
           _vencimento,
           (d) => setState(() => _vencimento = d),
+        ),
+        SeletorDeDono(
+          pessoaId: _pessoaId,
+          aoMudar: (id) => setState(() => _pessoaId = id),
         ),
         SeletorDeCor(cor: _cor, aoMudar: (cor) => setState(() => _cor = cor)),
         const Text(

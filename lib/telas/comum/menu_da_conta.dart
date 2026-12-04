@@ -102,79 +102,134 @@ class _Aparencia extends ConsumerWidget {
 class MenuDaConta extends ConsumerWidget {
   const MenuDaConta({super.key});
 
+  Future<void> _abrirMenu(BuildContext context, WidgetRef ref) async {
+    final opcao = await Navigator.of(context).push<_Opcao>(
+      PageRouteBuilder(
+        pageBuilder: (_, _, _) => const _TelaMenuDaConta(),
+        transitionsBuilder: (_, animacao, _, filho) => SlideTransition(
+          position: Tween(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).chain(CurveTween(curve: Curves.easeOutCubic)).animate(animacao),
+          child: filho,
+        ),
+      ),
+    );
+    if (opcao == null || !context.mounted) return;
+    switch (opcao) {
+      case _Opcao.aparencia:
+        abrirAparencia(context);
+      case _Opcao.cartoes:
+        abrirTela(context, const TelaCartoes());
+      case _Opcao.categorias:
+        abrirTela(context, const TelaCategorias());
+      case _Opcao.chaves:
+        abrirTela(context, const TelaChaves());
+      case _Opcao.ajustes:
+        abrirTela(context, const TelaAjustes());
+      case _Opcao.sair:
+        final mensageiro = ScaffoldMessenger.of(context);
+        try {
+          await ref.read(autenticacaoProvider).sair();
+        } on Exception {
+          mensageiro.showSnackBar(
+            const SnackBar(content: Text('Não foi possível sair')),
+          );
+        }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return IconButton(
+      tooltip: 'Conta',
+      icon: const Icon(Icons.account_circle),
+      onPressed: () => _abrirMenu(context, ref),
+    );
+  }
+}
+
+class _TelaMenuDaConta extends ConsumerWidget {
+  const _TelaMenuDaConta();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final usuario = ref.watch(sessaoProvider).value?.usuario;
-    final identificacao = [?usuario?.nome, ?usuario?.email].join('\n');
-    return PopupMenuButton<_Opcao>(
-      tooltip: 'Conta',
-      icon: const Icon(Icons.account_circle),
-      onSelected: (opcao) async {
-        switch (opcao) {
-          case _Opcao.aparencia:
-            abrirAparencia(context);
-          case _Opcao.cartoes:
-            abrirTela(context, const TelaCartoes());
-          case _Opcao.categorias:
-            abrirTela(context, const TelaCategorias());
-          case _Opcao.chaves:
-            abrirTela(context, const TelaChaves());
-          case _Opcao.ajustes:
-            abrirTela(context, const TelaAjustes());
-          case _Opcao.sair:
-            final mensageiro = ScaffoldMessenger.of(context);
-            try {
-              await ref.read(autenticacaoProvider).sair();
-            } on Exception {
-              mensageiro.showSnackBar(
-                const SnackBar(content: Text('Não foi possível sair')),
-              );
-            }
-        }
-      },
-      itemBuilder: (_) => [
-        if (identificacao.isNotEmpty)
-          PopupMenuItem(enabled: false, child: Text(identificacao)),
-        const PopupMenuItem(
-          value: _Opcao.aparencia,
-          child: ListTile(
-            leading: Icon(Icons.palette),
-            title: Text('Aparência'),
-          ),
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+    final textos = tema.textTheme;
+    final nome = usuario?.nome?.trim();
+    final email = usuario?.email?.trim();
+    final inicial = (nome != null && nome.isNotEmpty)
+        ? nome[0].toUpperCase()
+        : (email != null && email.isNotEmpty)
+        ? email[0].toUpperCase()
+        : null;
+
+    Widget item(_Opcao opcao, IconData icone, String titulo) {
+      return ListTile(
+        leading: Icon(icone),
+        title: Text(titulo),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.of(context).pop(opcao),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Conta')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          children: [
+            if (nome != null || email != null) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                child: Row(
+                  spacing: 16,
+                  children: [
+                    CircleAvatar(
+                      radius: 26,
+                      backgroundColor: cores.primaryContainer,
+                      foregroundColor: cores.onPrimaryContainer,
+                      child: inicial != null
+                          ? Text(inicial, style: textos.titleLarge)
+                          : const Icon(Icons.person),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (nome != null && nome.isNotEmpty)
+                            Text(nome, style: textos.titleMedium),
+                          if (email != null && email.isNotEmpty)
+                            Text(
+                              email,
+                              style: textos.bodyMedium?.copyWith(
+                                color: cores.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+            ],
+            item(_Opcao.aparencia, Icons.palette, 'Aparência'),
+            item(_Opcao.cartoes, Icons.credit_card, 'Cartões'),
+            item(_Opcao.categorias, Icons.label, 'Categorias'),
+            item(_Opcao.chaves, Icons.pix, 'Minhas chaves Pix'),
+            item(_Opcao.ajustes, Icons.settings, 'Ajustes'),
+            const Divider(height: 16),
+            ListTile(
+              leading: Icon(Icons.logout, color: cores.error),
+              title: Text('Sair', style: TextStyle(color: cores.error)),
+              onTap: () => Navigator.of(context).pop(_Opcao.sair),
+            ),
+          ],
         ),
-        const PopupMenuItem(
-          value: _Opcao.cartoes,
-          child: ListTile(
-            leading: Icon(Icons.credit_card),
-            title: Text('Cartões'),
-          ),
-        ),
-        const PopupMenuItem(
-          value: _Opcao.categorias,
-          child: ListTile(
-            leading: Icon(Icons.label),
-            title: Text('Categorias'),
-          ),
-        ),
-        const PopupMenuItem(
-          value: _Opcao.chaves,
-          child: ListTile(
-            leading: Icon(Icons.pix),
-            title: Text('Minhas chaves Pix'),
-          ),
-        ),
-        const PopupMenuItem(
-          value: _Opcao.ajustes,
-          child: ListTile(
-            leading: Icon(Icons.settings),
-            title: Text('Ajustes'),
-          ),
-        ),
-        const PopupMenuItem(
-          value: _Opcao.sair,
-          child: ListTile(leading: Icon(Icons.logout), title: Text('Sair')),
-        ),
-      ],
+      ),
     );
   }
 }

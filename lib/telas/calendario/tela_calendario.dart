@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/seletor_de_mes.dart';
@@ -193,7 +194,7 @@ class _Dia extends StatelessWidget {
             if (marca != null && marca.valor > 0)
               FittedBox(
                 child: Text(
-                  formatarCentavos(marca.valor).replaceAll(',00', ''),
+                  mostrarCentavos(marca.valor).replaceAll(',00', ''),
                   style: TextStyle(
                     fontSize: 9,
                     color: selecionado ? cores.onPrimary : null,

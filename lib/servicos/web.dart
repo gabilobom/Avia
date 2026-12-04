@@ -34,6 +34,18 @@ class AvisosDaWeb implements Avisos {
 
   @override
   Future<void> testar() async {}
+
+  @override
+  Future<void> testarEm(Duration atraso) async {}
+
+  @override
+  Future<bool> notificacoesLiberadas() async => false;
+
+  @override
+  Future<bool> alarmeExatoLiberado() async => false;
+
+  @override
+  Future<void> pedirAlarmeExato() async {}
 }
 
 class AparelhoDaWeb implements Aparelho {
@@ -43,6 +55,19 @@ class AparelhoDaWeb implements Aparelho {
   @override
   Future<String> textoDoPdf(Uint8List dados) =>
       Future.error(const SemLeituraDePdf());
+
+  @override
+  Future<String> versao() async => '';
+
+  @override
+  Future<void> abrirAjusteDeBateria() async {}
+
+  @override
+  Future<EstadoDosAvisos> estadoDosAvisos() async =>
+      const EstadoDosAvisos(naoPerturbe: false, bateriaLivre: true);
+
+  @override
+  Future<void> abrirCanalDeAvisos(String canal) async {}
 }
 
 class BloqueioDaWeb implements Bloqueio {

@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/financas.dart';
 import '../../app/provedores.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../ajustes/tela_categorias.dart';
 import '../cobrancas/envio_cobranca.dart';
@@ -52,8 +53,8 @@ class AlertasDoPainel extends ConsumerWidget {
                           'do orçamento',
               ),
               subtitle: Text(
-                '${formatarCentavos(uso.gasto)} de '
-                '${formatarCentavos(uso.limite)}',
+                '${mostrarCentavos(uso.gasto)} de '
+                '${mostrarCentavos(uso.limite)}',
               ),
               onTap: () => abrirTela(context, const TelaCategorias()),
             ),
@@ -71,7 +72,7 @@ class AlertasDoPainel extends ConsumerWidget {
                 for (final (pessoa, valor) in atrasados.values)
                   ListTile(
                     title: Text(pessoa.nome),
-                    subtitle: Text(formatarCentavos(valor)),
+                    subtitle: Text(mostrarCentavos(valor)),
                     trailing: FilledButton(
                       onPressed: () => abrirCobrancaDaPessoa(context, pessoa),
                       child: const Text('Cobrar'),

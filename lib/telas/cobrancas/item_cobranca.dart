@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
@@ -68,7 +69,7 @@ class ItemCobranca extends ConsumerWidget {
       quitado: recebida,
       titulo: '${item.pessoa.nome} · ${item.titulo}',
       detalhes:
-          '${formatarCentavos(cobranca.valor)} · '
+          '${mostrarCentavos(cobranca.valor)} · '
           'vence ${formatarData(cobranca.vencimento)}',
       situacao: situacaoDaCobranca(item).rotulo,
       aoTocar: () => abrirTela(context, FormularioCobranca(item: item)),

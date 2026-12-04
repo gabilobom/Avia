@@ -1,10 +1,11 @@
+import '../comum/valores.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
@@ -24,7 +25,7 @@ class ItemBoleto extends ConsumerWidget {
     final paga = boleto.pagoEm != null;
     final valor = boleto.valorCentavos;
     final detalhes = [
-      valor == null ? 'Sem valor' : formatarCentavos(valor),
+      valor == null ? 'Sem valor' : mostrarCentavos(valor),
       'vence ${formatarData(boleto.vencimento)}',
       ?item.responsavel?.nome,
     ].join(' · ');

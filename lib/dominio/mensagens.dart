@@ -34,6 +34,30 @@ String mensagemDoBoleto(BoletoDetalhado item) {
     'Conta: ${item.boleto.descricao}',
     if (valor != null) 'Valor: ${formatarCentavos(valor)}',
     'Vencimento: ${formatarData(item.boleto.vencimento)}',
+    if (item.paraPagar case final codigo?)
+      item.ehPix ? 'Pix: $codigo' : 'Código de barras: $codigo',
+  ].join('\n');
+}
+
+String mensagemDeBoletosEmLote({
+  required String nome,
+  required List<BoletoDetalhado> itens,
+}) {
+  final total = itens.fold<int>(
+    0,
+    (soma, item) => soma + (item.boleto.valorCentavos ?? 0),
+  );
+  return [
+    '${_saudacao(nome)} Seguem as contas para pagamento:',
+    for (final item in itens) ...[
+      '',
+      '• ${item.boleto.descricao}'
+          '${item.boleto.valorCentavos != null ? ' — ${formatarCentavos(item.boleto.valorCentavos!)}' : ''}'
+          ' (vence ${formatarData(item.boleto.vencimento)})',
+      if (item.paraPagar case final codigo?)
+        item.ehPix ? 'Pix: $codigo' : 'Código: $codigo',
+    ],
+    if (total > 0) ...['', 'Total: ${formatarCentavos(total)}'],
   ].join('\n');
 }
 
@@ -58,6 +82,7 @@ String mensagemDeCobranca({
   required String nome,
   required DateTime mes,
   required List<CobrancaDetalhada> itens,
+  String? chavePix,
 }) {
   final datas = itens.map((c) => c.cobranca.vencimento).toSet();
   final total = itens.fold(0, (soma, c) => soma + c.saldo);
@@ -70,6 +95,7 @@ String mensagemDeCobranca({
     '',
     'Total: ${formatarCentavos(total)}',
     if (datas.length == 1) 'Vencimento: ${formatarData(datas.single)}',
+    if (chavePix != null) 'Pix: $chavePix',
   ].join('\n');
 }
 
@@ -77,6 +103,7 @@ String mensagemDoGrupo({
   required String nome,
   required String grupo,
   required List<CobrancaDetalhada> itens,
+  String? chavePix,
 }) {
   final datas = itens.map((c) => c.cobranca.vencimento).toSet();
   final total = itens.fold(0, (soma, c) => soma + c.saldo);
@@ -89,6 +116,7 @@ String mensagemDoGrupo({
     '',
     'Total: ${formatarCentavos(total)}',
     if (datas.length == 1) 'Vencimento: ${formatarData(datas.single)}',
+    if (chavePix != null) 'Pix: $chavePix',
   ].join('\n');
 }
 

@@ -1,6 +1,7 @@
 import '../core/datas.dart';
 import '../core/dinheiro.dart';
 import '../dados/banco.dart';
+import '../servicos/parcelas_compartilhadas.dart';
 import 'modelos.dart';
 
 const semCategoria = 'Sem categoria';
@@ -33,6 +34,7 @@ class DadosFinanceiros {
     required this.recebimentos,
     required this.entradas,
     required this.categorias,
+    this.compartilhadas = const [],
   });
 
   final List<BoletoDetalhado> boletos;
@@ -41,6 +43,7 @@ class DadosFinanceiros {
   final List<Recebimento> recebimentos;
   final List<Entrada> entradas;
   final List<Categoria> categorias;
+  final List<ParcelaCompartilhada> compartilhadas;
 }
 
 Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
@@ -96,6 +99,16 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
   }
   for (final entrada in dados.entradas) {
     if (noMes(entrada.data)) financas.entradas += entrada.valor;
+  }
+  for (final item in dados.compartilhadas) {
+    if (!noMes(item.vencimento)) continue;
+    if (item.saldo == 0) {
+      financas.boletosPagos += item.valor;
+    } else {
+      if (item.recebido > 0) financas.boletosPagos += item.recebido;
+      financas.boletosPendentes += item.saldo;
+    }
+    somarCategoria(null, item.valor);
   }
   return financas;
 }

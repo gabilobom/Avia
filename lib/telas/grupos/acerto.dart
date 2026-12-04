@@ -1,9 +1,10 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
-import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/acerto.dart';
 import '../../dominio/modelos.dart';
@@ -65,7 +66,7 @@ class SecaoDeAcerto extends ConsumerWidget {
               title: Text(p.pagamento.descricao),
               subtitle: Text(
                 '${nome(p.pagamento.pagadorId)} pagou '
-                '${formatarCentavos(p.pagamento.valor)} · '
+                '${mostrarCentavos(p.pagamento.valor)} · '
                 '${formatarData(p.pagamento.data)}',
               ),
               trailing: IconButton(
@@ -98,7 +99,7 @@ class SecaoDeAcerto extends ConsumerWidget {
               leading: const Icon(Icons.swap_horiz),
               title: Text(
                 '${t.de == eu.id ? 'Você' : nome(t.de)} paga '
-                '${formatarCentavos(t.valor)} para '
+                '${mostrarCentavos(t.valor)} para '
                 '${t.para == eu.id ? 'você' : nome(t.para)}',
               ),
             ),

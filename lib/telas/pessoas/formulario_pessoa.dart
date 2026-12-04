@@ -21,17 +21,20 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
   late final _nome = TextEditingController(text: widget.pessoa?.nome);
   late final _telefone = TextEditingController(text: widget.pessoa?.telefone);
   late final _pix = TextEditingController(text: widget.pessoa?.chavePix);
+  late final _email = TextEditingController(text: widget.pessoa?.email);
 
   @override
   void dispose() {
     _nome.dispose();
     _telefone.dispose();
     _pix.dispose();
+    _email.dispose();
     super.dispose();
   }
 
   Future<void> _salvar() {
     final telefone = apenasDigitos(_telefone.text);
+    final email = _email.text.trim().toLowerCase();
     return ref
         .read(repositorioProvider)
         .salvarPessoa(
@@ -39,6 +42,7 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
           nome: _nome.text.trim(),
           telefone: telefone.isEmpty ? null : telefone,
           chavePix: _pix.text.trim().isEmpty ? null : _pix.text.trim(),
+          email: email.isEmpty ? null : email,
         );
   }
 
@@ -91,6 +95,23 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
             prefixIcon: Icon(Icons.pix),
           ),
           validator: (texto) => validarPixDePagamento(texto!),
+        ),
+        TextFormField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            labelText: 'E-mail do usuário (opcional)',
+            helperText: 'Para compartilhar parcelas com quem usa o Avia!',
+            prefixIcon: Icon(Icons.alternate_email),
+          ),
+          validator: (texto) {
+            final valor = texto!.trim();
+            if (valor.isEmpty) return null;
+            final valido = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                .hasMatch(valor);
+            return valido ? null : 'Informe um e-mail válido';
+          },
         ),
       ],
     );

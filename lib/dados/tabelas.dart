@@ -49,6 +49,29 @@ class CartoesDeCredito extends Table {
   IntColumn get fechamento => integer()();
   IntColumn get vencimento => integer()();
   IntColumn get cor => integer().nullable()();
+  IntColumn get pessoaId => integer().nullable().references(
+    Pessoas,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
+@DataClassName('ContaBancaria')
+class ContasBancarias extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 40)();
+  TextColumn get banco => text().nullable()();
+  TextColumn get agencia => text().nullable()();
+  TextColumn get numero => text().nullable()();
+  IntColumn get cor => integer().nullable()();
+  TextColumn get tipo => text().withDefault(const Constant('corrente'))();
+  BoolColumn get empresa => boolean().withDefault(const Constant(false))();
+  TextColumn get documento => text().nullable()();
+  IntColumn get pessoaId => integer().nullable().references(
+    Pessoas,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 @DataClassName('Categoria')
@@ -106,6 +129,7 @@ class Pessoas extends Table {
   TextColumn get nome => text().withLength(min: 1, max: 80)();
   TextColumn get telefone => text().nullable()();
   TextColumn get chavePix => text().nullable()();
+  TextColumn get email => text().nullable()();
   BoolColumn get ativo => boolean().withDefault(const Constant(true))();
   BoolColumn get ehEu => boolean().withDefault(const Constant(false))();
 }

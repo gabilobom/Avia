@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../core/datas.dart';
+import '../dominio/estratificacao.dart';
 import '../dominio/modelos.dart';
 import '../dominio/parcelamento.dart';
 import '../dominio/pix.dart';
@@ -82,11 +83,13 @@ class Repositorio {
     required String nome,
     String? telefone,
     String? chavePix,
+    String? email,
   }) async {
     final dados = PessoasCompanion(
       nome: Value(nome),
       telefone: Value(telefone),
       chavePix: Value(chavePix),
+      email: Value(email),
       ativo: const Value(true),
     );
     if (id == null) {
@@ -126,8 +129,20 @@ class Repositorio {
               ..where((r) => r.responsavelId.equals(id))
               ..limit(1))
             .getSingleOrNull();
+    final cartao =
+        await (banco.select(banco.cartoesDeCredito)
+              ..where((c) => c.pessoaId.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
+    final conta =
+        await (banco.select(banco.contasBancarias)
+              ..where((c) => c.pessoaId.equals(id))
+              ..limit(1))
+            .getSingleOrNull();
     final alvo = banco.pessoas;
-    if (boleto == null &&
+    if (cartao == null &&
+        conta == null &&
+        boleto == null &&
         cobranca == null &&
         recorrencia == null &&
         membro == null &&
@@ -435,6 +450,28 @@ class Repositorio {
     return id;
   }
 
+  Stream<List<ContaBancaria>> observarContasBancarias() => (banco.select(
+    banco.contasBancarias,
+  )..orderBy([(c) => OrderingTerm.asc(c.nome)])).watch();
+
+  Future<int> salvarContaBancaria(
+    ContasBancariasCompanion dados, {
+    int? id,
+  }) async {
+    if (id == null) {
+      return banco
+          .into(banco.contasBancarias)
+          .insert(dados.copyWith(id: Value(novoId())));
+    }
+    await (banco.update(
+      banco.contasBancarias,
+    )..where((c) => c.id.equals(id))).write(dados);
+    return id;
+  }
+
+  Future<void> excluirContaBancaria(int id) =>
+      (banco.delete(banco.contasBancarias)..where((c) => c.id.equals(id))).go();
+
   Future<void> excluirCartao(int id) => banco.transaction(() async {
     await (banco.delete(
       banco.boletos,
@@ -641,6 +678,24 @@ class Repositorio {
     );
   }
 
+  Stream<List<ParcelaDoCartao>> observarParcelasDoCartao(int cartaoId) {
+    final consulta = banco.select(banco.parcelas).join([
+      innerJoin(
+        banco.compras,
+        banco.compras.id.equalsExp(banco.parcelas.compraId),
+      ),
+    ])..where(banco.compras.cartaoId.equals(cartaoId));
+    return consulta.watch().map(
+      (linhas) => [
+        for (final linha in linhas)
+          ParcelaDoCartao(
+            compra: linha.readTable(banco.compras),
+            parcela: linha.readTable(banco.parcelas),
+          ),
+      ],
+    );
+  }
+
   Future<void> criarCompra(DadosCompra dados) {
     final plano = planejarParcelas(
       total: dados.valorTotal,
@@ -755,6 +810,138 @@ class Repositorio {
         valor: Value(dados.valor),
         vencimento: Value(dados.vencimento),
         enviadaEm: mudouConteudo ? const Value(null) : const Value.absent(),
+      ),
+    );
+  });
+
+  Future<void> alterarParcelamento(
+    CobrancaDetalhada base, {
+    required int quantidade,
+    required bool igualarValor,
+  }) => banco.transaction(() async {
+    if (quantidade < 1 || quantidade > maximoDeParcelas) {
+      throw const AlteracaoNaoPermitida(
+        'O número de parcelas vai de 1 a $maximoDeParcelas.',
+      );
+    }
+    final compra = await (banco.select(
+      banco.compras,
+    )..where((c) => c.id.equals(base.compra.id))).getSingle();
+    if (compra.mensal) {
+      throw const AlteracaoNaoPermitida(
+        'Compra mensal não tem número de parcelas.',
+      );
+    }
+    final parcelas =
+        await (banco.select(banco.parcelas)
+              ..where((p) => p.compraId.equals(compra.id))
+              ..orderBy([(p) => OrderingTerm.asc(p.numero)]))
+            .get();
+    final modelo = parcelas.firstWhere((p) => p.id == base.parcela.id);
+    final partesDoModelo = await (banco.select(
+      banco.cobrancas,
+    )..where((c) => c.parcelaId.equals(modelo.id))).get();
+
+    Future<List<Cobranca>> cobrancasDe(int parcelaId) => (banco.select(
+      banco.cobrancas,
+    )..where((c) => c.parcelaId.equals(parcelaId))).get();
+
+    Future<bool> temRecebimento(int parcelaId) async {
+      final recebido =
+          await (banco.select(banco.recebimentos).join([
+                  innerJoin(
+                    banco.cobrancas,
+                    banco.cobrancas.id.equalsExp(banco.recebimentos.cobrancaId),
+                  ),
+                ])
+                ..where(banco.cobrancas.parcelaId.equals(parcelaId))
+                ..limit(1))
+              .get();
+      return recebido.isNotEmpty;
+    }
+
+    Future<void> copiarPartes(int parcelaId, DateTime vencimento) async {
+      for (final parte in partesDoModelo) {
+        await banco
+            .into(banco.cobrancas)
+            .insert(
+              CobrancasCompanion.insert(
+                id: Value(novoId()),
+                parcelaId: parcelaId,
+                pessoaId: parte.pessoaId,
+                valor: parte.valor,
+                vencimento: vencimento,
+              ),
+            );
+      }
+    }
+
+    if (igualarValor) {
+      for (final parcela in parcelas) {
+        if (parcela.id == modelo.id || await temRecebimento(parcela.id)) {
+          continue;
+        }
+        final antigas = await cobrancasDe(parcela.id);
+        final vencimento = antigas.isEmpty
+            ? dataNaCompetencia(parcela.competencia, 1)
+            : antigas.first.vencimento;
+        await (banco.delete(
+          banco.cobrancas,
+        )..where((c) => c.parcelaId.equals(parcela.id))).go();
+        await (banco.update(banco.parcelas)
+              ..where((p) => p.id.equals(parcela.id)))
+            .write(ParcelasCompanion(valor: Value(modelo.valor)));
+        await copiarPartes(parcela.id, vencimento);
+      }
+    }
+
+    if (quantidade < parcelas.length) {
+      final saem = parcelas.where((p) => p.numero > quantidade).toList();
+      for (final parcela in saem) {
+        if (await temRecebimento(parcela.id)) {
+          throw const AlteracaoNaoPermitida(
+            'Há parcelas já recebidas depois da nova última. Desfaça o '
+            'recebimento antes de diminuir.',
+          );
+        }
+      }
+      await (banco.delete(
+        banco.parcelas,
+      )..where((p) => p.id.isIn([for (final p in saem) p.id]))).go();
+    } else if (quantidade > parcelas.length) {
+      final ultima = parcelas.last;
+      final dia = (await cobrancasDe(ultima.id)).firstOrNull?.vencimento.day;
+      var competencia = ultima.competencia;
+      for (var numero = parcelas.length + 1; numero <= quantidade; numero++) {
+        final partida = DateTime.parse('$competencia-01');
+        competencia = competenciaDe(DateTime(partida.year, partida.month + 1));
+        final parcelaId = await banco
+            .into(banco.parcelas)
+            .insert(
+              ParcelasCompanion.insert(
+                id: Value(novoId()),
+                compraId: compra.id,
+                numero: numero,
+                competencia: competencia,
+                valor: modelo.valor,
+              ),
+            );
+        await copiarPartes(parcelaId, dataNaCompetencia(competencia, dia ?? 1));
+      }
+    }
+
+    final soma = banco.parcelas.valor.sum();
+    final total =
+        await (banco.selectOnly(banco.parcelas)
+              ..addColumns([soma])
+              ..where(banco.parcelas.compraId.equals(compra.id)))
+            .getSingle();
+    await (banco.update(
+      banco.compras,
+    )..where((c) => c.id.equals(compra.id))).write(
+      ComprasCompanion(
+        qtdParcelas: Value(quantidade),
+        valorTotal: Value((total.read(soma) ?? 0).toInt()),
       ),
     );
   });

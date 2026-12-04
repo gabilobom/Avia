@@ -1,10 +1,11 @@
+import '../comum/valores.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
 import '../ajustes/tela_ajustes.dart';
-import '../../core/dinheiro.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/resumo.dart';
@@ -15,16 +16,33 @@ import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
 import 'alertas.dart';
+import 'meios_do_inicio.dart';
+import '../../dados/banco.dart';
 import '../comum/seletor_de_mes.dart';
+
+const versaoDoApp = '3.3.0';
 
 class TelaInicio extends ConsumerWidget {
   const TelaInicio({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final boletos = ref.watch(boletosProvider);
-    final cobrancas = ref.watch(cobrancasProvider);
+    final pessoaFiltro = ref.watch(pessoaDoInicioProvider);
+    final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+    final cartoesTodos =
+        ref.watch(cartoesProvider).value ?? const <CartaoDeCredito>[];
+    final boletos = ref
+        .watch(boletosProvider)
+        .whenData(
+          (lista) =>
+              boletosDaPessoa(lista, cartoesTodos, pessoas, pessoaFiltro),
+        );
+    final cobrancas = ref
+        .watch(cobrancasProvider)
+        .whenData((lista) => cobrancasDaPessoa(lista, pessoaFiltro));
     final entradas = ref.watch(entradasProvider).value ?? const [];
+    final compartilhadas =
+        ref.watch(parcelasRecebidasProvider).value ?? const [];
     final hoje = ref.watch(hojeProvider);
     final mes = ref.watch(mesProvider);
     final ehMesAtual = mes.year == hoje.year && mes.month == hoje.month;
@@ -34,13 +52,18 @@ class TelaInicio extends ConsumerWidget {
       cobrancas,
     )) {
       (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
-        vazio: b.isEmpty && c.isEmpty,
+        vazio:
+            pessoaFiltro == null &&
+            b.isEmpty &&
+            c.isEmpty &&
+            compartilhadas.isEmpty,
         resumo: montarResumo(
           boletos: b,
           cobrancas: c,
           hoje: hoje,
           mes: mes,
           entradas: entradas,
+          compartilhadas: compartilhadas,
         ),
       )),
       (AsyncError(:final error, :final stackTrace), _) ||
@@ -56,6 +79,7 @@ class TelaInicio extends ConsumerWidget {
         toolbarHeight: 72,
         title: const LogoAvia(),
         actions: [
+          const BotaoDeVisibilidade(),
           IconButton(
             tooltip: 'Buscar',
             onPressed: () => abrirTela(context, const TelaBusca()),
@@ -72,7 +96,24 @@ class TelaInicio extends ConsumerWidget {
       body: Carregado(
         valor: dados,
         construir: (dados) {
-          if (dados.vazio) return const Vazio('Nenhuma conta cadastrada.');
+          if (dados.vazio) {
+            return Column(
+              children: [
+                const FiltroDePessoasDoInicio(),
+                MeiosDoInicio(mes: mes),
+                const Expanded(child: Vazio('Nenhuma conta cadastrada.')),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    'Avia! v$versaoDoApp',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          }
           final resumo = dados.resumo;
           return ListView(
             padding: const EdgeInsets.only(bottom: 96),
@@ -90,7 +131,9 @@ class TelaInicio extends ConsumerWidget {
                 ),
               ),
               const SeletorDeMes(),
+              const FiltroDePessoasDoInicio(),
               _Totais(resumo),
+              MeiosDoInicio(mes: mes),
               const LembreteDeBackup(),
               if (ehMesAtual) const AlertasDoPainel(),
               if (!ehMesAtual)
@@ -120,6 +163,15 @@ class TelaInicio extends ConsumerWidget {
                   for (final item in resumo.semCodigo) ItemBoleto(item),
                 ],
               ],
+              const SizedBox(height: 24),
+              Center(
+                child: Text(
+                  'Avia! v$versaoDoApp',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -185,6 +237,10 @@ class _Totais extends StatelessWidget {
     final escuro = cores.brightness == Brightness.dark;
     final suave = cores.onPrimary.withValues(alpha: 0.1);
     final semValor = resumo.boletosSemValor;
+    final saldo = resumo.aReceberNoMes - resumo.totalDoMes;
+    final textoSaldo = saldo >= 0
+        ? '+${mostrarCentavos(saldo)}'
+        : '-${mostrarCentavos(-saldo)}';
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -196,11 +252,14 @@ class _Totais extends StatelessWidget {
         spacing: 12,
         children: [
           _Total(
-            rotulo: 'A pagar no mês',
-            valor: formatarCentavos(resumo.totalDoMes),
-            nota: semValor == 0 ? null : '$semValor sem valor informado',
-            fundo: suave,
-            cor: cores.onPrimary,
+            rotulo: 'A receber no mês',
+            valor: mostrarCentavos(resumo.aReceberNoMes),
+            nota: resumo.entradasNoMes == 0
+                ? null
+                : 'Inclui ${mostrarCentavos(resumo.entradasNoMes)} '
+                      'de salário e entradas',
+            fundo: cores.tertiary,
+            cor: cores.onTertiary,
           ),
           IntrinsicHeight(
             child: Row(
@@ -210,14 +269,13 @@ class _Totais extends StatelessWidget {
                 Expanded(
                   flex: 3,
                   child: _Total(
-                    rotulo: 'A receber no mês',
-                    valor: formatarCentavos(resumo.aReceberNoMes),
-                    nota: resumo.entradasNoMes == 0
+                    rotulo: 'A pagar no mês',
+                    valor: mostrarCentavos(resumo.totalDoMes),
+                    nota: semValor == 0
                         ? null
-                        : 'Inclui ${formatarCentavos(resumo.entradasNoMes)} '
-                              'de salário e entradas',
-                    fundo: cores.tertiary,
-                    cor: cores.onTertiary,
+                        : '$semValor sem valor informado',
+                    fundo: suave,
+                    cor: cores.onPrimary,
                   ),
                 ),
                 Expanded(
@@ -228,6 +286,54 @@ class _Totais extends StatelessWidget {
                     fundo: suave,
                     cor: cores.onPrimary,
                     corDoValor: escuro ? cores.onPrimary : ouro,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            decoration: BoxDecoration(
+              color: suave,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              spacing: 12,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Icon(
+                      saldo < 0 ? Icons.trending_down : Icons.trending_up,
+                      size: 18,
+                      color: saldo < 0
+                          ? (escuro ? cores.error : ouro)
+                          : cores.onPrimary,
+                    ),
+                    Text(
+                      'Saldo do mês',
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: cores.onPrimary),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        textoSaldo,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
+                              color: saldo < 0
+                                  ? (escuro ? cores.error : ouro)
+                                  : cores.onPrimary,
+                            ),
+                      ),
+                    ),
                   ),
                 ),
               ],

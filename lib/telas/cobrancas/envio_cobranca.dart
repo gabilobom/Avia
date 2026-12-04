@@ -76,8 +76,18 @@ class _EnvioCobrancaState extends ConsumerState<_EnvioCobranca> {
     final chave =
         chaves.where((c) => c.id == _chaveId).firstOrNull ?? chaves.firstOrNull;
     final mensagem = grupo == null
-        ? mensagemDeCobranca(nome: pessoa.nome, mes: widget.mes, itens: itens)
-        : mensagemDoGrupo(nome: pessoa.nome, grupo: grupo.nome, itens: itens);
+        ? mensagemDeCobranca(
+            nome: pessoa.nome,
+            mes: widget.mes,
+            itens: itens,
+            chavePix: chave?.chave,
+          )
+        : mensagemDoGrupo(
+            nome: pessoa.nome,
+            grupo: grupo.nome,
+            itens: itens,
+            chavePix: chave?.chave,
+          );
 
     final copiaECola = chave == null
         ? null

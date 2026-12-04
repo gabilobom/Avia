@@ -40,6 +40,7 @@ class _TelaEntrarState extends ConsumerState<TelaEntrar> {
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final versao = ref.watch(versaoProvider).value ?? '';
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -84,6 +85,12 @@ class _TelaEntrarState extends ConsumerState<TelaEntrar> {
                       textAlign: TextAlign.center,
                       style: tema.textTheme.bodySmall,
                     ),
+                    if (versao.isNotEmpty)
+                      Text(
+                        'Avia! v$versao',
+                        textAlign: TextAlign.center,
+                        style: tema.textTheme.labelSmall,
+                      ),
                   ],
                 ),
               ),

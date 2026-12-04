@@ -28,6 +28,16 @@ service cloud.firestore {
       allow read, write: if convidado() && request.auth.uid == usuario;
     }
 
+    match /parcelas_compartilhadas/{id} {
+      allow read: if convidado()
+        && (resource.data.credorId == request.auth.uid
+            || resource.data.devedorEmail == email());
+      allow create, update: if convidado()
+        && request.resource.data.credorId == request.auth.uid;
+      allow delete: if convidado()
+        && resource.data.credorId == request.auth.uid;
+    }
+
     match /{caminho=**} {
       allow read, write: if false;
     }

@@ -9,11 +9,13 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/datas.dart';
 import '../dados/banco.dart';
 import '../dados/repositorio.dart';
+import '../dominio/estratificacao.dart';
 import '../dominio/modelos.dart';
 import '../servicos/aparelho.dart';
 import '../servicos/autenticacao.dart';
 import '../servicos/banco_da_conta.dart';
 import '../servicos/convites.dart';
+import '../servicos/parcelas_compartilhadas.dart';
 
 class ModoDoTema extends Notifier<ThemeMode> {
   static const _chave = 'tema';
@@ -201,6 +203,16 @@ final cartoesProvider = StreamProvider<List<CartaoDeCredito>>(
   (ref) => ref.watch(repositorioProvider).observarCartoes(),
 );
 
+final parcelasDoCartaoProvider =
+    StreamProvider.family<List<ParcelaDoCartao>, int>(
+      (ref, cartaoId) =>
+          ref.watch(repositorioProvider).observarParcelasDoCartao(cartaoId),
+    );
+
+final contasBancariasProvider = StreamProvider<List<ContaBancaria>>(
+  (ref) => ref.watch(repositorioProvider).observarContasBancarias(),
+);
+
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(repositorioProvider).observarCategorias(),
 );
@@ -230,6 +242,22 @@ final aparelhoProvider = Provider<Aparelho>(
   (ref) => kIsWeb ? AparelhoDaWeb() : AparelhoAndroid(),
 );
 
+final versaoProvider = FutureProvider<String>(
+  (ref) => ref.watch(aparelhoProvider).versao(),
+);
+
 final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(
   (ref) => ref.watch(repositorioProvider).observarCobrancas(),
 );
+
+final canalCompartilhadoProvider = Provider<CanalCompartilhado>(
+  (ref) => CanalCompartilhadoFirestore(),
+);
+
+final parcelasRecebidasProvider = StreamProvider<List<ParcelaCompartilhada>>((
+  ref,
+) {
+  final email = ref.watch(sessaoProvider.select((s) => s.value?.usuario.email));
+  if (email == null || email.trim().isEmpty) return Stream.value(const []);
+  return ref.watch(canalCompartilhadoProvider).recebidas(email);
+});

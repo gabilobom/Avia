@@ -167,6 +167,24 @@ class _PrincipalState extends ConsumerState<Principal> {
             .catchError(_registrar),
       );
     }, fireImmediately: true);
+    ref.listenManual(cobrancasProvider, (_, atual) {
+      final lista = atual.value;
+      if (lista == null) return;
+      final usuario = ref.read(sessaoProvider).value?.usuario;
+      final email = usuario?.email;
+      if (usuario == null || email == null || email.trim().isEmpty) return;
+      unawaited(
+        ref
+            .read(canalCompartilhadoProvider)
+            .publicar(
+              credorId: usuario.id,
+              credorNome: usuario.nome ?? email,
+              credorEmail: email,
+              cobrancas: lista,
+            )
+            .catchError(_registrar),
+      );
+    }, fireImmediately: true);
   }
 
   Future<void> _copiarPixDoAviso(String item) async {

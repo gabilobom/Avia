@@ -1,8 +1,8 @@
+import '../comum/valores.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-
-import '../../core/dinheiro.dart';
 
 const coresDosGraficos = [
   Color(0xFFD16022),
@@ -56,7 +56,7 @@ class GraficoPizza extends StatelessWidget {
               ),
               Expanded(child: Text(nome)),
               Text(
-                '${formatarCentavos(valor)} · '
+                '${mostrarCentavos(valor)} · '
                 '${(valor * 100 / total).round()}%',
               ),
             ],
@@ -200,7 +200,7 @@ class GraficoLinha extends StatelessWidget {
           ],
         ),
         Text(
-          'Último: ${formatarCentavos(pontos.isEmpty ? 0 : pontos.last.$2)}',
+          'Último: ${mostrarCentavos(pontos.isEmpty ? 0 : pontos.last.$2)}',
           style: Theme.of(context).textTheme.titleSmall,
         ),
       ],

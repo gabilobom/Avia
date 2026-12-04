@@ -1,0 +1,171 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../core/datas.dart';
+import '../dominio/modelos.dart';
+
+class ParcelaCompartilhada {
+  const ParcelaCompartilhada({
+    required this.id,
+    required this.credorId,
+    required this.credorNome,
+    required this.credorEmail,
+    required this.devedorEmail,
+    required this.descricao,
+    required this.parcela,
+    required this.totalParcelas,
+    required this.mensal,
+    required this.valor,
+    required this.recebido,
+    required this.vencimento,
+  });
+
+  final String id;
+  final String credorId;
+  final String credorNome;
+  final String credorEmail;
+  final String devedorEmail;
+  final String descricao;
+  final int parcela;
+  final int totalParcelas;
+  final bool mensal;
+  final int valor;
+  final int recebido;
+  final DateTime vencimento;
+
+  int get saldo => valor > recebido ? valor - recebido : 0;
+
+  bool get quitada => saldo == 0;
+
+  String get titulo =>
+      totalParcelas > 1 ? '$descricao ($parcela/$totalParcelas)' : descricao;
+}
+
+abstract interface class CanalCompartilhado {
+  Stream<List<ParcelaCompartilhada>> recebidas(String meuEmail);
+
+  Future<void> publicar({
+    required String credorId,
+    required String credorNome,
+    required String credorEmail,
+    required List<CobrancaDetalhada> cobrancas,
+  });
+}
+
+class CanalCompartilhadoFirestore implements CanalCompartilhado {
+  static const _colecaoNome = 'parcelas_compartilhadas';
+
+  CollectionReference<Map<String, dynamic>> get _colecao =>
+      FirebaseFirestore.instance.collection(_colecaoNome);
+
+  @override
+  Stream<List<ParcelaCompartilhada>> recebidas(String meuEmail) {
+    final normalizado = meuEmail.trim().toLowerCase();
+    if (normalizado.isEmpty) return Stream.value(const []);
+    return _colecao
+        .where('devedorEmail', isEqualTo: normalizado)
+        .snapshots()
+        .map((retrato) {
+          final itens = <ParcelaCompartilhada>[];
+          for (final doc in retrato.docs) {
+            final item = _deMapa(doc.id, doc.data());
+            if (item != null) itens.add(item);
+          }
+          itens.sort((a, b) => a.vencimento.compareTo(b.vencimento));
+          return itens;
+        });
+  }
+
+  @override
+  Future<void> publicar({
+    required String credorId,
+    required String credorNome,
+    required String credorEmail,
+    required List<CobrancaDetalhada> cobrancas,
+  }) async {
+    final compartilhadas = <String, Map<String, Object?>>{};
+    for (final item in cobrancas) {
+      final email = item.pessoa.email?.trim().toLowerCase();
+      if (email == null || email.isEmpty) continue;
+      if (email == credorEmail.trim().toLowerCase()) continue;
+      final id = '${credorId}_${item.cobranca.id}';
+      compartilhadas[id] = {
+        'credorId': credorId,
+        'credorNome': credorNome,
+        'credorEmail': credorEmail.trim().toLowerCase(),
+        'devedorEmail': email,
+        'cobrancaId': item.cobranca.id,
+        'descricao': item.compra.descricao,
+        'parcela': item.parcela.numero,
+        'totalParcelas': item.compra.qtdParcelas,
+        'mensal': item.compra.mensal,
+        'valor': item.cobranca.valor,
+        'recebido': item.recebido,
+        'vencimento': dataParaTexto(item.cobranca.vencimento),
+      };
+    }
+
+    final existentes = await _colecao
+        .where('credorId', isEqualTo: credorId)
+        .get();
+    final atuais = {for (final doc in existentes.docs) doc.id: doc.data()};
+
+    final pendentes = <void Function(WriteBatch)>[
+      for (final doc in existentes.docs)
+        if (!compartilhadas.containsKey(doc.id))
+          (lote) => lote.delete(doc.reference),
+      for (final entry in compartilhadas.entries)
+        if (atuais[entry.key] == null ||
+            !_mesmosDados(atuais[entry.key]!, entry.value))
+          (lote) => lote.set(_colecao.doc(entry.key), {
+            ...entry.value,
+            'atualizadoEm': FieldValue.serverTimestamp(),
+          }),
+    ];
+
+    for (var i = 0; i < pendentes.length; i += 400) {
+      final lote = FirebaseFirestore.instance.batch();
+      final fim = i + 400 > pendentes.length ? pendentes.length : i + 400;
+      for (var j = i; j < fim; j++) {
+        pendentes[j](lote);
+      }
+      await lote.commit();
+    }
+  }
+
+  static bool _mesmosDados(Map<String, dynamic> a, Map<String, Object?> b) {
+    for (final entry in b.entries) {
+      if (a[entry.key] != entry.value) return false;
+    }
+    return true;
+  }
+
+  static ParcelaCompartilhada? _deMapa(String id, Map<String, dynamic> dados) {
+    final vencimentoTexto = dados['vencimento'] as String?;
+    final valor = dados['valor'] as int?;
+    final descricao = dados['descricao'] as String?;
+    if (vencimentoTexto == null || valor == null || descricao == null) {
+      return null;
+    }
+    final vencimento = DateTime.tryParse(vencimentoTexto);
+    if (vencimento == null) return null;
+    return ParcelaCompartilhada(
+      id: id,
+      credorId: dados['credorId'] as String? ?? '',
+      credorNome:
+          dados['credorNome'] as String? ??
+          dados['credorEmail'] as String? ??
+          'Outro usuário',
+      credorEmail: dados['credorEmail'] as String? ?? '',
+      devedorEmail: dados['devedorEmail'] as String? ?? '',
+      descricao: descricao,
+      parcela: dados['parcela'] as int? ?? 1,
+      totalParcelas: dados['totalParcelas'] as int? ?? 1,
+      mensal: dados['mensal'] as bool? ?? false,
+      valor: valor,
+      recebido: dados['recebido'] as int? ?? 0,
+      vencimento: vencimento,
+    );
+  }
+}

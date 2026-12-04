@@ -83,11 +83,51 @@ class LogoAvia extends StatelessWidget {
 
   final double altura;
 
+  static const _logosClaras = [
+    (Color(0xFFFCF2E5), 'assets/logo/avia-creme.png'),
+    (Color(0xFFFFFFFF), 'assets/logo/avia-branco.png'),
+    (Color(0xFF6BB6E8), 'assets/logo/avia-azul-claro.png'),
+    (Color(0xFFEFA831), 'assets/logo/avia-dourado.png'),
+    (Color(0xFFDF7426), 'assets/logo/avia-laranja.png'),
+    (Color(0xFFC58A4A), 'assets/logo/avia-caramelo.png'),
+  ];
+
+  static const _logosEscuras = [
+    (Color(0xFF5F2D15), 'assets/logo/avia-marrom.png'),
+    (Color(0xFFD16022), 'assets/logo/avia-laranja.png'),
+    (Color(0xFFB35334), 'assets/logo/avia-terracota.png'),
+    (Color(0xFFC58A4A), 'assets/logo/avia-caramelo.png'),
+    (Color(0xFFEFA831), 'assets/logo/avia-dourado.png'),
+    (Color(0xFF5B6B36), 'assets/logo/avia-verde-oliva.png'),
+    (Color(0xFF1D5E6B), 'assets/logo/avia-azul-petroleo.png'),
+    (Color(0xFF1B2D5B), 'assets/logo/avia-azul-marinho.png'),
+    (Color(0xFF51565D), 'assets/logo/avia-cinza-grafite.png'),
+    (Color(0xFF1E1C1A), 'assets/logo/avia-preto.png'),
+  ];
+
+  static String _escolherLogo(ColorScheme cores) {
+    final opcoes = cores.brightness == Brightness.dark
+        ? _logosClaras
+        : _logosEscuras;
+    final alvo = cores.primary;
+    var melhor = opcoes.first.$2;
+    var menorDistancia = double.infinity;
+    for (final (cor, caminho) in opcoes) {
+      final dr = alvo.r - cor.r;
+      final dg = alvo.g - cor.g;
+      final db = alvo.b - cor.b;
+      final distancia = dr * dr + dg * dg + db * db;
+      if (distancia < menorDistancia) {
+        menorDistancia = distancia;
+        melhor = caminho;
+      }
+    }
+    return melhor;
+  }
+
   @override
   Widget build(BuildContext context) => Image.asset(
-    Theme.of(context).brightness == Brightness.dark
-        ? 'assets/logo/avia-escura.png'
-        : 'assets/logo/avia.png',
+    _escolherLogo(Theme.of(context).colorScheme),
     height: altura,
     semanticLabel: 'Avia!',
   );

@@ -7,6 +7,7 @@ import '../comum/campo_conta.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/dialogo_de_valor.dart';
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -67,7 +68,7 @@ class CartaoDeReservas extends ConsumerWidget {
                         LinearProgressIndicator(
                           value: (item.saldo / meta).clamp(0, 1),
                           minHeight: 8,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(raioBarra),
                         ),
                     ],
                   ),
@@ -265,7 +266,7 @@ class TelaReserva extends ConsumerWidget {
               LinearProgressIndicator(
                 value: (item.saldo / meta).clamp(0, 1),
                 minHeight: 10,
-                borderRadius: BorderRadius.circular(5),
+                borderRadius: BorderRadius.circular(raioBarra),
               ),
             ],
             const SizedBox(height: 16),

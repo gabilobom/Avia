@@ -288,6 +288,23 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Código de barras, Pix e repetição ficam recolhidos em "Mais detalhes"
+  /// nos formulários: a maior parte das contas é só nome, valor e data.
+  Future<void> abrirDetalhes(WidgetTester tester) async {
+    await tester.ensureVisible(find.text('Mais detalhes'));
+    await tester.tap(find.text('Mais detalhes'));
+    await tester.pumpAndSettle();
+  }
+
+  /// Ajustes mora no menu da conta: o Início não tem mais engrenagem
+  /// própria, para não haver dois caminhos para a mesma tela.
+  Future<void> abrirAjustes(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Conta'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ajustes'));
+    await tester.pumpAndSettle();
+  }
+
   Future<void> tocarEm(WidgetTester tester, Finder alvo) async {
     await tester.scrollUntilVisible(
       alvo,
@@ -344,8 +361,7 @@ void main() {
   testWidgets('dono convida e remove pessoas em Ajustes', (tester) async {
     await abrir(tester);
 
-    await tester.tap(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
+    await abrirAjustes(tester);
     await tocarEm(tester, find.text('Segurança e acesso'));
     await tocarEm(tester, find.text('Quem pode entrar'));
     await tester.pumpAndSettle();
@@ -372,8 +388,7 @@ void main() {
     convites.acesso = Acesso.convidado;
     await abrir(tester);
 
-    await tester.tap(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
+    await abrirAjustes(tester);
     await tocarEm(tester, find.text('Segurança e acesso'));
     expect(find.text('Quem pode entrar'), findsNothing);
 
@@ -455,8 +470,7 @@ void main() {
     Future<void> tocar(Finder alvo) => tocarEm(tester, alvo);
 
     aparelho.naoPerturbe = true;
-    await tester.tap(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
+    await abrirAjustes(tester);
     await tocar(find.text('Avisos e notificações'));
     await tocar(find.text('Liberar o Avia!'));
     expect(aparelho.canalAberto, canalDosAvisos);
@@ -510,6 +524,7 @@ void main() {
     await tester.enterText(campo('Conta'), 'Internet');
     await tocar(find.text('Toque para escolher'));
     await tocar(find.text('OK'));
+    await abrirDetalhes(tester);
     await tocar(find.text('Não repete'));
     await tocar(find.text('Todo mês').last);
     await tocar(find.text('Salvar'));
@@ -690,8 +705,7 @@ void main() {
 
     await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Ajustes'));
-    await tester.pumpAndSettle();
+    await abrirAjustes(tester);
     await tocarEm(tester, find.text('Backup e Google Drive'));
     await tocarEm(tester, find.text('Salvar no Drive agora'));
     expect(nuvem.salvo, contains('Salário'));
@@ -888,11 +902,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Condomínio'), findsNothing);
 
+    // A lupa de Movimentos abre a busca do app, que acha em qualquer mês.
     await tester.tap(find.byTooltip('Buscar'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'condominio');
     await tester.pumpAndSettle();
     expect(find.text('Condomínio'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Condomínio'), findsNothing);
 
     await tester.tap(find.byTooltip('Calendário'));
     await tester.pumpAndSettle();
@@ -980,6 +998,46 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('abre os detalhes de cada total do início', (tester) async {
+    await abrir(tester);
+
+    await abrirNova(tester, 'Conta a pagar');
+    await tester.enterText(campo('Conta'), 'Internet');
+    await tester.enterText(campo('Valor (opcional)'), '119,90');
+    await tester.tap(find.text('Toque para escolher'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Sai do meu dinheiro'));
+    await tester.tap(find.text('Sai do meu dinheiro'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Salvar'));
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('A pagar no mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Boletos e faturas'), findsOneWidget);
+    expect(find.text('Internet'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('A receber no mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nada a receber neste mês.'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Sobra do mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Como chega nesse número'), findsOneWidget);
+    expect(find.text('Meus boletos'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    await fechar(tester);
+  });
+
   testWidgets('preenche pelo código, envia e marca como repassada', (
     tester,
   ) async {
@@ -988,6 +1046,7 @@ void main() {
 
     await abrirNova(tester, 'Conta a pagar');
     await tester.enterText(campo('Conta'), 'Energia');
+    await abrirDetalhes(tester);
     await tester.enterText(
       campo('Código de barras ou linha digitável'),
       '846700000017 435900240209 024050002435 842210108119',
@@ -1081,7 +1140,7 @@ void main() {
     await tocar(find.text('Salvar'));
 
     expect(await banco.select(banco.cobrancas).get(), hasLength(6));
-    expect(find.text('Ana · Geladeira (1/6)'), findsOneWidget);
+    expect(find.text('Geladeira (1/6)'), findsOneWidget);
 
     await tocar(find.byTooltip('Cobrar no WhatsApp').first);
     await tocar(find.text('1. Enviar cobrança'));
@@ -1138,11 +1197,11 @@ void main() {
     expect(find.widgetWithText(FilterChip, 'Filtros (1)'), findsOneWidget);
     expect(find.widgetWithText(InputChip, 'Todos os meses'), findsOneWidget);
     expect(find.text('Água'), findsOneWidget);
-    expect(find.text('Ana · Mercado'), findsOneWidget);
+    expect(find.text('Mercado'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'A pagar'));
     await tester.pumpAndSettle();
-    expect(find.text('Ana · Mercado'), findsNothing);
+    expect(find.text('Mercado'), findsNothing);
     await tester.tap(
       find.descendant(
         of: find.widgetWithText(InputChip, 'Todos os meses'),
@@ -1170,7 +1229,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Pagas'));
     await tester.pumpAndSettle();
-    expect(find.text('Ana · Mercado'), findsOneWidget);
+    expect(find.text('Mercado'), findsOneWidget);
 
     await fechar(tester);
   });

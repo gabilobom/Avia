@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
 import '../../dominio/comprometido.dart';
@@ -142,7 +143,7 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                     LinearProgressIndicator(
                       value: limite.proporcao.clamp(0, 1).toDouble(),
                       minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(raioBarra),
                     ),
                     Text(
                       '${mostrarCentavos(limite.usado)} usados de '

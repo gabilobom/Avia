@@ -44,6 +44,22 @@ SituacaoCobranca situacaoDaCobranca(CobrancaDetalhada item) {
   return SituacaoCobranca.aCobrar;
 }
 
+/// A situação só merece etiqueta quando diz algo que a pessoa precisa ver.
+/// "Pronta" e "A cobrar" são o estado normal de quem está em aberto, e "Paga"
+/// e "Recebida" já aparecem no valor riscado: etiquetá-las enche a lista de
+/// selos que não pedem nada.
+String? etiquetaDoBoleto(BoletoDetalhado item) =>
+    switch (situacaoDoBoleto(item)) {
+      SituacaoBoleto.pronta || SituacaoBoleto.paga => null,
+      final situacao => situacao.rotulo,
+    };
+
+String? etiquetaDaCobranca(CobrancaDetalhada item) =>
+    switch (situacaoDaCobranca(item)) {
+      SituacaoCobranca.aCobrar || SituacaoCobranca.recebida => null,
+      final situacao => situacao.rotulo,
+    };
+
 bool estaVencido(DateTime vencimento, DateTime hoje) =>
     vencimento.isBefore(hoje);
 

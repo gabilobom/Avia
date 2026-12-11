@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
-import '../../dominio/busca.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/periodo.dart';
 import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/formulario_boleto.dart';
 import '../boletos/item_boleto.dart';
+import '../busca/tela_busca.dart';
 import '../calendario/tela_calendario.dart';
 import '../cobrancas/acoes_da_compra.dart';
 import '../cobrancas/formulario_compra.dart';
@@ -51,17 +51,12 @@ class TelaContas extends ConsumerStatefulWidget {
 class _TelaContasState extends ConsumerState<TelaContas> {
   FiltroDeContas _filtro = FiltroDeContas.todas;
   bool _todosOsMeses = false;
-  bool _buscando = false;
   bool _calendario = false;
-  String _termo = '';
   int? _pessoaId;
   int? _categoriaId;
 
-  bool get _procurando => _termo.trim().isNotEmpty;
-
   bool _visivel(DateTime data, bool quitado) =>
       _todosOsMeses ||
-      _procurando ||
       noPeriodo(
         data,
         quitado: quitado,
@@ -71,26 +66,11 @@ class _TelaContasState extends ConsumerState<TelaContas> {
 
   bool _doBoleto(BoletoDetalhado item) =>
       (_pessoaId == null || item.boleto.responsavelId == _pessoaId) &&
-      (_categoriaId == null || item.boleto.categoriaId == _categoriaId) &&
-      combina(
-        _termo,
-        textos: [
-          item.boleto.descricao,
-          item.responsavel?.nome,
-          item.codigo,
-          item.boleto.chavePix,
-        ],
-        valor: item.boleto.valorCentavos,
-      );
+      (_categoriaId == null || item.boleto.categoriaId == _categoriaId);
 
   bool _daCobranca(CobrancaDetalhada item) =>
       (_pessoaId == null || item.pessoa.id == _pessoaId) &&
-      (_categoriaId == null || item.compra.categoriaId == _categoriaId) &&
-      combina(
-        _termo,
-        textos: [item.titulo, item.pessoa.nome],
-        valor: item.cobranca.valor,
-      );
+      (_categoriaId == null || item.compra.categoriaId == _categoriaId);
 
   List<(DateTime, Widget)> _itens() {
     final boletos = ref.watch(boletosProvider).value ?? const [];
@@ -101,24 +81,14 @@ class _TelaContasState extends ConsumerState<TelaContas> {
         for (final entrada in ref.watch(entradasProvider).value ?? const [])
           if (_visivel(entrada.data, true) &&
               _pessoaId == null &&
-              _categoriaId == null &&
-              combina(
-                _termo,
-                textos: [entrada.descricao, entrada.tipo.rotulo],
-                valor: entrada.valor,
-              ))
+              _categoriaId == null)
             (entrada.data, _ItemEntrada(entrada)),
         // Transferência não é entrada, mas é movimento do mês: fica aqui para
         // dar para conferir o extrato sem procurar em outra tela.
         for (final item in ref.watch(transferenciasProvider).value ?? const [])
           if (_visivel(item.data, true) &&
               _pessoaId == null &&
-              _categoriaId == null &&
-              combina(
-                _termo,
-                textos: ['Transferência', item.observacao],
-                valor: item.valor,
-              ))
+              _categoriaId == null)
             (
               item.data,
               _ItemTransferencia(
@@ -135,12 +105,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
         for (final item in compartilhadas)
           if (_visivel(item.vencimento, item.quitada) &&
               _pessoaId == null &&
-              _categoriaId == null &&
-              combina(
-                _termo,
-                textos: [item.titulo, item.credorNome, item.credorEmail],
-                valor: item.valor,
-              ))
+              _categoriaId == null)
             (
               item.vencimento,
               _ItemCompartilhada(
@@ -340,12 +305,10 @@ class _TelaContasState extends ConsumerState<TelaContas> {
         acoes: [
           IconButton(
             tooltip: 'Buscar',
-            onPressed: () => setState(() {
-              _buscando = !_buscando;
-              _calendario = false;
-              if (!_buscando) _termo = '';
-            }),
-            icon: Icon(_buscando ? Icons.search_off : Icons.search),
+            // A busca é uma só no app inteiro: ela acha em tudo, não só
+            // nesta lista.
+            onPressed: () => abrirTela(context, const TelaBusca()),
+            icon: const Icon(Icons.search),
           ),
           IconButton(
             tooltip: _calendario ? 'Lista' : 'Calendário',
@@ -361,19 +324,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
           ? const CalendarioDoMes()
           : Column(
               children: [
-                if (_buscando)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                    child: TextField(
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        hintText: 'Nome, pessoa ou valor',
-                        prefixIcon: Icon(Icons.search),
-                      ),
-                      onChanged: (texto) => setState(() => _termo = texto),
-                    ),
-                  ),
-                if (!_todosOsMeses && !_procurando) const SeletorDeMes(),
+                if (!_todosOsMeses) const SeletorDeMes(),
                 SizedBox(
                   height: 52,
                   child: SingleChildScrollView(
@@ -447,9 +398,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                         ? boletos
                         : cobrancas,
                     construir: (_) => itens.isEmpty
-                        ? Vazio(
-                            _procurando ? 'Nada encontrado.' : _filtro.vazio,
-                          )
+                        ? Vazio(_filtro.vazio)
                         : ListView.builder(
                             padding: const EdgeInsets.only(top: 4, bottom: 96),
                             itemCount: itens.length,
@@ -469,38 +418,47 @@ class _ItemEntrada extends ConsumerWidget {
   final Entrada entrada;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card(
-    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      leading: IconButton(
-        tooltip: entrada.recebidoEm == null
-            ? 'Marcar como recebida'
-            : 'Desmarcar recebimento',
-        onPressed: () => ref
-            .read(repositorioProvider)
-            .marcarEntradaRecebida(
-              entrada.id,
-              entrada.recebidoEm == null ? ref.read(hojeProvider) : null,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recebida = entrada.recebidoEm != null;
+    void alternar() => ref
+        .read(repositorioProvider)
+        .marcarEntradaRecebida(
+          entrada.id,
+          recebida ? null : ref.read(hojeProvider),
+        );
+    return CartaoDeLancamento(
+      vencimento: entrada.data,
+      hoje: ref.watch(hojeProvider),
+      quitado: recebida,
+      icone: Icons.south_west,
+      titulo: entrada.descricao,
+      valor: mostrarCentavos(entrada.valor),
+      riscarValor: false,
+      detalhes: [
+        entrada.tipo.rotulo,
+        if (entrada.repetir || entrada.serieId != null) 'todo mês',
+      ].join(' · '),
+      aoTocar: () => abrirTela(context, FormularioEntrada(entrada: entrada)),
+      aoDeslizar: alternar,
+      rotuloDoDeslize: 'Recebida',
+      acoes: [
+        if (recebida)
+          IconButton(
+            tooltip: 'Desmarcar recebimento',
+            onPressed: alternar,
+            icon: const Icon(Icons.check_circle),
+          )
+        else
+          Tooltip(
+            message: 'Marcar como recebida',
+            child: FilledButton(
+              onPressed: alternar,
+              child: const Text('Recebida'),
             ),
-        icon: Icon(
-          entrada.recebidoEm == null
-              ? Icons.radio_button_unchecked
-              : Icons.check_circle,
-        ),
-      ),
-      title: Text(entrada.descricao),
-      subtitle: Text(
-        '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
-        '${entrada.recebidoEm == null ? '' : ' · recebida'}',
-      ),
-      trailing: Text(
-        mostrarCentavos(entrada.valor),
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      onTap: () => abrirTela(context, FormularioEntrada(entrada: entrada)),
-    ),
-  );
+          ),
+      ],
+    );
+  }
 }
 
 class _ItemTransferencia extends ConsumerWidget {
@@ -513,23 +471,19 @@ class _ItemTransferencia extends ConsumerWidget {
     final contas = ref.watch(contasBancariasProvider).value ?? const [];
     String nome(int? id) =>
         contas.where((c) => c.id == id).firstOrNull?.nome ?? 'conta apagada';
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Icons.swap_horiz),
-        title: Text(item.observacao ?? 'Transferência'),
-        subtitle: Text(
-          '${nome(item.deContaId)} → ${nome(item.paraContaId)} · '
-          '${formatarData(item.data)}',
-        ),
-        trailing: Text(
-          mostrarCentavos(item.valor),
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        onTap: () =>
-            abrirTela(context, FormularioTransferencia(transferencia: item)),
-      ),
+    return CartaoDeLancamento(
+      vencimento: item.data,
+      hoje: ref.watch(hojeProvider),
+      // Transferência não tem o que quitar: já aconteceu.
+      quitado: true,
+      riscarValor: false,
+      icone: Icons.swap_horiz,
+      titulo: item.observacao ?? 'Transferência',
+      valor: mostrarCentavos(item.valor),
+      detalhes: '${nome(item.deContaId)} → ${nome(item.paraContaId)}',
+      acoes: const [],
+      aoTocar: () =>
+          abrirTela(context, FormularioTransferencia(transferencia: item)),
     );
   }
 }
@@ -634,18 +588,12 @@ class _ItemCompartilhada extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tema = Theme.of(context);
-    final cores = tema.colorScheme;
     final subtitulo = [
       'De ${item.credorNome}',
-      if (item.quitada)
-        'Quitada'
-      else ...[
-        'Vence ${formatarData(item.vencimento)}',
-        if (item.avisada) 'Você avisou que pagou',
-      ],
+      if (item.quitada) 'Quitada',
       if (!item.quitada && item.recebido > 0)
-        'Pago ${mostrarCentavos(item.recebido)} de ${mostrarCentavos(item.valor)}',
+        'pago ${mostrarCentavos(item.recebido)} '
+            'de ${mostrarCentavos(item.valor)}',
     ].join(' · ');
 
     Future<void> avisar() async {
@@ -672,57 +620,39 @@ class _ItemCompartilhada extends ConsumerWidget {
       );
     }
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          ListTile(
-            leading: Icon(
-              item.quitada
-                  ? Icons.check_circle
-                  : item.avisada
-                  ? Icons.hourglass_bottom
-                  : Icons.receipt_long,
-              color: item.quitada ? cores.primary : cores.onSurfaceVariant,
+    return CartaoDeLancamento(
+      vencimento: item.vencimento,
+      hoje: ref.watch(hojeProvider),
+      quitado: item.quitada,
+      icone: Icons.receipt_long,
+      titulo: item.titulo,
+      valor: mostrarCentavos(item.quitada ? item.valor : item.saldo),
+      detalhes: subtitulo,
+      situacao: item.avisada ? 'Você avisou que pagou' : null,
+      // Quem dá baixa é quem cobrou: aqui só dá para avisar que pagou.
+      aoTocar: item.quitada ? null : avisar,
+      acoes: [
+        if (!item.quitada) ...[
+          if (item.credorPix != null)
+            IconButton(
+              tooltip: 'Copiar Pix de ${item.credorNome}',
+              onPressed: copiarPix,
+              icon: const Icon(Icons.pix),
             ),
-            title: Text(item.titulo),
-            subtitle: Text(subtitulo),
-            trailing: Text(
-              mostrarCentavos(item.quitada ? item.valor : item.saldo),
-              style: tema.textTheme.titleMedium?.copyWith(
-                decoration: item.quitada ? TextDecoration.lineThrough : null,
-              ),
-            ),
-          ),
-          if (!item.quitada)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-              child: Row(
-                spacing: 8,
-                children: [
-                  if (item.credorPix != null)
-                    OutlinedButton.icon(
-                      onPressed: copiarPix,
-                      icon: const Icon(Icons.pix, size: 18),
-                      label: const Text('Copiar Pix'),
-                    ),
-                  const Spacer(),
-                  item.avisada
-                      ? OutlinedButton(
-                          onPressed: avisar,
-                          child: const Text('Desfazer aviso'),
-                        )
-                      : FilledButton(
-                          onPressed: avisar,
-                          child: const Text('Já paguei'),
-                        ),
-                ],
-              ),
-            ),
+          item.avisada
+              ? OutlinedButton(
+                  onPressed: avisar,
+                  child: const Text('Desfazer aviso'),
+                )
+              : Tooltip(
+                  message: 'Avisar ${item.credorNome} que você pagou',
+                  child: FilledButton(
+                    onPressed: avisar,
+                    child: const Text('Já paguei'),
+                  ),
+                ),
         ],
-      ),
+      ],
     );
   }
 }

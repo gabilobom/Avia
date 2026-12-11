@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
-import '../../core/datas.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/campo_conta.dart';
@@ -83,11 +82,15 @@ class ItemCobranca extends ConsumerWidget {
       rotuloDoDeslize: 'Recebido',
       hoje: ref.watch(hojeProvider),
       quitado: recebida,
-      titulo: '${item.pessoa.nome} · ${item.titulo}',
-      detalhes:
-          '${mostrarCentavos(cobranca.valor)} · '
-          'vence ${formatarData(cobranca.vencimento)}',
-      situacao: avisada ? 'Avisou que pagou' : situacaoDaCobranca(item).rotulo,
+      titulo: item.titulo,
+      valor: mostrarCentavos(recebida ? cobranca.valor : item.saldo),
+      detalhes: [
+        item.pessoa.nome,
+        if (!recebida && item.recebido > 0)
+          'já recebi ${mostrarCentavos(item.recebido)} '
+              'de ${mostrarCentavos(cobranca.valor)}',
+      ].join(' · '),
+      situacao: avisada ? 'Avisou que pagou' : etiquetaDaCobranca(item),
       aoTocar: () => abrirTela(context, FormularioCobranca(item: item)),
       acoes: [
         if (!recebida)

@@ -343,6 +343,15 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     navegador.pop();
   }
 
+  /// Já tem algo nos detalhes: aí eles abrem junto com a tela, porque
+  /// esconder o que a pessoa escreveu é pior que mostrar tudo.
+  bool get _temAvancado =>
+      _codigo.text.trim().isNotEmpty ||
+      _pix.text.trim().isNotEmpty ||
+      _repetir ||
+      _contaId != null ||
+      _repassado;
+
   Future<void> _copiarCodigo() async {
     final mensageiro = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: apenasDigitos(_codigo.text)));
@@ -399,6 +408,73 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),
+        CampoCategoria(
+          id: _categoriaId,
+          aoMudar: (id) => setState(() => _categoriaId = id),
+        ),
+        DropdownButtonFormField<int?>(
+          key: ValueKey(pessoas.length),
+          initialValue: pessoas.any((p) => p.id == _responsavelId)
+              ? _responsavelId
+              : null,
+          decoration: const InputDecoration(labelText: 'Quem vai pagar'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('A definir')),
+            for (final pessoa in pessoas)
+              DropdownMenuItem(value: pessoa.id, child: Text(pessoa.nome)),
+          ],
+          onChanged: (id) => setState(() {
+            _responsavelId = id;
+            _meuDinheiro = pessoas.any((p) => p.id == id && p.ehEu);
+          }),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Sai do meu dinheiro'),
+          value: _meuDinheiro,
+          onChanged: (valor) => setState(() => _meuDinheiro = valor),
+        ),
+        if (_meuDinheiro && _boleto?.pagoEm != null)
+          TextFormField(
+            controller: _valorPago,
+            keyboardType: tecladoDeValor,
+            inputFormatters: formatoDeValor,
+            decoration: const InputDecoration(
+              labelText: 'Valor pago (se foi diferente)',
+              helperText:
+                  'Com multa, juros ou desconto. Vazio = valor da conta',
+              prefixText: 'R\$ ',
+            ),
+            validator: (texto) =>
+                texto!.trim().isNotEmpty && (lerCentavos(texto) ?? 0) <= 0
+                ? 'Valor inválido'
+                : null,
+          ),
+        // Conta debitada no cartão não é boleto: vira compra, para entrar na
+        // fatura em vez de virar uma segunda conta a pagar.
+        if (_boleto == null &&
+            (ref.watch(cartoesProvider).value ?? const []).any(
+              (c) => c.pessoaId == null,
+            ))
+          OutlinedButton.icon(
+            onPressed: () => abrirTela(
+              context,
+              FormularioCompra(
+                descricaoInicial: _descricao.text.trim().isEmpty
+                    ? null
+                    : _descricao.text.trim(),
+                valorInicial: lerCentavos(_valor.text),
+                mensalInicial: _repetir && _frequencia == Frequencia.mensal,
+              ),
+            ),
+            icon: const Icon(Icons.credit_card),
+            label: const Text('É no cartão: lançar como compra'),
+          ),
+      ],
+      // Código de barras, Pix, repetição e anexos ficam recolhidos: a maior
+      // parte das contas é só nome, valor e data.
+      avancadosAbertos: _temAvancado,
+      avancados: [
         TextFormField(
           controller: _codigo,
           keyboardType: TextInputType.number,
@@ -470,26 +546,6 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
                 ),
             ],
           ),
-        CampoCategoria(
-          id: _categoriaId,
-          aoMudar: (id) => setState(() => _categoriaId = id),
-        ),
-        DropdownButtonFormField<int?>(
-          key: ValueKey(pessoas.length),
-          initialValue: pessoas.any((p) => p.id == _responsavelId)
-              ? _responsavelId
-              : null,
-          decoration: const InputDecoration(labelText: 'Quem vai pagar'),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('A definir')),
-            for (final pessoa in pessoas)
-              DropdownMenuItem(value: pessoa.id, child: Text(pessoa.nome)),
-          ],
-          onChanged: (id) => setState(() {
-            _responsavelId = id;
-            _meuDinheiro = pessoas.any((p) => p.id == id && p.ehEu);
-          }),
-        ),
         if (_boleto?.cartaoId == null)
           DropdownButtonFormField<Frequencia?>(
             key: ValueKey((_repetir, _frequencia)),
@@ -511,28 +567,6 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               if (frequencia != null) _frequenciaEscolhida = frequencia;
             }),
           ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Sai do meu dinheiro'),
-          value: _meuDinheiro,
-          onChanged: (valor) => setState(() => _meuDinheiro = valor),
-        ),
-        if (_meuDinheiro && _boleto?.pagoEm != null)
-          TextFormField(
-            controller: _valorPago,
-            keyboardType: tecladoDeValor,
-            inputFormatters: formatoDeValor,
-            decoration: const InputDecoration(
-              labelText: 'Valor pago (se foi diferente)',
-              helperText:
-                  'Com multa, juros ou desconto. Vazio = valor da conta',
-              prefixText: 'R\$ ',
-            ),
-            validator: (texto) =>
-                texto!.trim().isNotEmpty && (lerCentavos(texto) ?? 0) <= 0
-                ? 'Valor inválido'
-                : null,
-          ),
         if (_meuDinheiro)
           CampoConta(
             id: _contaId,
@@ -552,26 +586,6 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             onPressed: () => abrirTela(context, FormularioBoleto(modelo: item)),
             icon: const Icon(Icons.copy_all),
             label: const Text('Duplicar para o próximo mês'),
-          ),
-        // Conta debitada no cartão não é boleto: vira compra, para entrar na
-        // fatura em vez de virar uma segunda conta a pagar.
-        if (_boleto == null &&
-            (ref.watch(cartoesProvider).value ?? const []).any(
-              (c) => c.pessoaId == null,
-            ))
-          OutlinedButton.icon(
-            onPressed: () => abrirTela(
-              context,
-              FormularioCompra(
-                descricaoInicial: _descricao.text.trim().isEmpty
-                    ? null
-                    : _descricao.text.trim(),
-                valorInicial: lerCentavos(_valor.text),
-                mensalInicial: _repetir && _frequencia == Frequencia.mensal,
-              ),
-            ),
-            icon: const Icon(Icons.credit_card),
-            label: const Text('É no cartão: lançar como compra'),
           ),
         if (_boleto != null) SecaoDeAnexos(boletoId: _boleto.id),
       ],

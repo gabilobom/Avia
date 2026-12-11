@@ -36,7 +36,6 @@ class _TelaBuscaState extends ConsumerState<TelaBusca> {
   @override
   Widget build(BuildContext context) {
     final termo = _termo.trim();
-    final textos = Theme.of(context).textTheme;
     bool achou(List<String?> campos, [int? valor]) =>
         combina(termo, textos: campos, valor: valor);
 
@@ -114,14 +113,11 @@ class _TelaBuscaState extends ConsumerState<TelaBusca> {
         if (achou([item.reserva.nome], item.saldo)) item,
     ];
 
-    Widget titulo(String texto, int quantidade) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      child: Text(
-        quantidade > _limitePorSecao
-            ? '$texto ($quantidade, mostrando $_limitePorSecao)'
-            : '$texto ($quantidade)',
-        style: textos.titleMedium,
-      ),
+    Widget titulo(String texto, int quantidade) => TituloDeSecao(
+      texto,
+      nota: quantidade > _limitePorSecao
+          ? '$quantidade encontrados, mostrando os $_limitePorSecao primeiros'
+          : '$quantidade ${quantidade == 1 ? 'encontrado' : 'encontrados'}',
     );
     final nada =
         boletos.isEmpty &&

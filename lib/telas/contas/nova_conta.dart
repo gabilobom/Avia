@@ -93,42 +93,24 @@ class _Adicionar extends ConsumerWidget {
       abrirTela(origem, TelaReserva(id: id));
     }
 
-    // Só o ícone e um nome curto; a explicação aparece ao segurar o dedo.
+    // Cada opção com a explicação à vista: em grade de ícones, a diferença
+    // entre "Conta a pagar" e "Compra no cartão" só aparecia ao segurar o
+    // dedo, e no celular quase ninguém descobre isso.
     Widget opcao(
       IconData icone,
       String titulo,
       String detalhe,
       VoidCallback aoTocar,
-    ) => Tooltip(
-      message: detalhe,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: aoTocar,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 8,
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                foregroundColor: Theme.of(context)
-                    .colorScheme
-                    .onPrimaryContainer,
-                child: Icon(icone, size: 26),
-              ),
-              Text(
-                titulo,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge,
-              ),
-            ],
-          ),
-        ),
+    ) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      leading: CircleAvatar(
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+        child: Icon(icone),
       ),
+      title: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: Text(detalhe),
+      onTap: aoTocar,
     );
 
     return SafeArea(
@@ -144,13 +126,8 @@ class _Adicionar extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                mainAxisExtent: 120,
-              ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 opcao(
                   Icons.receipt,

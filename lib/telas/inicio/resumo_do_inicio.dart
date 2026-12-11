@@ -1,0 +1,77 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/financas.dart';
+import '../../app/provedores.dart';
+import '../../dados/banco.dart';
+import '../../dominio/financeiro.dart';
+import '../../dominio/modelos.dart';
+import '../../dominio/resumo.dart';
+import 'meios_do_inicio.dart';
+
+typedef ResumoDoInicio = ({
+  bool vazio,
+  Resumo resumo,
+  List<BoletoDetalhado> boletos,
+  List<CobrancaDetalhada> cobrancas,
+});
+
+/// O resumo que o Início mostra, já com o filtro de pessoa e o mês escolhido.
+/// Fica num provedor para que as telas de detalhe de cada total vejam
+/// exatamente os mesmos itens que formaram o número, e se atualizem junto
+/// quando algo é pago ou recebido.
+final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
+  final pessoaFiltro = ref.watch(pessoaDoInicioProvider);
+  final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+  final cartoes = ref.watch(cartoesProvider).value ?? const <CartaoDeCredito>[];
+  final boletos = ref
+      .watch(boletosProvider)
+      .whenData(
+        (lista) => boletosDaPessoa(lista, cartoes, pessoas, pessoaFiltro),
+      );
+  final cobrancas = ref
+      .watch(cobrancasProvider)
+      .whenData((lista) => cobrancasDaPessoa(lista, pessoaFiltro));
+  final entradas = ref.watch(entradasProvider).value ?? const <Entrada>[];
+  final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
+  final hoje = ref.watch(hojeProvider);
+  final mes = ref.watch(mesProvider);
+
+  return switch ((boletos, cobrancas)) {
+    (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
+      boletos: b,
+      cobrancas: c,
+      vazio:
+          pessoaFiltro == null &&
+          b.isEmpty &&
+          c.isEmpty &&
+          compartilhadas.isEmpty,
+      resumo: montarResumo(
+        boletos: b,
+        cobrancas: c,
+        hoje: hoje,
+        mes: mes,
+        entradas: entradas,
+        compartilhadas: compartilhadas,
+      ),
+    )),
+    (AsyncError(:final error, :final stackTrace), _) ||
+    (
+      _,
+      AsyncError(:final error, :final stackTrace),
+    ) => AsyncError<ResumoDoInicio>(error, stackTrace),
+    _ => const AsyncLoading<ResumoDoInicio>(),
+  };
+});
+
+/// As finanças do mês escolhido, ou nulo quando o filtro está em outra
+/// pessoa: o app não sabe quanto ela recebe, então não há sobra a mostrar.
+final financasDoInicioProvider = Provider<Financas?>((ref) {
+  final pessoaFiltro = ref.watch(pessoaDoInicioProvider);
+  final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+  final euFiltrado =
+      pessoaFiltro == null ||
+      pessoas.any((p) => p.id == pessoaFiltro && p.ehEu);
+  final dados = ref.watch(dadosFinanceirosProvider);
+  if (!euFiltrado || dados == null) return null;
+  return financasDoMes(dados, ref.watch(mesProvider));
+});

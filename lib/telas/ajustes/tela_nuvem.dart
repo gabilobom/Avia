@@ -17,7 +17,7 @@ class _TelaNuvemState extends ConsumerState<TelaNuvem>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nuvem (Firestore)')),
+      appBar: AppBar(title: const Text('Nuvem')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

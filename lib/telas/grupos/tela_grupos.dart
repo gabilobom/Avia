@@ -41,13 +41,7 @@ class TelaGrupos extends ConsumerWidget {
                     for (final item in grupos)
                       if (item.grupo.encerradoEm == null) _CartaoDoGrupo(item),
                     if (grupos.any((g) => g.grupo.encerradoEm != null)) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                        child: Text(
-                          'Encerrados',
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
+                      const TituloDeSecao('Encerrados'),
                       for (final item in grupos)
                         if (item.grupo.encerradoEm != null)
                           _CartaoDoGrupo(item),

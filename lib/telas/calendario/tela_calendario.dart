@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dominio/contas.dart';
 import '../boletos/item_boleto.dart';
@@ -167,13 +168,13 @@ class _Dia extends StatelessWidget {
         : cores.outline;
     return InkWell(
       onTap: aoTocar,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(raioPequeno),
       child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
           color: selecionado ? cores.primary : null,
           border: ehHoje ? Border.all(color: cores.tertiary, width: 2) : null,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(raioPequeno),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

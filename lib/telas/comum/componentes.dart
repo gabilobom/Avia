@@ -40,6 +40,33 @@ class Vazio extends StatelessWidget {
   );
 }
 
+/// Título de uma seção dentro de uma lista. Era reimplementado em cada tela,
+/// cada um com seu padding e seu estilo.
+class TituloDeSecao extends StatelessWidget {
+  const TituloDeSecao(this.texto, {super.key, this.nota});
+
+  final String texto;
+
+  /// Linha menor embaixo, para contagens e explicações curtas.
+  final String? nota;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 2,
+        children: [
+          Text(texto, style: textos.titleLarge),
+          if (nota case final nota?) Text(nota, style: textos.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
 class Cabecalho extends StatelessWidget implements PreferredSizeWidget {
   const Cabecalho({
     super.key,
@@ -141,13 +168,15 @@ class Etiqueta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
+    final tema = Theme.of(context);
+    final cores = tema.colorScheme;
+    final atencao = atencaoDe(tema);
     final (fundo, letra) = switch (tom) {
       Tom.neutro => (cores.secondaryContainer, cores.onSecondaryContainer),
       Tom.apagado => (cores.surfaceContainerHighest, cores.onSurfaceVariant),
       Tom.alerta => (cores.error, cores.onError),
       Tom.hoje => (cores.tertiary, cores.onTertiary),
-      Tom.breve => (ouro, marromEscuro),
+      Tom.breve => (atencao.fundo, atencao.letra),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
@@ -169,9 +198,12 @@ class CartaoDeLancamento extends StatelessWidget {
     required this.quitado,
     required this.titulo,
     required this.detalhes,
-    required this.situacao,
     required this.acoes,
-    required this.aoTocar,
+    this.aoTocar,
+    this.situacao,
+    this.valor,
+    this.riscarValor = true,
+    this.icone,
     this.cor,
     this.aoDeslizar,
     this.rotuloDoDeslize = 'Pago',
@@ -187,9 +219,25 @@ class CartaoDeLancamento extends StatelessWidget {
   final bool quitado;
   final String titulo;
   final String detalhes;
-  final String situacao;
+
+  /// O valor, já formatado, em destaque à direita do título: é o número que
+  /// a pessoa procura ao correr a lista com o olho.
+  final String? valor;
+
+  /// Risca o valor do que está quitado. Movimento que já aconteceu e não tem
+  /// o que quitar, como uma transferência, passa `false`.
+  final bool riscarValor;
+
+  /// Ícone no lugar do dia do mês, para movimento em que a data não é prazo.
+  final IconData? icone;
+
+  /// Nulo quando a situação é o estado normal e não há o que avisar.
+  final String? situacao;
   final List<Widget> acoes;
-  final VoidCallback aoTocar;
+
+  /// Nulo quando não há o que abrir: o cartão fica sem resposta ao toque em
+  /// vez de dar o brilho de um toque que não faz nada.
+  final VoidCallback? aoTocar;
 
   @override
   Widget build(BuildContext context) {
@@ -225,15 +273,18 @@ class CartaoDeLancamento extends StatelessWidget {
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
                       color: tema.colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(raioPequeno),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(
-                          '${vencimento.day}',
-                          style: tema.textTheme.titleLarge,
-                        ),
+                        if (icone case final icone?)
+                          Icon(icone, size: 22)
+                        else
+                          Text(
+                            '${vencimento.day}',
+                            style: tema.textTheme.titleLarge,
+                          ),
                         Text(
                           nomeDoMes(vencimento).substring(0, 3),
                           style: tema.textTheme.labelMedium,
@@ -252,36 +303,54 @@ class CartaoDeLancamento extends StatelessWidget {
                             fontVariations: const [FontVariation.weight(700)],
                           ),
                         ),
-                        Text(
-                          detalhes,
-                          style: tema.textTheme.bodyMedium?.copyWith(
-                            color: tema.colorScheme.onSurfaceVariant,
+                        if (detalhes.isNotEmpty)
+                          Text(
+                            detalhes,
+                            style: tema.textTheme.bodyMedium?.copyWith(
+                              color: tema.colorScheme.onSurfaceVariant,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
-                ],
-              ),
-              Row(
-                spacing: 8,
-                children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 4,
-                      children: [
-                        if (prazo != null) Etiqueta(prazo.$1, tom: prazo.$2),
-                        Etiqueta(
-                          situacao,
-                          tom: quitado ? Tom.apagado : Tom.neutro,
+                  if (valor case final valor?)
+                    Flexible(
+                      child: Text(
+                        valor,
+                        textAlign: TextAlign.end,
+                        style: tema.textTheme.titleMedium?.copyWith(
+                          color: quitado
+                              ? tema.colorScheme.onSurfaceVariant
+                              : null,
+                          decoration: quitado && riscarValor
+                              ? TextDecoration.lineThrough
+                              : null,
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                  ...acoes,
                 ],
               ),
+              if (prazo != null || situacao != null || acoes.isNotEmpty)
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          if (prazo != null) Etiqueta(prazo.$1, tom: prazo.$2),
+                          if (situacao case final situacao?)
+                            Etiqueta(
+                              situacao,
+                              tom: quitado ? Tom.apagado : Tom.neutro,
+                            ),
+                        ],
+                      ),
+                    ),
+                    ...acoes,
+                  ],
+                ),
             ],
           ),
         ),
@@ -295,7 +364,7 @@ class CartaoDeLancamento extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           decoration: BoxDecoration(
             color: cor,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(raioCartao),
           ),
           alignment: lado,
           child: Row(
@@ -322,7 +391,7 @@ class CartaoDeLancamento extends StatelessWidget {
         if (direcao == DismissDirection.startToEnd) {
           deslizar();
         } else {
-          aoTocar();
+          aoTocar?.call();
         }
         return false;
       },
@@ -422,6 +491,9 @@ class Formulario extends StatelessWidget {
     required this.chave,
     required this.campos,
     required this.aoSalvar,
+    this.avancados = const [],
+    this.rotuloDosAvancados = 'Mais detalhes',
+    this.avancadosAbertos = false,
     this.antesDeSalvar,
     this.aoExcluir,
   });
@@ -429,12 +501,23 @@ class Formulario extends StatelessWidget {
   final String titulo;
   final GlobalKey<FormState> chave;
   final List<Widget> campos;
+
+  /// O que quase nunca muda: fica recolhido no fim, para a tela abrir só com
+  /// o que precisa ser preenchido.
+  final List<Widget> avancados;
+  final String rotuloDosAvancados;
+
+  /// Já abertos quando algum deles está preenchido: esconder o que a pessoa
+  /// escreveu seria pior que mostrar tudo.
+  final bool avancadosAbertos;
+
   final Future<void> Function() aoSalvar;
   final Future<bool> Function()? antesDeSalvar;
   final VoidCallback? aoExcluir;
 
   @override
   Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
         title: Text(titulo),
@@ -457,18 +540,53 @@ class Formulario extends StatelessWidget {
               spacing: 16,
               children: [
                 ...campos,
-                FilledButton(
-                  onPressed: () async {
-                    if (!chave.currentState!.validate()) return;
-                    final navegador = Navigator.of(context);
-                    final confirmar = antesDeSalvar;
-                    if (confirmar != null && !await confirmar()) return;
-                    await aoSalvar();
-                    navegador.pop();
-                  },
-                  child: const Text('Salvar'),
-                ),
+                if (avancados.isNotEmpty)
+                  Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    child: ExpansionTile(
+                      shape: const Border(),
+                      initiallyExpanded: avancadosAbertos,
+                      // Os campos continuam no formulário mesmo recolhidos:
+                      // senão o que foi digitado deixa de ser validado.
+                      maintainState: true,
+                      title: Text(rotuloDosAvancados),
+                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final campo in avancados)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16),
+                            child: campo,
+                          ),
+                      ],
+                    ),
+                  ),
               ],
+            ),
+          ),
+        ),
+      ),
+      // Salvar fixo: num formulário longo ele nascia fora da tela e obrigava
+      // a rolar tudo para terminar.
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: cores.surface,
+          border: Border(top: BorderSide(color: cores.outlineVariant)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: FilledButton(
+              onPressed: () async {
+                if (!chave.currentState!.validate()) return;
+                final navegador = Navigator.of(context);
+                final confirmar = antesDeSalvar;
+                if (confirmar != null && !await confirmar()) return;
+                await aoSalvar();
+                navegador.pop();
+              },
+              child: const Text('Salvar'),
             ),
           ),
         ),

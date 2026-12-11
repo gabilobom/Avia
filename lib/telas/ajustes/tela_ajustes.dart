@@ -31,6 +31,7 @@ class TelaAjustes extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.label),
               title: const Text('Categorias e orçamento'),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () => abrirTela(context, const TelaCategorias()),
             ),
             ListTile(
@@ -43,6 +44,7 @@ class TelaAjustes extends ConsumerWidget {
                 1 => '1 cartão',
                 final n => '$n cartões',
               }),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () => abrirTela(context, const TelaCartoes()),
             ),
             SwitchListTile(
@@ -105,11 +107,11 @@ class TelaAjustes extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.cloud_sync),
-              title: const Text('Nuvem (Firestore)'),
+              title: const Text('Nuvem'),
               subtitle: Text(
                 (ref.watch(nuvemAtivaProvider).value ?? false)
-                    ? 'Ligada'
-                    : 'Mesmos dados em vários aparelhos',
+                    ? 'Ligada: mesmos dados em vários aparelhos'
+                    : 'Os mesmos dados em vários aparelhos',
               ),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => abrirTela(context, const TelaNuvem()),
@@ -124,34 +126,6 @@ class TelaAjustes extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class LembreteDeBackup extends ConsumerWidget {
-  const LembreteDeBackup({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final registro = ref.watch(ultimoBackupProvider);
-    if (!registro.hasValue) return const SizedBox.shrink();
-    final ultimo = registro.value;
-    final hoje = ref.watch(hojeProvider);
-    if (ultimo != null &&
-        hoje.difference(ultimo).inDays < diasParaLembrarDoBackup) {
-      return const SizedBox.shrink();
-    }
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: const Icon(Icons.upload_file),
-        title: Text(
-          ultimo == null ? 'Faça seu primeiro backup' : 'Backup antigo',
-        ),
-        subtitle: const Text('Sem ele, perder o celular apaga os dados.'),
-        onTap: () => abrirTela(context, const TelaBackup()),
       ),
     );
   }

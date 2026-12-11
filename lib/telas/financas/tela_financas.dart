@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../app/financas.dart';
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
 import '../../dominio/contas.dart';
@@ -131,47 +132,6 @@ class TelaFinancas extends ConsumerWidget {
         _Resumo(financas: f, mes: mes),
         // Logo abaixo da sobra: limite estourado é o que pede decisão agora.
         DestaqueDoOrcamento(orcamentosEstourados(dados, mes)),
-        cartao(
-          'Entradas e saídas',
-          GraficoEntradasSaidas(
-            meses: [
-              for (final (i, m) in historico.indexed)
-                (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
-            ],
-          ),
-        ),
-        cartao(
-          'Para onde foi o dinheiro',
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              GraficoPizza(
-                fatias: [for (final c in categorias) (c.key, c.value)],
-                cores: {
-                  for (final c in dados.categorias)
-                    if (c.cor case final cor?) c.nome: Color(cor),
-                },
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => abrirTela(context, const TelaCategorias()),
-                  icon: const Icon(Icons.label),
-                  label: const Text('Categorias, cores e orçamento'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        cartao(
-          'Sobra ao longo dos meses',
-          GraficoLinha(
-            pontos: [
-              for (final (i, m) in historico.indexed)
-                (rotulo(m), porMes[i].saldoPrevisto),
-            ],
-          ),
-        ),
         if (orcamento.isNotEmpty)
           cartao(
             'Orçamento do mês',
@@ -196,11 +156,11 @@ class TelaFinancas extends ConsumerWidget {
                       LinearProgressIndicator(
                         value: uso.proporcao.clamp(0, 1),
                         minHeight: 10,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(raioBarra),
                         color: uso.proporcao >= 1
                             ? Theme.of(context).colorScheme.error
                             : uso.proporcao >= 0.8
-                            ? ouroDoOrcamento
+                            ? atencaoDe(Theme.of(context)).fundo
                             : Theme.of(context).colorScheme.tertiary,
                       ),
                     ],
@@ -209,6 +169,56 @@ class TelaFinancas extends ConsumerWidget {
             ),
           ),
         const CartaoDeReservas(),
+        const _Secao('Ao longo dos meses'),
+        // Os três gráficos num cartão só, com uma aba cada: empilhados, eram
+        // três molduras iguais seguidas e ninguém olhava a terceira.
+        _Graficos(
+          abas: [
+            (
+              'Entradas e saídas',
+              GraficoEntradasSaidas(
+                meses: [
+                  for (final (i, m) in historico.indexed)
+                    (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
+                ],
+              ),
+            ),
+            (
+              'Para onde foi',
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  GraficoPizza(
+                    fatias: [for (final c in categorias) (c.key, c.value)],
+                    cores: {
+                      for (final c in dados.categorias)
+                        if (c.cor case final cor?) c.nome: Color(cor),
+                    },
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          abrirTela(context, const TelaCategorias()),
+                      icon: const Icon(Icons.label),
+                      label: const Text('Categorias, cores e orçamento'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            (
+              'Sobra',
+              GraficoLinha(
+                pontos: [
+                  for (final (i, m) in historico.indexed)
+                    (rotulo(m), porMes[i].saldoPrevisto),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const _Secao('Detalhes'),
         _Fechamento(dados: dados, mes: mes, financas: f),
         Card(
           margin: const EdgeInsets.symmetric(vertical: 6),
@@ -216,8 +226,8 @@ class TelaFinancas extends ConsumerWidget {
           child: ExpansionTile(
             shape: const Border(),
             leading: const Icon(Icons.table_rows),
-            title: Text('Detalhes do mês', style: textos.titleLarge),
-            subtitle: const Text('Sobra, cartão e boletos em números'),
+            title: Text('Números do mês', style: textos.titleLarge),
+            subtitle: const Text('Sobra, cartão e boletos conferidos'),
             childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
             children: [
               _Quadro('Sobra do mês', [
@@ -293,6 +303,61 @@ class TelaFinancas extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Divide a tela em blocos: o que pede decisão agora, a comparação entre
+/// meses e os números de conferência.
+class _Secao extends StatelessWidget {
+  const _Secao(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
+    child: Text(texto, style: Theme.of(context).textTheme.titleLarge),
+  );
+}
+
+class _Graficos extends StatefulWidget {
+  const _Graficos({required this.abas});
+
+  final List<(String, Widget)> abas;
+
+  @override
+  State<_Graficos> createState() => _GraficosState();
+}
+
+class _GraficosState extends State<_Graficos> {
+  int _aba = 0;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 16,
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SegmentedButton<int>(
+              segments: [
+                for (final (i, (rotulo, _)) in widget.abas.indexed)
+                  ButtonSegment(value: i, label: Text(rotulo)),
+              ],
+              selected: {_aba},
+              showSelectedIcon: false,
+              onSelectionChanged: (escolha) =>
+                  setState(() => _aba = escolha.single),
+            ),
+          ),
+          widget.abas[_aba].$2,
+        ],
+      ),
+    ),
+  );
 }
 
 class _Resumo extends StatelessWidget {
@@ -389,8 +454,6 @@ class _Resumo extends StatelessWidget {
     );
   }
 }
-
-const ouroDoOrcamento = Color(0xFFEFA831);
 
 class _Quadro extends StatelessWidget {
   const _Quadro(this.titulo, this.linhas);

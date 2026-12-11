@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
@@ -103,6 +104,60 @@ class FiltroDePessoasDoInicio extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Cartões e contas são consulta, não ação: no Início eles ficam recolhidos
+/// numa linha só, para as contas a vencer não começarem abaixo da dobra.
+class MeiosRecolhidos extends ConsumerWidget {
+  const MeiosRecolhidos({
+    super.key,
+    required this.mes,
+    this.inicialmenteAberto = false,
+  });
+
+  final DateTime mes;
+
+  /// Sem nada a vencer não há o que esconder: aí os cartões e contas já
+  /// abrem, porque são a única coisa útil na tela.
+  final bool inicialmenteAberto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+    final escolhida = ref.watch(pessoaDoInicioProvider);
+    final eu = _idDoEu(pessoas);
+    int quantos(Iterable<int?> donos) => escolhida == null
+        ? donos.length
+        : donos.where((dono) => _ehDe(dono, escolhida, eu)).length;
+    final cartoes = quantos([
+      for (final c in ref.watch(cartoesProvider).value ?? const []) c.pessoaId,
+    ]);
+    final contas = quantos([
+      for (final c in ref.watch(contasBancariasProvider).value ?? const [])
+        c.pessoaId,
+    ]);
+    String conta(int quantos, String um, String varios) => switch (quantos) {
+      0 => 'nenhum $um',
+      1 => '1 $um',
+      final n => '$n $varios',
+    };
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      clipBehavior: Clip.antiAlias,
+      child: ExpansionTile(
+        key: ValueKey(inicialmenteAberto),
+        initiallyExpanded: inicialmenteAberto,
+        shape: const Border(),
+        leading: const Icon(Icons.account_balance_wallet),
+        title: const Text('Cartões e contas'),
+        subtitle: Text(
+          '${conta(cartoes, 'cartão', 'cartões')} · '
+          '${conta(contas, 'conta', 'contas')}',
+        ),
+        children: [MeiosDoInicio(mes: mes)],
       ),
     );
   }
@@ -291,7 +346,7 @@ class _FaixaState extends State<_Faixa> {
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     decoration: BoxDecoration(
                       color: i == _pagina ? cor.primary : cor.outlineVariant,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: BorderRadius.circular(raioBarra),
                     ),
                   ),
               ],
@@ -317,7 +372,7 @@ class _Fundo extends StatelessWidget {
       width: double.infinity,
       child: Material(
         color: cor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(raioCartao),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,

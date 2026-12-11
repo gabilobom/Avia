@@ -1,5 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Os raios de canto do app. Antes cada tela escolhia um número: havia 4, 5,
+/// 12, 16 e 24 convivendo, às vezes dois valores para a mesma coisa.
+const raioGrande = 24.0;
+const raioCartao = 16.0;
+const raioPequeno = 12.0;
+const raioBarra = 4.0;
+
 const marromEscuro = Color(0xFF5F2D15);
 const ouro = Color(0xFFEFA831);
 const _creme = Color(0xFFFCF2E5);
@@ -50,6 +57,34 @@ const _escuro = ColorScheme(
   outlineVariant: Color(0xFF573421),
 );
 
+/// O par de cores de "atenção": o que não é erro, mas pede o olho — uma
+/// conta que vence em breve, um orçamento perto do limite. Vive no tema para
+/// seguir a cor que a pessoa escolheu em Aparência, em vez de ficar marrom e
+/// dourado em qualquer paleta.
+class CoresDeAtencao extends ThemeExtension<CoresDeAtencao> {
+  const CoresDeAtencao({required this.fundo, required this.letra});
+
+  final Color fundo;
+  final Color letra;
+
+  @override
+  CoresDeAtencao copyWith({Color? fundo, Color? letra}) =>
+      CoresDeAtencao(fundo: fundo ?? this.fundo, letra: letra ?? this.letra);
+
+  @override
+  CoresDeAtencao lerp(CoresDeAtencao? outro, double t) => outro == null
+      ? this
+      : CoresDeAtencao(
+          fundo: Color.lerp(fundo, outro.fundo, t)!,
+          letra: Color.lerp(letra, outro.letra, t)!,
+        );
+}
+
+/// As cores de atenção do tema em uso, com a paleta da Avia como reserva.
+CoresDeAtencao atencaoDe(ThemeData tema) =>
+    tema.extension<CoresDeAtencao>() ??
+    const CoresDeAtencao(fundo: ouro, letra: marromEscuro);
+
 TextStyle? _destaque(TextStyle? base, {double? tamanho}) => base?.copyWith(
   fontFamily: 'Baloo2',
   fontSize: tamanho,
@@ -86,12 +121,19 @@ ThemeData temaAvia(Brightness brilho, [Color? semente]) {
   );
   OutlineInputBorder borda(Color cor, [double largura = 1]) =>
       OutlineInputBorder(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(raioGrande),
         borderSide: BorderSide(color: cor, width: largura),
       );
 
   return base.copyWith(
     textTheme: textos,
+    extensions: [
+      // Na paleta da Avia, o ouro da marca; em qualquer outra, o tom de
+      // destaque daquela paleta.
+      semente == null
+          ? const CoresDeAtencao(fundo: ouro, letra: marromEscuro)
+          : CoresDeAtencao(fundo: cores.tertiary, letra: cores.onTertiary),
+    ],
     scaffoldBackgroundColor: cores.surface,
     appBarTheme: AppBarTheme(
       backgroundColor: cores.surface,
@@ -105,7 +147,7 @@ ThemeData temaAvia(Brightness brilho, [Color? semente]) {
       color: cores.surfaceContainer,
       elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(raioCartao),
         side: BorderSide(color: cores.outlineVariant),
       ),
     ),

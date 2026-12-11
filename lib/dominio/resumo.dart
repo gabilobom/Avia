@@ -17,6 +17,19 @@ class Resumo {
   final hoje = Pendencias();
   final proximas = Pendencias();
   final semCodigo = <BoletoDetalhado>[];
+
+  /// O que forma o total "A receber no mês", para abrir e conferir item a
+  /// item: as cobranças com saldo no período e as entradas que ainda não
+  /// caíram na conta.
+  final cobrancasAReceber = <CobrancaDetalhada>[];
+  final entradasAReceber = <Entrada>[];
+
+  /// O que forma o total "A pagar no mês": os boletos que saem do meu
+  /// dinheiro e as parcelas que outra pessoa compartilhou comigo. Os sem
+  /// valor ficam de fora do total, por isso vão numa lista à parte.
+  final boletosAPagar = <BoletoDetalhado>[];
+  final compartilhadasAPagar = <ParcelaCompartilhada>[];
+  final boletosSemValorNoMes = <BoletoDetalhado>[];
   int totalBoletos = 0;
   int totalDoMes = 0;
   int aReceberNoMes = 0;
@@ -62,6 +75,7 @@ Resumo montarResumo({
         hoje: hoje,
       )) {
         resumo.boletosSemValor++;
+        resumo.boletosSemValorNoMes.add(item);
       }
     } else if (item.boleto.quemArca == QuemArca.eu) {
       // Só o que sai do meu dinheiro entra nos totais; o resto continua na
@@ -74,6 +88,7 @@ Resumo montarResumo({
         hoje: hoje,
       )) {
         resumo.totalDoMes += valor;
+        resumo.boletosAPagar.add(item);
       }
     }
     final grupo = grupoDe(item.boleto.vencimento);
@@ -94,6 +109,7 @@ Resumo montarResumo({
       hoje: hoje,
     )) {
       resumo.aReceberNoMes += item.saldo;
+      resumo.cobrancasAReceber.add(item);
     }
     grupoDe(item.cobranca.vencimento)?.cobrancas.add(item);
   }
@@ -108,6 +124,7 @@ Resumo montarResumo({
       hoje: hoje,
     )) {
       resumo.totalDoMes += item.saldo;
+      resumo.compartilhadasAPagar.add(item);
     }
     if (estaVencido(item.vencimento, hoje)) {
       resumo.atrasadas++;
@@ -120,6 +137,7 @@ Resumo montarResumo({
         entrada.data.month == escolhido.month;
     if (doMes && entrada.recebidoEm == null) {
       resumo.entradasNoMes += entrada.valor;
+      resumo.entradasAReceber.add(entrada);
     }
   }
   resumo.aReceberNoMes += resumo.entradasNoMes;

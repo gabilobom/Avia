@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
-import '../../core/datas.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
@@ -26,11 +25,11 @@ class ItemBoleto extends ConsumerWidget {
     // Paga com multa, juros ou desconto, vale o que saiu: é o número que
     // Finanças e o saldo da conta usam.
     final valor = boleto.valorPago ?? boleto.valorCentavos;
+    // O vencimento já aparece no quadrado de data do cartão: repeti-lo aqui
+    // só rouba espaço do que é só desta conta.
     final detalhes = [
-      valor == null ? 'Sem valor' : mostrarCentavos(valor),
       if (boleto.valorPago != null && boleto.valorCentavos != null)
         'conta de ${mostrarCentavos(boleto.valorCentavos!)}',
-      'vence ${formatarData(boleto.vencimento)}',
       ?item.responsavel?.nome,
     ].join(' · ');
 
@@ -72,8 +71,9 @@ class ItemBoleto extends ConsumerWidget {
       hoje: ref.watch(hojeProvider),
       quitado: paga,
       titulo: boleto.descricao,
+      valor: valor == null ? 'Sem valor' : mostrarCentavos(valor),
       detalhes: detalhes,
-      situacao: situacaoDoBoleto(item).rotulo,
+      situacao: etiquetaDoBoleto(item),
       aoTocar: () => abrirTela(context, FormularioBoleto(item: item)),
       acoes: [
         if (podePagarAgora(item))

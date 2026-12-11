@@ -76,7 +76,8 @@ List<FaturaEstratificada> estratificarFaturas({
           );
       restante -= cobranca.cobranca.valor;
     }
-    if (restante > 0) {
+    // Estorno tem parcela negativa e também é minha parte: `!= 0`, não `> 0`.
+    if (restante != 0) {
       partes
           .putIfAbsent(null, () => PartePorPessoa(eu, minha: true))
           .itens

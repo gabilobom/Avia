@@ -153,7 +153,7 @@ void main() {
         "VALUES ('Nubank', 5, 12)",
       );
     final migrado = Banco(conexao.newConnection());
-    await verificador.migrateAndValidate(migrado, 14);
+    await verificador.migrateAndValidate(migrado, 18);
     final cartao = await migrado.select(migrado.cartoesDeCredito).getSingle();
     expect(cartao.nome, 'Nubank');
     expect(cartao.pessoaId, isNull);
@@ -236,7 +236,7 @@ void estratificacao() {
       "INSERT INTO contas_bancarias (nome, banco) VALUES ('Itaú', 'itau')",
     );
     final migrado = Banco(conexao.newConnection());
-    await verificador.migrateAndValidate(migrado, 14);
+    await verificador.migrateAndValidate(migrado, 18);
     final conta = await migrado.select(migrado.contasBancarias).getSingle();
     expect(conta.empresa, isFalse);
     expect(conta.tipo, 'corrente');

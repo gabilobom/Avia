@@ -6,6 +6,8 @@ import '../../app/provedores.dart';
 import '../../dados/banco.dart';
 import '../../core/documentos.dart';
 import '../../dominio/bancos.dart';
+import '../comum/campo_de_valor.dart';
+import '../../core/dinheiro.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import 'meios_da_pessoa.dart';
@@ -28,11 +30,18 @@ class _FormularioContaBancariaState
   late final _agencia = TextEditingController(text: widget.conta?.agencia);
   late final _numero = TextEditingController(text: widget.conta?.numero);
   late final _documento = TextEditingController(text: widget.conta?.documento);
+  late final _saldo = TextEditingController(
+    text: switch (widget.conta?.saldoInicial) {
+      final int centavos => centavosParaCampo(centavos),
+      null => '',
+    },
+  );
   late String _tipo = widget.conta?.tipo ?? 'corrente';
   late bool _empresa = widget.conta?.empresa ?? false;
   late String? _banco = widget.conta?.banco;
   late int? _cor = widget.conta?.cor;
   late int? _pessoaId = widget.conta?.pessoaId ?? widget.pessoaId;
+  late bool _principal = widget.conta?.principal ?? false;
 
   @override
   void dispose() {
@@ -40,6 +49,7 @@ class _FormularioContaBancariaState
     _agencia.dispose();
     _numero.dispose();
     _documento.dispose();
+    _saldo.dispose();
     super.dispose();
   }
 
@@ -63,6 +73,9 @@ class _FormularioContaBancariaState
                 ? formatarCnpj(_documento.text)
                 : null,
           ),
+          saldoInicial: Value(lerCentavosComSinal(_saldo.text)),
+          // Conta de outra pessoa nunca é a minha principal.
+          principal: Value(_pessoaId == null && _principal),
           cor: Value(_cor),
           pessoaId: Value(_pessoaId),
         ),
@@ -72,7 +85,13 @@ class _FormularioContaBancariaState
   Future<void> _excluir() async {
     final navegador = Navigator.of(context);
     final repositorio = ref.read(repositorioProvider);
-    if (!await confirmarExclusao(context, 'A conta sai da lista.')) return;
+    if (!await confirmarExclusao(
+      context,
+      'A conta sai da lista. As contas a pagar, entradas e cartões que '
+      'apontavam para ela ficam sem conta.',
+    )) {
+      return;
+    }
     await repositorio.excluirContaBancaria(widget.conta!.id);
     navegador.pop();
   }
@@ -168,6 +187,25 @@ class _FormularioContaBancariaState
           keyboardType: TextInputType.text,
           decoration: const InputDecoration(labelText: 'Conta (opcional)'),
         ),
+        if (_pessoaId == null)
+          TextFormField(
+            controller: _saldo,
+            keyboardType: tecladoDeValorComSinal,
+            inputFormatters: formatoDeValorComSinal,
+            decoration: const InputDecoration(
+              labelText: 'Saldo de hoje (opcional)',
+              prefixText: 'R\$ ',
+              helperText: 'O app segue o saldo daqui em diante',
+            ),
+          ),
+        if (_pessoaId == null)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Conta principal'),
+            subtitle: const Text('Usada quando a conta não é informada'),
+            value: _principal,
+            onChanged: (valor) => setState(() => _principal = valor),
+          ),
         SeletorDeDono(
           pessoaId: _pessoaId,
           aoMudar: (id) => setState(() => _pessoaId = id),

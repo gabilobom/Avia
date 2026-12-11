@@ -11,6 +11,8 @@ import '../telas/pessoas/tela_pessoas_e_grupos.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
 import '../telas/boletos/formulario_boleto.dart';
 import '../telas/importar/abrir_recebido.dart';
+import '../telas/avisos/adiar_aviso.dart';
+import '../telas/comum/campo_conta.dart';
 import '../telas/comum/componentes.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
@@ -173,6 +175,7 @@ class _PrincipalState extends ConsumerState<Principal> {
       final usuario = ref.read(sessaoProvider).value?.usuario;
       final email = usuario?.email;
       if (usuario == null || email == null || email.trim().isEmpty) return;
+      final chaves = ref.read(chavesPixProvider).value ?? const [];
       unawaited(
         ref
             .read(canalCompartilhadoProvider)
@@ -181,6 +184,10 @@ class _PrincipalState extends ConsumerState<Principal> {
               credorNome: usuario.nome ?? email,
               credorEmail: email,
               cobrancas: lista,
+              credorPix: chaves
+                  .where((c) => c.padrao)
+                  .map((c) => c.chave)
+                  .firstOrNull,
             )
             .catchError(_registrar),
       );
@@ -207,7 +214,35 @@ class _PrincipalState extends ConsumerState<Principal> {
     );
   }
 
+  /// "Adiar" no aviso: pergunta por quanto tempo e agenda o lembrete de novo.
+  Future<void> _adiarPeloAviso(String item) async {
+    final config = await ref.read(configAvisosProvider.future);
+    final agora = ref.read(agoraProvider)();
+    if (!mounted) return;
+    final quando = await escolherAdiamento(
+      context,
+      agora: agora,
+      config: config,
+    );
+    if (quando == null) return;
+    await ref.read(avisosAdiadosProvider.notifier).adiar(item, quando, agora);
+    if (!mounted) return;
+    final hora =
+        '${quando.hour.toString().padLeft(2, '0')}:'
+        '${quando.minute.toString().padLeft(2, '0')}';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          quando.day == agora.day
+              ? 'Aviso adiado para $hora'
+              : 'Aviso adiado para amanhã, $hora',
+        ),
+      ),
+    );
+  }
+
   Future<void> _quitarPeloAviso(String item) async {
+    if (item.startsWith('adiar:')) return _adiarPeloAviso(item.substring(6));
     if (item.startsWith('pix:')) return _copiarPixDoAviso(item.substring(4));
     final partes = item.split(':');
     final id = partes.length == 2 ? int.tryParse(partes[1]) : null;
@@ -228,7 +263,12 @@ class _PrincipalState extends ConsumerState<Principal> {
       final cobrancas = await ref.read(cobrancasProvider.future);
       final cobranca = cobrancas.where((c) => c.cobranca.id == id).firstOrNull;
       if (cobranca == null || cobranca.saldo == 0) return;
-      await repositorio.receberSaldo(id, hoje);
+      final contas = await ref.read(contasBancariasProvider.future);
+      await repositorio.receberSaldo(
+        id,
+        hoje,
+        contaId: contaProvavel(contas, preferida: cobranca.compra.contaId),
+      );
       mensagem = '${cobranca.titulo} marcado como recebido';
       desfazer = () => repositorio.desfazerRecebimentos(id);
     }

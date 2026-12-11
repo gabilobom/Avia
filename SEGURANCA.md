@@ -97,3 +97,9 @@ Busca de vulnerabilidades conhecidas nas dependências, análise do APK por ferr
 - O login com Google continua aberto a qualquer conta, mas sem convite as regras do Firestore negam leitura e escrita, e o app mostra a tela de acesso restrito e não abre os dados.
 - Só o dono (documento com `dono: true`, criado à mão no console) cria ou apaga convites. O convite vale para o e-mail Google exato, em minúsculas, e exige e-mail verificado.
 - Para tirar o acesso de alguém: remover o convite em Ajustes → Quem pode entrar.
+
+## 3.4.0: aviso de pagamento nas parcelas compartilhadas
+
+- Quem deve passou a poder escrever no documento da parcela, mas só no campo `avisadoEm`: as regras usam `diff(resource.data).affectedKeys().hasOnly(['avisadoEm'])`. Valor, descrição, vencimento e o quanto já foi recebido continuam sendo só do credor.
+- O documento passou a levar a chave Pix padrão do credor (`credorPix`), para quem deve pagar sem precisar pedir. É a mesma chave que já ia pelo WhatsApp na cobrança.
+- A republicação do credor usa `SetOptions(merge: true)`, para não apagar o aviso de quem deve.

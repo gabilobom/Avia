@@ -16,6 +16,8 @@ import '../captura/secao_de_anexos.dart';
 import '../captura/tela_codigo_de_barras.dart';
 import '../captura/tela_leitor.dart';
 import '../comum/campo_categoria.dart';
+import '../cobrancas/formulario_compra.dart';
+import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import 'pagar_agora.dart';
 
@@ -92,6 +94,21 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   late int? _categoriaId =
       _boleto?.categoriaId ?? widget.modelo?.boleto.categoriaId;
   late bool _repassado = _boleto?.repasseEm != null;
+  late int? _contaId = _boleto?.contaId ?? widget.modelo?.boleto.contaId;
+  late final _valorPago = TextEditingController(
+    text: switch (_boleto?.valorPago) {
+      final int valor => centavosParaCampo(valor),
+      null => '',
+    },
+  );
+
+  /// Valor pago só é guardado quando é diferente do valor da conta: assim o
+  /// campo vazio continua significando "pagou o que estava escrito".
+  int? _pago() {
+    final informado = lerCentavos(_valorPago.text);
+    if (informado == null) return null;
+    return informado == lerCentavos(_valor.text) ? null : informado;
+  }
 
   @override
   void initState() {
@@ -136,6 +153,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     _valor.dispose();
     _codigo.dispose();
     _pix.dispose();
+    _valorPago.dispose();
     super.dispose();
   }
 
@@ -247,6 +265,10 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               _meuDinheiro && _repassado ? _boleto?.repasseEm ?? hoje : null,
             ),
             quemArca: Value(_meuDinheiro ? QuemArca.eu : QuemArca.familia),
+            contaId: Value(_meuDinheiro ? _contaId : null),
+            valorPago: Value(
+              _meuDinheiro && _boleto?.pagoEm != null ? _pago() : null,
+            ),
           ),
           id: _boleto?.id,
           repetirTodoMes:
@@ -364,8 +386,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             prefixText: 'R\$ ',
             helperText: _boleto?.cartaoId == null
                 ? null
-                : 'Vazio = soma das compras deste cartão. Digite o valor '
-                      'da fatura se vier diferente.',
+                : 'Vazio = soma das compras do cartão',
             helperMaxLines: 2,
           ),
           validator: (texto) =>
@@ -425,9 +446,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           onChanged: _aoMudarPix,
           decoration: InputDecoration(
             labelText: 'Chave Pix ou Pix copia e cola',
-            helperText:
-                'Para contas pagas por Pix. No vencimento, o aviso traz '
-                'o botão Copiar Pix.',
+            helperText: 'O aviso do vencimento traz o botão Copiar Pix',
             helperMaxLines: 2,
             prefixIcon: const Icon(Icons.pix),
             suffixIcon: IconButton(
@@ -477,7 +496,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             initialValue: _repetir ? _frequencia : null,
             decoration: const InputDecoration(
               labelText: 'Repetir',
-              helperText: 'As próximas entram sozinhas, como falta o código',
+              helperText: 'As próximas entram sozinhas',
             ),
             items: [
               const DropdownMenuItem(value: null, child: Text('Não repete')),
@@ -498,6 +517,28 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           value: _meuDinheiro,
           onChanged: (valor) => setState(() => _meuDinheiro = valor),
         ),
+        if (_meuDinheiro && _boleto?.pagoEm != null)
+          TextFormField(
+            controller: _valorPago,
+            keyboardType: tecladoDeValor,
+            inputFormatters: formatoDeValor,
+            decoration: const InputDecoration(
+              labelText: 'Valor pago (se foi diferente)',
+              helperText:
+                  'Com multa, juros ou desconto. Vazio = valor da conta',
+              prefixText: 'R\$ ',
+            ),
+            validator: (texto) =>
+                texto!.trim().isNotEmpty && (lerCentavos(texto) ?? 0) <= 0
+                ? 'Valor inválido'
+                : null,
+          ),
+        if (_meuDinheiro)
+          CampoConta(
+            id: _contaId,
+            aoMudar: (id) => setState(() => _contaId = id),
+            ajuda: 'Desconta do saldo dessa conta quando a conta é paga',
+          ),
         if (_meuDinheiro &&
             pessoas.any((p) => p.id == _responsavelId && !p.ehEu))
           SwitchListTile(
@@ -511,6 +552,26 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             onPressed: () => abrirTela(context, FormularioBoleto(modelo: item)),
             icon: const Icon(Icons.copy_all),
             label: const Text('Duplicar para o próximo mês'),
+          ),
+        // Conta debitada no cartão não é boleto: vira compra, para entrar na
+        // fatura em vez de virar uma segunda conta a pagar.
+        if (_boleto == null &&
+            (ref.watch(cartoesProvider).value ?? const []).any(
+              (c) => c.pessoaId == null,
+            ))
+          OutlinedButton.icon(
+            onPressed: () => abrirTela(
+              context,
+              FormularioCompra(
+                descricaoInicial: _descricao.text.trim().isEmpty
+                    ? null
+                    : _descricao.text.trim(),
+                valorInicial: lerCentavos(_valor.text),
+                mensalInicial: _repetir && _frequencia == Frequencia.mensal,
+              ),
+            ),
+            icon: const Icon(Icons.credit_card),
+            label: const Text('É no cartão: lançar como compra'),
           ),
         if (_boleto != null) SecaoDeAnexos(boletoId: _boleto.id),
       ],

@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../core/datas.dart';
+import '../core/dinheiro.dart';
+import '../dominio/contas.dart';
 import '../dominio/estratificacao.dart';
 import '../dominio/modelos.dart';
 import '../dominio/parcelamento.dart';
@@ -21,11 +23,19 @@ class DadosCompra {
     this.categoriaId,
     this.grupoId,
     this.cartaoId,
+    this.contaId,
+    this.estornoDeId,
   });
 
   final int? grupoId;
 
+  /// Compra de onde vem este estorno, quando é um.
+  final int? estornoDeId;
+
   final int? cartaoId;
+
+  /// Conta de onde o dinheiro saiu, quando não foi no cartão.
+  final int? contaId;
 
   final int? categoriaId;
 
@@ -364,10 +374,13 @@ class Repositorio {
   });
 
   Future<void> _gerarFaturas(DateTime hoje) async {
-    final cartoes = await banco.select(banco.cartoesDeCredito).get();
+    // Só os meus cartões viram conta a pagar. O cartão de outra pessoa está
+    // cadastrado para eu acompanhar, não para eu pagar.
+    final cartoes = await (banco.select(
+      banco.cartoesDeCredito,
+    )..where((c) => c.pessoaId.isNull())).get();
     if (cartoes.isEmpty) return;
     final atual = competenciaDe(hoje);
-    final proxima = competenciaDe(DateTime(hoje.year, hoje.month + 1));
     final consulta = banco.select(banco.parcelas).join([
       innerJoin(
         banco.compras,
@@ -385,9 +398,9 @@ class Repositorio {
     }
     for (final cartao in cartoes) {
       final descricao = 'Fatura ${cartao.nome}';
+      // Fatura só existe quando há compra nela: cartão parado não enche a
+      // lista de contas com fatura vazia todo mês.
       final competencias = {
-        atual,
-        proxima,
         for (final chave in somas.keys)
           if (chave.$1 == cartao.id && chave.$2.compareTo(atual) >= 0) chave.$2,
       };
@@ -402,6 +415,7 @@ class Repositorio {
                 quemArca: QuemArca.eu,
                 cartaoId: Value(cartao.id),
                 competencia: Value(competencia),
+                contaId: Value(cartao.contaId),
               ),
               mode: InsertMode.insertOrIgnore,
             );
@@ -412,13 +426,29 @@ class Repositorio {
       for (final fatura in abertas) {
         final competencia = fatura.competencia;
         if (competencia == null) continue;
+        final soma = somas[(cartao.id, competencia)];
+        // Fatura aberta que ficou sem compra nenhuma (a compra foi apagada ou
+        // mudou de mês) não tem por que continuar na lista.
+        if (soma == null && !fatura.valorDigitado) {
+          await (banco.delete(
+            banco.boletos,
+          )..where((b) => b.id.equals(fatura.id))).go();
+          continue;
+        }
+        // Estorno maior que as compras do mês não deixa a fatura negativa.
         final valor = fatura.valorDigitado
             ? fatura.valorCentavos
-            : somas[(cartao.id, competencia)];
+            : (soma != null && soma < 0 ? 0 : soma);
         final vencimento = dataNaCompetencia(competencia, cartao.vencimento);
+        // Fatura aberta sem conta herda a conta de débito do cartão: quem
+        // liga o débito num cartão que já tem fatura espera que a do mês já
+        // saia dela. Conta escolhida na própria fatura não é trocada, e
+        // fatura paga fica como foi paga.
+        final contaId = fatura.contaId ?? cartao.contaId;
         if (valor == fatura.valorCentavos &&
             vencimento == fatura.vencimento &&
-            descricao == fatura.descricao) {
+            descricao == fatura.descricao &&
+            contaId == fatura.contaId) {
           continue;
         }
         await (banco.update(
@@ -428,6 +458,7 @@ class Repositorio {
             valorCentavos: Value(valor),
             vencimento: Value(vencimento),
             descricao: Value(descricao),
+            contaId: Value(contaId),
           ),
         );
       }
@@ -454,20 +485,26 @@ class Repositorio {
     banco.contasBancarias,
   )..orderBy([(c) => OrderingTerm.asc(c.nome)])).watch();
 
-  Future<int> salvarContaBancaria(
-    ContasBancariasCompanion dados, {
-    int? id,
-  }) async {
-    if (id == null) {
-      return banco
-          .into(banco.contasBancarias)
-          .insert(dados.copyWith(id: Value(novoId())));
-    }
-    await (banco.update(
-      banco.contasBancarias,
-    )..where((c) => c.id.equals(id))).write(dados);
-    return id;
-  }
+  Future<int> salvarContaBancaria(ContasBancariasCompanion dados, {int? id}) =>
+      banco.transaction(() async {
+        final contaId = id ?? novoId();
+        if (id == null) {
+          await banco
+              .into(banco.contasBancarias)
+              .insert(dados.copyWith(id: Value(contaId)));
+        } else {
+          await (banco.update(
+            banco.contasBancarias,
+          )..where((c) => c.id.equals(id))).write(dados);
+        }
+        // Só uma conta é a principal: marcar uma desmarca as outras.
+        if (dados.principal.present && dados.principal.value) {
+          await (banco.update(banco.contasBancarias)
+                ..where((c) => c.id.equals(contaId).not()))
+              .write(const ContasBancariasCompanion(principal: Value(false)));
+        }
+        return contaId;
+      });
 
   Future<void> excluirContaBancaria(int id) =>
       (banco.delete(banco.contasBancarias)..where((c) => c.id.equals(id))).go();
@@ -553,6 +590,12 @@ class Repositorio {
                 recorrenciaId: Value(modelo.id),
                 competencia: Value(competencia),
                 categoriaId: Value(anterior?.categoriaId),
+                // A conta da qual o boleto sai vem do mês anterior, como a
+                // categoria: sem isso pagar a luz do mês seguinte não
+                // descontaria do saldo da conta.
+                contaId: Value(
+                  modelo.quemArca == QuemArca.eu ? anterior?.contaId : null,
+                ),
                 chavePix: Value(
                   pix == null || ehPixCopiaECola(pix) ? null : pix,
                 ),
@@ -577,27 +620,24 @@ class Repositorio {
       if (ultima == null) continue;
       final pendentes = competenciasPendentes(ultima, hoje);
       if (pendentes.isEmpty) continue;
-      final linhas =
-          await (banco.select(banco.cobrancas).join([
-                  innerJoin(
-                    banco.parcelas,
-                    banco.parcelas.id.equalsExp(banco.cobrancas.parcelaId),
-                  ),
-                ])
-                ..where(banco.parcelas.compraId.equals(compra.id))
-                ..orderBy([OrderingTerm.asc(banco.parcelas.numero)]))
+      final parcelas =
+          await (banco.select(banco.parcelas)
+                ..where((p) => p.compraId.equals(compra.id))
+                ..orderBy([(p) => OrderingTerm.asc(p.numero)]))
               .get();
-      if (linhas.isEmpty) continue;
-      final diaDoVencimento = linhas.first
-          .readTable(banco.cobrancas)
-          .vencimento
-          .day;
-      final modelo = linhas.last.readTable(banco.parcelas);
-      final partes = [
-        for (final linha in linhas)
-          if (linha.readTable(banco.parcelas).id == modelo.id)
-            linha.readTable(banco.cobrancas),
-      ];
+      // A repetição é da compra, não das cobranças: assinatura que é só minha
+      // (sem ninguém para cobrar) também precisa entrar todo mês.
+      if (parcelas.isEmpty) continue;
+      final modelo = parcelas.last;
+      final partes = await (banco.select(
+        banco.cobrancas,
+      )..where((c) => c.parcelaId.equals(modelo.id))).get();
+      final primeira =
+          await (banco.select(banco.cobrancas)
+                ..where((c) => c.parcelaId.equals(parcelas.first.id))
+                ..limit(1))
+              .getSingleOrNull();
+      final diaDoVencimento = primeira?.vencimento.day ?? 1;
       var numero = modelo.numero;
       for (final competencia in pendentes) {
         numero++;
@@ -631,9 +671,56 @@ class Repositorio {
     }
   }
 
-  Future<void> definirPagamento(int boletoId, DateTime? pagoEm) =>
-      (banco.update(banco.boletos)..where((b) => b.id.equals(boletoId))).write(
-        BoletosCompanion(pagoEm: Value(pagoEm)),
+  /// A conta de onde um lançamento sem conta deve sair: a principal ou a
+  /// única que eu tenho. Sem isso o saldo da conta ignoraria o pagamento sem
+  /// avisar ninguém.
+  Future<int?> _contaPadrao() async => contaPadrao(
+    await (banco.select(
+      banco.contasBancarias,
+    )..where((c) => c.pessoaId.isNull())).get(),
+  );
+
+  /// Marca (ou desmarca) o pagamento. [valorPago] só é gravado quando saiu
+  /// um valor diferente do boleto; desmarcar limpa os dois. Conta minha sem
+  /// conta ganha a padrão ao ser paga; a conta da família não, porque o
+  /// dinheiro não sai de mim.
+  Future<void> definirPagamento(
+    int boletoId,
+    DateTime? pagoEm, {
+    Value<int?> valorPago = const Value.absent(),
+  }) => banco.transaction(() async {
+    var conta = const Value<int?>.absent();
+    if (pagoEm != null) {
+      final boleto = await (banco.select(
+        banco.boletos,
+      )..where((b) => b.id.equals(boletoId))).getSingleOrNull();
+      if (boleto != null &&
+          boleto.contaId == null &&
+          boleto.quemArca == QuemArca.eu) {
+        final padrao = await _contaPadrao();
+        if (padrao != null) conta = Value(padrao);
+      }
+    }
+    await (banco.update(
+      banco.boletos,
+    )..where((b) => b.id.equals(boletoId))).write(
+      BoletosCompanion(
+        pagoEm: Value(pagoEm),
+        valorPago: pagoEm == null ? const Value(null) : valorPago,
+        contaId: conta,
+      ),
+    );
+  });
+
+  /// Volta o pagamento ao que era antes, a partir de uma cópia do boleto
+  /// tirada antes da mudança. Serve ao "Desfazer": desmarcar o pagamento limpa
+  /// o valor pago, e restaurar só a data deixaria a multa para trás.
+  Future<void> restaurarPagamento(Boleto antes) =>
+      (banco.update(banco.boletos)..where((b) => b.id.equals(antes.id))).write(
+        BoletosCompanion(
+          pagoEm: Value(antes.pagoEm),
+          valorPago: Value(antes.valorPago),
+        ),
       );
 
   Future<void> excluirBoleto(int id) =>
@@ -696,6 +783,77 @@ class Repositorio {
     );
   }
 
+  /// Lança um crédito na fatura do cartão: compra devolvida ou cobrança
+  /// indevida. É uma compra de valor negativo na mesma categoria, para que a
+  /// fatura e a categoria abatam sem apagar o histórico da compra original.
+  /// Quanto desta compra já voltou como estorno.
+  Future<int> valorJaEstornado(int compraId) async {
+    final soma = banco.compras.valorTotal.sum();
+    final linha =
+        await (banco.selectOnly(banco.compras)
+              ..addColumns([soma])
+              ..where(banco.compras.estornoDeId.equals(compraId)))
+            .getSingle();
+    return -(linha.read(soma) ?? 0);
+  }
+
+  Future<void> estornarCompra(
+    Compra compra, {
+    required int valor,
+    required DateTime data,
+  }) async {
+    if (compra.cartaoId == null) {
+      throw const AlteracaoNaoPermitida('Só compra no cartão tem estorno.');
+    }
+    if (compra.valorTotal <= 0) {
+      throw const AlteracaoNaoPermitida('Esta já é um estorno.');
+    }
+    if (valor <= 0 || valor > compra.valorTotal) {
+      throw const AlteracaoNaoPermitida(
+        'O estorno precisa ser maior que zero e até o valor da compra.',
+      );
+    }
+    final jaEstornado = await valorJaEstornado(compra.id);
+    if (jaEstornado + valor > compra.valorTotal) {
+      final resta = compra.valorTotal - jaEstornado;
+      throw AlteracaoNaoPermitida(
+        resta <= 0
+            ? 'Esta compra já foi estornada por inteiro.'
+            : 'Já foram estornados ${formatarCentavos(jaEstornado)} desta '
+                  'compra. Só dá para estornar mais ${formatarCentavos(resta)}.',
+      );
+    }
+    final dividida =
+        await (banco.select(banco.cobrancas).join([
+                innerJoin(
+                  banco.parcelas,
+                  banco.parcelas.id.equalsExp(banco.cobrancas.parcelaId),
+                ),
+              ])
+              ..where(banco.parcelas.compraId.equals(compra.id))
+              ..limit(1))
+            .get();
+    if (dividida.isNotEmpty) {
+      throw const AlteracaoNaoPermitida(
+        'Esta compra foi dividida com outras pessoas. Ajuste o valor pela '
+        'cobrança para elas pagarem só o que ficou.',
+      );
+    }
+    await criarCompra(
+      DadosCompra(
+        descricao: 'Estorno: ${compra.descricao}',
+        valorTotal: -valor,
+        quantidade: 1,
+        dataCompra: data,
+        primeiroVencimento: data,
+        partes: const [],
+        categoriaId: compra.categoriaId,
+        cartaoId: compra.cartaoId,
+        estornoDeId: compra.id,
+      ),
+    );
+  }
+
   Future<void> criarCompra(DadosCompra dados) {
     final plano = planejarParcelas(
       total: dados.valorTotal,
@@ -717,6 +875,8 @@ class Repositorio {
               categoriaId: Value(dados.categoriaId),
               grupoId: Value(dados.grupoId),
               cartaoId: Value(dados.cartaoId),
+              contaId: Value(dados.cartaoId == null ? dados.contaId : null),
+              estornoDeId: Value(dados.estornoDeId),
               ultimaCompetencia: Value(
                 dados.mensal ? competenciaDe(dados.primeiroVencimento) : null,
               ),
@@ -813,6 +973,69 @@ class Repositorio {
       ),
     );
   });
+
+  /// Traz para a fatura de agora as parcelas que ainda iam vir: quitar uma
+  /// compra parcelada antes do fim. Se a fatura de agora já foi paga, vai para
+  /// a primeira aberta, porque uma fatura paga não é recalculada e o valor
+  /// ficaria sem lugar. Quem me deve parte também passa a dever agora.
+  Future<void> anteciparParcelas(Compra compra, DateTime hoje) =>
+      banco.transaction(() async {
+        if (compra.mensal) {
+          throw const AlteracaoNaoPermitida(
+            'Compra mensal não tem parcelas para antecipar.',
+          );
+        }
+        final pagas = compra.cartaoId == null
+            ? <String>{}
+            : {
+                for (final fatura
+                    in await (banco.select(banco.boletos)..where(
+                          (b) =>
+                              b.cartaoId.equals(compra.cartaoId!) &
+                              b.pagoEm.isNotNull(),
+                        ))
+                        .get())
+                  ?fatura.competencia,
+              };
+        var destino = competenciaDe(hoje);
+        while (pagas.contains(destino)) {
+          final partes = destino.split('-');
+          final proximo = DateTime(
+            int.parse(partes[0]),
+            int.parse(partes[1]) + 1,
+          );
+          destino = competenciaDe(proximo);
+        }
+        final futuras =
+            await (banco.select(banco.parcelas)..where(
+                  (p) =>
+                      p.compraId.equals(compra.id) &
+                      p.competencia.isBiggerThanValue(destino),
+                ))
+                .get();
+        if (futuras.isEmpty) {
+          throw const AlteracaoNaoPermitida(
+            'Não há parcelas futuras para antecipar.',
+          );
+        }
+        final ids = [for (final p in futuras) p.id];
+        await (banco.update(banco.parcelas)..where((p) => p.id.isIn(ids)))
+            .write(ParcelasCompanion(competencia: Value(destino)));
+        // Só cobrança que ainda tem saldo muda de data: o que já foi pago
+        // fica com o vencimento que tinha.
+        await banco.customUpdate(
+          'UPDATE cobrancas SET vencimento = ? '
+          'WHERE parcela_id IN (${ids.map((_) => '?').join(', ')}) '
+          'AND valor > COALESCE((SELECT SUM(valor) FROM recebimentos '
+          'WHERE recebimentos.cobranca_id = cobrancas.id), 0)',
+          variables: [
+            Variable.withString(dataParaTexto(hoje)),
+            for (final id in ids) Variable.withInt(id),
+          ],
+          updates: {banco.cobrancas},
+          updateKind: UpdateKind.update,
+        );
+      });
 
   Future<void> alterarParcelamento(
     CobrancaDetalhada base, {
@@ -999,7 +1222,7 @@ class Repositorio {
   Future<void> excluirChave(int id) =>
       (banco.delete(banco.chavesPix)..where((c) => c.id.equals(id))).go();
 
-  Future<void> receberSaldo(int cobrancaId, DateTime data) =>
+  Future<void> receberSaldo(int cobrancaId, DateTime data, {int? contaId}) =>
       banco.transaction(() async {
         final cobranca = await (banco.select(
           banco.cobrancas,
@@ -1020,6 +1243,7 @@ class Repositorio {
                 cobrancaId: cobrancaId,
                 valor: saldo.toInt(),
                 recebidoEm: data,
+                contaId: Value(contaId),
               ),
             );
       });
@@ -1046,8 +1270,14 @@ class Repositorio {
         if (restantes.isEmpty) await excluirCompra(item.compra.id);
       });
 
-  Future<void> excluirCompra(int id) =>
-      (banco.delete(banco.compras)..where((c) => c.id.equals(id))).go();
+  /// Apagar a compra leva junto os estornos dela: um crédito sem a compra de
+  /// origem abateria a fatura à toa.
+  Future<void> excluirCompra(int id) => banco.transaction(() async {
+    await (banco.delete(
+      banco.compras,
+    )..where((c) => c.estornoDeId.equals(id))).go();
+    await (banco.delete(banco.compras)..where((c) => c.id.equals(id))).go();
+  });
 
   Future<Boleto?> _ultimoDaSerie(int recorrenciaId) =>
       (banco.select(banco.boletos)
@@ -1203,6 +1433,7 @@ class Repositorio {
     bool? repetir,
     Frequencia? frequencia,
     Value<DateTime?> recebidoEm = const Value.absent(),
+    Value<int?> contaId = const Value.absent(),
   }) async {
     final dados = EntradasCompanion(
       descricao: Value(descricao),
@@ -1210,6 +1441,7 @@ class Repositorio {
       data: Value(data),
       tipo: Value(tipo),
       recebidoEm: recebidoEm,
+      contaId: contaId,
       repetir: repetir == null ? const Value.absent() : Value(repetir),
       frequencia: frequencia == null ? const Value.absent() : Value(frequencia),
       ultimaCompetencia: id == null || repetir == true || frequencia != null
@@ -1227,10 +1459,27 @@ class Repositorio {
     }
   }
 
+  /// Marca (ou desmarca) a entrada como recebida. Entrada sem conta cai na
+  /// conta padrão: sem isso o salário recebido não entraria no saldo de conta
+  /// nenhuma.
   Future<void> marcarEntradaRecebida(int id, DateTime? quando) =>
-      (banco.update(banco.entradas)..where((e) => e.id.equals(id))).write(
-        EntradasCompanion(recebidoEm: Value(quando)),
-      );
+      banco.transaction(() async {
+        var conta = const Value<int?>.absent();
+        if (quando != null) {
+          final entrada = await (banco.select(
+            banco.entradas,
+          )..where((e) => e.id.equals(id))).getSingleOrNull();
+          if (entrada != null && entrada.contaId == null) {
+            final padrao = await _contaPadrao();
+            if (padrao != null) conta = Value(padrao);
+          }
+        }
+        await (banco.update(
+          banco.entradas,
+        )..where((e) => e.id.equals(id))).write(
+          EntradasCompanion(recebidoEm: Value(quando), contaId: conta),
+        );
+      });
 
   Future<void> atualizarProximasEntradas({
     required int serieId,
@@ -1283,6 +1532,9 @@ class Repositorio {
                 ),
                 tipo: Value(modelo.tipo),
                 serieId: Value(modelo.id),
+                // O salário de cada mês cai na mesma conta do primeiro: sem
+                // isso marcar como recebido não creditaria conta nenhuma.
+                contaId: Value(modelo.contaId),
               ),
             );
       }
@@ -1324,6 +1576,12 @@ class Repositorio {
             ]))
           .watch();
 
+  /// Todos os movimentos de todas as reservas: a tela de Finanças usa para
+  /// saber quanto do mês foi guardado, e o saldo da conta para saber o que
+  /// saiu dela.
+  Stream<List<MovimentoDeReserva>> observarMovimentosDeReserva() =>
+      banco.select(banco.movimentosDeReserva).watch();
+
   Future<int> salvarReserva({int? id, required String nome, int? meta}) async {
     final dados = ReservasCompanion(nome: Value(nome), meta: Value(meta));
     if (id == null) {
@@ -1337,40 +1595,59 @@ class Repositorio {
     return id;
   }
 
-  Future<void> excluirReserva(int id) =>
-      (banco.delete(banco.reservas)..where((r) => r.id.equals(id))).go();
+  /// Reserva com dinheiro não sai: os movimentos dela iriam junto, e a conta
+  /// de onde o dinheiro saiu voltaria a subir como se ele tivesse voltado.
+  /// Primeiro se retira, depois se exclui.
+  Future<void> excluirReserva(int id) => banco.transaction(() async {
+    final soma = banco.movimentosDeReserva.valor.sum();
+    final linha =
+        await (banco.selectOnly(banco.movimentosDeReserva)
+              ..addColumns([soma])
+              ..where(banco.movimentosDeReserva.reservaId.equals(id)))
+            .getSingle();
+    if ((linha.read(soma) ?? 0) != 0) {
+      throw const AlteracaoNaoPermitida(
+        'Ainda tem dinheiro nesta reserva. Retire primeiro, dizendo para '
+        'qual conta ele volta, e depois exclua.',
+      );
+    }
+    await (banco.delete(banco.reservas)..where((r) => r.id.equals(id))).go();
+  });
 
-  Future<void> movimentarReserva(int reservaId, int valor, DateTime data) =>
-      banco.transaction(() async {
-        if (valor == 0) {
-          throw const AlteracaoNaoPermitida('Informe um valor.');
-        }
-        if (valor < 0) {
-          final soma = banco.movimentosDeReserva.valor.sum();
-          final linha =
-              await (banco.selectOnly(banco.movimentosDeReserva)
-                    ..addColumns([soma])
-                    ..where(
-                      banco.movimentosDeReserva.reservaId.equals(reservaId),
-                    ))
-                  .getSingle();
-          if ((linha.read(soma) ?? 0) + valor < 0) {
-            throw const AlteracaoNaoPermitida(
-              'Não dá para retirar mais do que está guardado.',
-            );
-          }
-        }
-        await banco
-            .into(banco.movimentosDeReserva)
-            .insert(
-              MovimentosDeReservaCompanion.insert(
-                id: Value(novoId()),
-                reservaId: reservaId,
-                valor: valor,
-                data: data,
-              ),
-            );
-      });
+  Future<void> movimentarReserva(
+    int reservaId,
+    int valor,
+    DateTime data, {
+    int? contaId,
+  }) => banco.transaction(() async {
+    if (valor == 0) {
+      throw const AlteracaoNaoPermitida('Informe um valor.');
+    }
+    if (valor < 0) {
+      final soma = banco.movimentosDeReserva.valor.sum();
+      final linha =
+          await (banco.selectOnly(banco.movimentosDeReserva)
+                ..addColumns([soma])
+                ..where(banco.movimentosDeReserva.reservaId.equals(reservaId)))
+              .getSingle();
+      if ((linha.read(soma) ?? 0) + valor < 0) {
+        throw const AlteracaoNaoPermitida(
+          'Não dá para retirar mais do que está guardado.',
+        );
+      }
+    }
+    await banco
+        .into(banco.movimentosDeReserva)
+        .insert(
+          MovimentosDeReservaCompanion.insert(
+            id: Value(novoId()),
+            reservaId: reservaId,
+            valor: valor,
+            data: data,
+            contaId: Value(contaId),
+          ),
+        );
+  });
 
   Future<void> definirLimite(int categoriaId, int? limite) =>
       (banco.update(banco.categorias)..where((c) => c.id.equals(categoriaId)))
@@ -1442,6 +1719,53 @@ class Repositorio {
     banco.pagamentosDeGrupo,
   )..where((p) => p.id.equals(id))).go();
 
+  Stream<List<TransferenciaDeConta>> observarTransferencias() =>
+      (banco.select(banco.transferencias)..orderBy([
+            (t) => OrderingTerm.desc(t.data),
+            (t) => OrderingTerm.desc(t.id),
+          ]))
+          .watch();
+
+  Future<void> salvarTransferencia({
+    int? id,
+    required int? deContaId,
+    required int? paraContaId,
+    required int valor,
+    required DateTime data,
+    String? observacao,
+  }) async {
+    if (valor <= 0) {
+      throw const AlteracaoNaoPermitida('Informe um valor.');
+    }
+    if (deContaId == null || paraContaId == null) {
+      throw const AlteracaoNaoPermitida('Escolha as duas contas.');
+    }
+    if (deContaId == paraContaId) {
+      throw const AlteracaoNaoPermitida(
+        'A conta de origem e a de destino são a mesma.',
+      );
+    }
+    final dados = TransferenciasCompanion(
+      deContaId: Value(deContaId),
+      paraContaId: Value(paraContaId),
+      valor: Value(valor),
+      data: Value(data),
+      observacao: Value(observacao),
+    );
+    if (id == null) {
+      await banco
+          .into(banco.transferencias)
+          .insert(dados.copyWith(id: Value(novoId())));
+      return;
+    }
+    await (banco.update(
+      banco.transferencias,
+    )..where((t) => t.id.equals(id))).write(dados);
+  }
+
+  Future<void> excluirTransferencia(int id) =>
+      (banco.delete(banco.transferencias)..where((t) => t.id.equals(id))).go();
+
   Future<void> excluirEntrada(int id) =>
       (banco.delete(banco.entradas)..where((e) => e.id.equals(id))).go();
 
@@ -1467,34 +1791,39 @@ class Repositorio {
         ],
       );
 
-  Future<void> receberParte(int cobrancaId, int valor, DateTime data) =>
-      banco.transaction(() async {
-        final cobranca = await (banco.select(
-          banco.cobrancas,
-        )..where((c) => c.id.equals(cobrancaId))).getSingle();
-        final soma = banco.recebimentos.valor.sum();
-        final linha =
-            await (banco.selectOnly(banco.recebimentos)
-                  ..addColumns([soma])
-                  ..where(banco.recebimentos.cobrancaId.equals(cobrancaId)))
-                .getSingle();
-        final saldo = cobranca.valor - (linha.read(soma) ?? 0).toInt();
-        if (valor <= 0 || valor > saldo) {
-          throw const AlteracaoNaoPermitida(
-            'O valor precisa ser maior que zero e até o saldo.',
-          );
-        }
-        await banco
-            .into(banco.recebimentos)
-            .insert(
-              RecebimentosCompanion.insert(
-                id: Value(novoId()),
-                cobrancaId: cobrancaId,
-                valor: valor,
-                recebidoEm: data,
-              ),
-            );
-      });
+  Future<void> receberParte(
+    int cobrancaId,
+    int valor,
+    DateTime data, {
+    int? contaId,
+  }) => banco.transaction(() async {
+    final cobranca = await (banco.select(
+      banco.cobrancas,
+    )..where((c) => c.id.equals(cobrancaId))).getSingle();
+    final soma = banco.recebimentos.valor.sum();
+    final linha =
+        await (banco.selectOnly(banco.recebimentos)
+              ..addColumns([soma])
+              ..where(banco.recebimentos.cobrancaId.equals(cobrancaId)))
+            .getSingle();
+    final saldo = cobranca.valor - (linha.read(soma) ?? 0).toInt();
+    if (valor <= 0 || valor > saldo) {
+      throw const AlteracaoNaoPermitida(
+        'O valor precisa ser maior que zero e até o saldo.',
+      );
+    }
+    await banco
+        .into(banco.recebimentos)
+        .insert(
+          RecebimentosCompanion.insert(
+            id: Value(novoId()),
+            cobrancaId: cobrancaId,
+            valor: valor,
+            recebidoEm: data,
+            contaId: Value(contaId),
+          ),
+        );
+  });
 
   Stream<List<Anexo>> observarAnexos({int? boletoId, int? cobrancaId}) =>
       (banco.select(banco.anexos)..where(

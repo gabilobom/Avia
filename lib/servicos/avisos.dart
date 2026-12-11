@@ -34,6 +34,7 @@ const _canalNome = 'Vencimentos e cobranças';
 const _canalDescricao = 'Lembretes de boletos e cobranças';
 const _acaoDePagar = 'pagar';
 const _acaoDePix = 'pix';
+const _acaoDeAdiar = 'adiar';
 
 class AvisosDoAparelho implements Avisos {
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -101,6 +102,7 @@ class AvisosDoAparelho implements Avisos {
     return switch (resposta.actionId) {
       _acaoDePagar => item,
       _acaoDePix => 'pix:$item',
+      _acaoDeAdiar => 'adiar:$item',
       _ => null,
     };
   }
@@ -131,6 +133,15 @@ class AvisosDoAparelho implements Avisos {
           AndroidNotificationAction(
             _acaoDePagar,
             acao.startsWith('cobranca') ? 'Recebido' : 'Marcar como pago',
+            showsUserInterface: true,
+          ),
+        // Abre o app para escolher por quanto tempo adiar: o Android só
+        // mostra três botões, e assim não depende de código rodando com o app
+        // fechado.
+        if (acao != null)
+          const AndroidNotificationAction(
+            _acaoDeAdiar,
+            'Adiar',
             showsUserInterface: true,
           ),
       ],

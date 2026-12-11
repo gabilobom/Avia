@@ -11,6 +11,7 @@ import '../../dominio/parcelamento.dart';
 import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
+import '../comum/campo_conta.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
   const FormularioCompra({
@@ -18,11 +19,20 @@ class FormularioCompra extends ConsumerStatefulWidget {
     this.modelo,
     this.cartaoId,
     this.pessoaId,
+    this.descricaoInicial,
+    this.valorInicial,
+    this.mensalInicial = false,
   });
 
   final CobrancaDetalhada? modelo;
   final int? cartaoId;
   final int? pessoaId;
+
+  /// Preenchidos quando a compra nasce de uma conta a pagar que a pessoa
+  /// decidiu lançar no cartão.
+  final String? descricaoInicial;
+  final int? valorInicial;
+  final bool mensalInicial;
 
   @override
   ConsumerState<FormularioCompra> createState() => _FormularioCompraState();
@@ -37,9 +47,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   final _escolhidas = <int>[];
   bool _partesIguais = true;
   bool _euEntro = false;
-  bool _mensal = false;
+  late bool _mensal = widget.mensalInicial;
   bool _valorPorParcela = false;
   int? _categoriaId;
+  int? _contaId;
   late DateTime? _dataCompra = ref.read(hojeProvider);
   late int? _cartaoId =
       widget.cartaoId ??
@@ -57,6 +68,10 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
   void initState() {
     super.initState();
     if (widget.pessoaId case final id?) _escolhidas.add(id);
+    if (widget.descricaoInicial case final texto?) _descricao.text = texto;
+    if (widget.valorInicial case final centavos?) {
+      _valor.text = centavosParaCampo(centavos);
+    }
     final modelo = widget.modelo;
     if (modelo == null) return;
     final compra = modelo.compra;
@@ -65,6 +80,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     _parcelas.text = '${compra.qtdParcelas}';
     _categoriaId = compra.categoriaId;
     _cartaoId = compra.cartaoId;
+    _contaId = compra.contaId;
     final porPessoa = <int, int>{};
     for (final CobrancaDetalhada item
         in ref.read(cobrancasProvider).value ?? const []) {
@@ -112,9 +128,12 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     return digitado * quantidade;
   }
 
+  /// Lista de quem me deve. Vazia quer dizer compra toda minha, que é o caso
+  /// mais comum no meu próprio cartão.
   List<Parte>? _partes() {
     final total = _totalCompra();
-    if (total == null || total <= 0 || _escolhidas.isEmpty) return null;
+    if (total == null || total <= 0) return null;
+    if (_escolhidas.isEmpty) return const [];
     final List<int> valores;
     if (_partesIguais) {
       valores = dividirEmPartes(
@@ -150,6 +169,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
         mensal: _mensal,
         categoriaId: _categoriaId,
         cartaoId: _cartaoId,
+        contaId: _contaId,
       ),
     );
     await repositorio.gerarRecorrencias(hoje);
@@ -183,7 +203,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
     final resumo = _resumo(pessoas);
 
     return Formulario(
-      titulo: widget.modelo == null ? 'Nova cobrança' : 'Duplicar compra',
+      titulo: widget.modelo == null ? 'Nova compra' : 'Duplicar compra',
       chave: _chave,
       aoSalvar: _salvar,
       campos: [
@@ -269,17 +289,23 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
                 vencimentoNoCartao(cartao, _dataCompra) ?? _vencimento;
           }),
         ),
+        if (_cartaoId == null)
+          CampoConta(
+            id: _contaId,
+            aoMudar: (id) => setState(() => _contaId = id),
+            ajuda: 'Débito, Pix ou dinheiro',
+          ),
         FormField<void>(
-          validator: (_) {
-            if (_escolhidas.isEmpty) return 'Escolha quem vai pagar';
-            return _partes() == null ? 'Confira os valores da divisão' : null;
-          },
+          validator: (_) =>
+              _partes() == null ? 'Confira os valores da divisão' : null,
           builder: (campo) => InputDecorator(
             decoration: InputDecoration(
               labelText: 'Quem vai me pagar',
               errorText: campo.errorText,
               helperText: pessoas.isEmpty
                   ? 'Cadastre alguém na aba Pessoas'
+                  : _escolhidas.isEmpty
+                  ? 'Ninguém: a compra é toda sua'
                   : null,
             ),
             child: Wrap(
@@ -305,13 +331,16 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
             ),
           ),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Dividir em partes iguais'),
-          value: _partesIguais,
-          onChanged: (valor) => setState(() => _partesIguais = valor),
-        ),
-        if (_partesIguais)
+        if (_escolhidas.isNotEmpty)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Dividir em partes iguais'),
+            value: _partesIguais,
+            onChanged: (valor) => setState(() => _partesIguais = valor),
+          ),
+        if (_escolhidas.isEmpty)
+          const SizedBox.shrink()
+        else if (_partesIguais)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Eu também entro na divisão'),

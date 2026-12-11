@@ -7,9 +7,11 @@ String formatarCentavos(int centavos) => _moeda.format(centavos / 100);
 String comMilhar(String digitos) =>
     digitos.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.');
 
-String centavosParaCampo(int centavos) =>
-    '${comMilhar('${centavos ~/ 100}')},'
-    '${(centavos % 100).toString().padLeft(2, '0')}';
+String centavosParaCampo(int centavos) {
+  final modulo = centavos.abs();
+  return '${centavos < 0 ? '-' : ''}${comMilhar('${modulo ~/ 100}')},'
+      '${(modulo % 100).toString().padLeft(2, '0')}';
+}
 
 int? lerCentavos(String texto) {
   var valor = texto.replaceAll('R\$', '').replaceAll(RegExp(r'\s'), '');
@@ -22,4 +24,12 @@ int? lerCentavos(String texto) {
   if (partes == null) return null;
   final centavos = (partes.group(2) ?? '').padRight(2, '0');
   return int.parse(partes.group(1)!) * 100 + int.parse(centavos);
+}
+
+/// Como [lerCentavos], mas aceita o sinal de menos (saldo negativo).
+int? lerCentavosComSinal(String texto) {
+  final limpo = texto.trim();
+  if (!limpo.startsWith('-')) return lerCentavos(limpo);
+  final valor = lerCentavos(limpo.substring(1));
+  return valor == null ? null : -valor;
 }

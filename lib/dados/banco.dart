@@ -17,6 +17,7 @@ part 'banco.g.dart';
     Parcelas,
     Cobrancas,
     Recebimentos,
+    Transferencias,
     ChavesPix,
     Recorrencias,
     Categorias,
@@ -48,7 +49,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -135,10 +136,51 @@ class Banco extends _$Banco {
         await m.addColumn(contasBancarias, contasBancarias.empresa);
         await m.addColumn(contasBancarias, contasBancarias.documento);
       }
+      if (de < 15) {
+        if (de >= 13) {
+          await m.addColumn(contasBancarias, contasBancarias.saldoInicial);
+        }
+        await m.addColumn(boletos, boletos.contaId);
+        if (de >= 8) {
+          await m.addColumn(cartoesDeCredito, cartoesDeCredito.contaId);
+        }
+        await m.addColumn(compras, compras.contaId);
+        if (de >= 4) await m.addColumn(entradas, entradas.contaId);
+        if (de >= 8) await _limparFaturas(this);
+      }
+      if (de < 16) {
+        await m.createTable(transferencias);
+        await m.addColumn(boletos, boletos.valorPago);
+        await m.addColumn(recebimentos, recebimentos.contaId);
+        if (de >= 6) {
+          await m.addColumn(movimentosDeReserva, movimentosDeReserva.contaId);
+        }
+      }
+      if (de < 17) {
+        if (de >= 13) {
+          await m.addColumn(contasBancarias, contasBancarias.principal);
+        }
+        if (de >= 8) {
+          await m.addColumn(cartoesDeCredito, cartoesDeCredito.limite);
+        }
+      }
+      if (de < 18) await m.addColumn(compras, compras.estornoDeId);
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await criarGatilhosDaNuvem(this);
     },
+  );
+}
+
+/// Até o esquema 14 toda abertura do app criava uma fatura por cartão para o
+/// mês atual e o seguinte, inclusive para cartões de outras pessoas. Isso
+/// enchia a lista de contas com faturas vazias e cobrava do dono o cartão de
+/// quem nem usa o app. Aqui as que ficaram para trás saem.
+Future<void> _limparFaturas(Banco banco) async {
+  await banco.customStatement(
+    'DELETE FROM boletos WHERE cartao_id IS NOT NULL AND pago_em IS NULL '
+    'AND (valor_centavos IS NULL OR cartao_id IN '
+    '(SELECT id FROM cartoes_de_credito WHERE pessoa_id IS NOT NULL))',
   );
 }

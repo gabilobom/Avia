@@ -107,9 +107,12 @@ void main() {
 
     expect(financas.meusBoletos, 10000);
     expect(financas.boletosDaFamilia, 5000);
-    expect(financas.fatura, 9000);
+    // Compra sem cartão não é fatura: entra como rateio.
+    expect(financas.fatura, 0);
+    expect(financas.minhaParteNoCartao, 0);
+    expect(financas.comprasSemCartao, 9000);
     expect(financas.reembolsavel, 6000);
-    expect(financas.minhaParteNoCartao, 3000);
+    expect(financas.minhaParteNosRateios, 3000);
     expect(financas.aReceber, 5000);
     expect(financas.recebidoNoMes, 1000);
     expect(financas.saldoPrevisto, 17000);

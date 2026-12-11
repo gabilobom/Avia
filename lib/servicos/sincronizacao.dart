@@ -20,6 +20,7 @@ const tabelasSincronizadas = [
   'parcelas',
   'cobrancas',
   'recebimentos',
+  'transferencias',
   'entradas',
   'reservas',
   'movimentos_de_reserva',

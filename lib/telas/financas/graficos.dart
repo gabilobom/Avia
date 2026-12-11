@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/financas.dart';
+
 const coresDosGraficos = [
   Color(0xFFD16022),
   Color(0xFFEFA831),
@@ -250,4 +252,65 @@ class _Linha extends CustomPainter {
   @override
   bool shouldRepaint(_Linha antigo) =>
       antigo.valores.toString() != valores.toString() || antigo.cor != cor;
+}
+
+/// Destaque do orçamento para o topo de Finanças: diz quanto passou, não só a
+/// barra colorida, porque "passou R$ 150" é o que faz alguém mudar o resto do
+/// mês. Recebe o resultado de [orcamentosEstourados] e some quando está vazio.
+class DestaqueDoOrcamento extends StatelessWidget {
+  const DestaqueDoOrcamento(this.usos, {super.key});
+
+  final List<UsoDoOrcamento> usos;
+
+  static String texto(UsoDoOrcamento uso) => uso.estourou
+      ? '${uso.categoria}: ${mostrarCentavos(uso.gasto)} de '
+            '${mostrarCentavos(uso.limite)} '
+            '(passou ${mostrarCentavos(uso.excedente)})'
+      : '${uso.categoria}: ${(uso.proporcao * 100).floor()}% do limite';
+
+  @override
+  Widget build(BuildContext context) {
+    if (usos.isEmpty) return const SizedBox.shrink();
+    final tema = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      color: tema.colorScheme.errorContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 8,
+          children: [
+            Text(
+              usos.any((u) => u.estourou)
+                  ? 'Orçamento estourado'
+                  : 'Orçamento perto do limite',
+              style: tema.textTheme.titleMedium?.copyWith(
+                color: tema.colorScheme.onErrorContainer,
+              ),
+            ),
+            for (final uso in usos)
+              Row(
+                spacing: 8,
+                children: [
+                  Icon(
+                    uso.estourou ? Icons.error : Icons.warning_amber,
+                    size: 18,
+                    color: tema.colorScheme.onErrorContainer,
+                  ),
+                  Expanded(
+                    child: Text(
+                      texto(uso),
+                      style: TextStyle(
+                        color: tema.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

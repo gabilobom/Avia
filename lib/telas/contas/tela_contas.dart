@@ -1,5 +1,6 @@
 import '../comum/valores.dart';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,12 +14,15 @@ import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/formulario_boleto.dart';
 import '../boletos/item_boleto.dart';
 import '../calendario/tela_calendario.dart';
+import '../cobrancas/acoes_da_compra.dart';
+import '../cobrancas/formulario_compra.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/seletor_de_mes.dart';
 import '../financas/formulario_entrada.dart';
+import 'formulario_transferencia.dart';
 
 enum FiltroDeContas {
   todas('Tudo', 'Nada em aberto neste mês.'),
@@ -104,6 +108,24 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                 valor: entrada.valor,
               ))
             (entrada.data, _ItemEntrada(entrada)),
+        // Transferência não é entrada, mas é movimento do mês: fica aqui para
+        // dar para conferir o extrato sem procurar em outra tela.
+        for (final item in ref.watch(transferenciasProvider).value ?? const [])
+          if (_visivel(item.data, true) &&
+              _pessoaId == null &&
+              _categoriaId == null &&
+              combina(
+                _termo,
+                textos: ['Transferência', item.observacao],
+                valor: item.valor,
+              ))
+            (
+              item.data,
+              _ItemTransferencia(
+                item,
+                key: ValueKey('transferencia ${item.id}'),
+              ),
+            ),
       ]..sort((a, b) => b.$1.compareTo(a.$1));
     }
     if (_filtro == FiltroDeContas.deOutrasPessoas) {
@@ -481,6 +503,37 @@ class _ItemEntrada extends ConsumerWidget {
   );
 }
 
+class _ItemTransferencia extends ConsumerWidget {
+  const _ItemTransferencia(this.item, {super.key});
+
+  final TransferenciaDeConta item;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final contas = ref.watch(contasBancariasProvider).value ?? const [];
+    String nome(int? id) =>
+        contas.where((c) => c.id == id).firstOrNull?.nome ?? 'conta apagada';
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const Icon(Icons.swap_horiz),
+        title: Text(item.observacao ?? 'Transferência'),
+        subtitle: Text(
+          '${nome(item.deContaId)} → ${nome(item.paraContaId)} · '
+          '${formatarData(item.data)}',
+        ),
+        trailing: Text(
+          mostrarCentavos(item.valor),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        onTap: () =>
+            abrirTela(context, FormularioTransferencia(transferencia: item)),
+      ),
+    );
+  }
+}
+
 class _Fatura extends ConsumerWidget {
   const _Fatura(this.item);
 
@@ -493,12 +546,17 @@ class _Fatura extends ConsumerWidget {
         .where((c) => c.id == boleto.cartaoId)
         .firstOrNull;
     final compras = [
-      for (final p in ref.watch(parcelasProvider).value ?? const [])
+      for (final p
+          in ref.watch(parcelasProvider).value ?? const <ParcelaDaCompra>[])
         if (p.compra.cartaoId == boleto.cartaoId &&
             p.parcela.competencia == boleto.competencia)
           p,
     ];
     final valor = boleto.valorCentavos;
+    final soma = compras.fold<int>(
+      0,
+      (total, item) => total + item.parcela.valor,
+    );
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
@@ -509,7 +567,12 @@ class _Fatura extends ConsumerWidget {
           [
             valor == null ? 'Sem valor' : mostrarCentavos(valor),
             'vence ${formatarData(boleto.vencimento)}',
-            if (boleto.pagoEm != null) 'paga',
+            // Paga com outro valor (juros do rotativo, pagamento parcial):
+            // mostra o que saiu, como o item de boleto e Finanças.
+            if (boleto.pagoEm != null)
+              boleto.valorPago == null
+                  ? 'paga'
+                  : 'paga ${mostrarCentavos(boleto.valorPago!)}',
             '${compras.length} compra(s)',
           ].join(' · '),
         ),
@@ -524,17 +587,38 @@ class _Fatura extends ConsumerWidget {
                     )
                   : null,
               trailing: Text(mostrarCentavos(p.parcela.valor)),
+              onTap: () => abrirAcoesDaCompra(context, ref, p.compra),
+            ),
+          if (boleto.valorDigitado && valor != null && valor != soma)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Você digitou ${mostrarCentavos(valor)} e as compras '
+                'lançadas somam ${mostrarCentavos(soma)}.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () =>
-                    abrirTela(context, FormularioBoleto(item: item)),
-                icon: const Icon(Icons.open_in_new),
-                label: const Text('Abrir fatura'),
-              ),
+            child: Row(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      abrirTela(context, FormularioBoleto(item: item)),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Abrir fatura'),
+                ),
+                if (cartao != null)
+                  OutlinedButton.icon(
+                    onPressed: () => abrirTela(
+                      context,
+                      FormularioCompra(cartaoId: cartao.id),
+                    ),
+                    icon: const Icon(Icons.add_shopping_cart),
+                    label: const Text('Lançar compra'),
+                  ),
+              ],
             ),
           ),
         ],
@@ -543,38 +627,101 @@ class _Fatura extends ConsumerWidget {
   }
 }
 
-class _ItemCompartilhada extends StatelessWidget {
+class _ItemCompartilhada extends ConsumerWidget {
   const _ItemCompartilhada(this.item, {super.key});
 
   final ParcelaCompartilhada item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tema = Theme.of(context);
     final cores = tema.colorScheme;
     final subtitulo = [
       'De ${item.credorNome}',
-      if (item.quitada) 'Quitada' else 'Vence ${formatarData(item.vencimento)}',
+      if (item.quitada)
+        'Quitada'
+      else ...[
+        'Vence ${formatarData(item.vencimento)}',
+        if (item.avisada) 'Você avisou que pagou',
+      ],
       if (!item.quitada && item.recebido > 0)
         'Pago ${mostrarCentavos(item.recebido)} de ${mostrarCentavos(item.valor)}',
     ].join(' · ');
 
+    Future<void> avisar() async {
+      final mensageiro = ScaffoldMessenger.of(context);
+      final canal = ref.read(canalCompartilhadoProvider);
+      final quando = item.avisada ? null : ref.read(hojeProvider);
+      await canal.avisarPagamento(item, quando);
+      mensageiro.showSnackBar(
+        SnackBar(
+          content: Text(
+            quando == null
+                ? 'Aviso desfeito'
+                : '${item.credorNome} vai ver que você pagou',
+          ),
+        ),
+      );
+    }
+
+    Future<void> copiarPix() async {
+      final mensageiro = ScaffoldMessenger.of(context);
+      await Clipboard.setData(ClipboardData(text: item.credorPix!));
+      mensageiro.showSnackBar(
+        SnackBar(content: Text('Chave Pix de ${item.credorNome} copiada')),
+      );
+    }
+
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(
-          item.quitada ? Icons.check_circle : Icons.receipt_long,
-          color: item.quitada ? cores.primary : cores.onSurfaceVariant,
-        ),
-        title: Text(item.titulo),
-        subtitle: Text(subtitulo),
-        trailing: Text(
-          mostrarCentavos(item.quitada ? item.valor : item.saldo),
-          style: tema.textTheme.titleMedium?.copyWith(
-            decoration: item.quitada ? TextDecoration.lineThrough : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: Icon(
+              item.quitada
+                  ? Icons.check_circle
+                  : item.avisada
+                  ? Icons.hourglass_bottom
+                  : Icons.receipt_long,
+              color: item.quitada ? cores.primary : cores.onSurfaceVariant,
+            ),
+            title: Text(item.titulo),
+            subtitle: Text(subtitulo),
+            trailing: Text(
+              mostrarCentavos(item.quitada ? item.valor : item.saldo),
+              style: tema.textTheme.titleMedium?.copyWith(
+                decoration: item.quitada ? TextDecoration.lineThrough : null,
+              ),
+            ),
           ),
-        ),
+          if (!item.quitada)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              child: Row(
+                spacing: 8,
+                children: [
+                  if (item.credorPix != null)
+                    OutlinedButton.icon(
+                      onPressed: copiarPix,
+                      icon: const Icon(Icons.pix, size: 18),
+                      label: const Text('Copiar Pix'),
+                    ),
+                  const Spacer(),
+                  item.avisada
+                      ? OutlinedButton(
+                          onPressed: avisar,
+                          child: const Text('Desfazer aviso'),
+                        )
+                      : FilledButton(
+                          onPressed: avisar,
+                          child: const Text('Já paguei'),
+                        ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

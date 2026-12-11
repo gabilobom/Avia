@@ -3,7 +3,9 @@ import '../comum/valores.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../comum/campo_conta.dart';
 import '../comum/campo_de_valor.dart';
+import '../comum/dialogo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
@@ -126,14 +128,38 @@ class _FormularioReservaState extends ConsumerState<FormularioReserva> {
           ? null
           : () async {
               final navegador = Navigator.of(context);
+              final mensageiro = ScaffoldMessenger.of(context);
               final repositorio = ref.read(repositorioProvider);
+              final saldo =
+                  (ref.read(reservasProvider).value ?? const [])
+                      .where((r) => r.reserva.id == reserva.id)
+                      .firstOrNull
+                      ?.saldo ??
+                  0;
+              if (saldo != 0) {
+                mensageiro.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Ainda tem ${mostrarCentavos(saldo)} nesta reserva. '
+                      'Retire primeiro, dizendo para qual conta ele volta, '
+                      'e depois exclua.',
+                    ),
+                  ),
+                );
+                return;
+              }
               if (!await confirmarExclusao(
                 context,
                 'A reserva e o histórico dela serão apagados.',
               )) {
                 return;
               }
-              await repositorio.excluirReserva(reserva.id);
+              try {
+                await repositorio.excluirReserva(reserva.id);
+              } on AlteracaoNaoPermitida catch (erro) {
+                mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
+                return;
+              }
               navegador
                 ..pop()
                 ..pop();
@@ -179,34 +205,23 @@ class TelaReserva extends ConsumerWidget {
     final repositorio = ref.read(repositorioProvider);
     final hoje = ref.read(hojeProvider);
     final mensageiro = ScaffoldMessenger.of(context);
-    var texto = '';
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        title: Text(guardar ? 'Quanto guardou?' : 'Quanto retirou?'),
-        content: TextField(
-          autofocus: true,
-          keyboardType: tecladoDeValor,
-          inputFormatters: formatoDeValor,
-          decoration: const InputDecoration(prefixText: 'R\$ '),
-          onChanged: (valor) => texto = valor,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogo, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogo, true),
-            child: const Text('Registrar'),
-          ),
-        ],
+    final informado = await pedirValorEConta(
+      context,
+      titulo: guardar ? 'Quanto guardou?' : 'Quanto retirou?',
+      rotuloDaConta: guardar ? 'Saiu de qual conta' : 'Voltou para qual conta',
+      contaInicial: contaProvavel(
+        ref.read(contasBancariasProvider).value ?? const [],
       ),
     );
-    if (confirmado != true) return;
-    final valor = lerCentavos(texto) ?? 0;
+    if (informado == null) return;
+    final valor = informado.valor ?? 0;
     try {
-      await repositorio.movimentarReserva(id, guardar ? valor : -valor, hoje);
+      await repositorio.movimentarReserva(
+        id,
+        guardar ? valor : -valor,
+        hoje,
+        contaId: informado.contaId,
+      );
     } on AlteracaoNaoPermitida catch (erro) {
       mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
     }
@@ -225,6 +240,8 @@ class TelaReserva extends ConsumerWidget {
         const <MovimentoDeReserva>[];
     final textos = Theme.of(context).textTheme;
     final meta = item.reserva.meta;
+    final contas =
+        ref.watch(contasBancariasProvider).value ?? const <ContaBancaria>[];
     return Scaffold(
       appBar: AppBar(
         title: Text(item.reserva.nome),
@@ -279,7 +296,17 @@ class TelaReserva extends ConsumerWidget {
                   movimento.valor > 0 ? Icons.south_west : Icons.north_east,
                 ),
                 title: Text(movimento.valor > 0 ? 'Guardado' : 'Retirado'),
-                subtitle: Text(formatarData(movimento.data)),
+                // A conta mostra de onde o dinheiro saiu (ou para onde
+                // voltou), para conferir com o extrato do banco.
+                subtitle: Text(
+                  [
+                    formatarData(movimento.data),
+                    ?contas
+                        .where((c) => c.id == movimento.contaId)
+                        .firstOrNull
+                        ?.nome,
+                  ].join(' · '),
+                ),
                 trailing: Text(mostrarCentavos(movimento.valor.abs())),
               ),
           ],

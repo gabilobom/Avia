@@ -446,3 +446,210 @@ As mensagens enviadas pelo WhatsApp à família seguem os modelos da seção 8.
   `empresa` e `documento` (CNPJ validado em `core/documentos.dart`).
 - **Parcelas da cobrança**: o formulário sempre confere as parcelas reais
   (`alterarParcelamento`) em vez de confiar em `qtdParcelas`.
+
+## 3.4.0: sobra do mês, compra no cartão sem cobrança e meio de pagamento (esquemas 15 e 16)
+
+Esta versão arruma os fluxos de dinheiro que não fechavam.
+
+### Sobra do mês, uma só conta
+
+- `Financas.saldoPrevisto` virou **entradas do mês − meus gastos** e é o mesmo
+  número no Início ("Sobra do mês") e em Finanças ("Sobra prevista"). Antes o
+  Início calculava `a receber − a pagar`, então receber o salário derrubava a
+  sobra, pagar uma conta aumentava, e conta da família descontava do meu
+  dinheiro. Agora pagar ou receber não muda a sobra: o mês já estava contado.
+- `meusGastos` = meus boletos (`quem_arca = eu`, fora as faturas) + minha parte
+  do cartão + minha parte dos rateios. Conta da família fica em
+  `boletosDaFamilia`, fora da sobra.
+- `fatura` passou a somar só os **meus** cartões (`cartoes_de_credito.pessoa_id`
+  nulo). Parcela de compra sem cartão (rateio, gasto de grupo, débito) saiu da
+  fatura e virou `comprasSemCartao`, com a sua própria linha em Finanças.
+- Quando a fatura foi digitada à mão (`valor_digitado`), é esse valor que vale
+  em Finanças, como já valia em Movimentos. A fatura aberta mostra a diferença
+  entre o que foi digitado e a soma das compras.
+- `saldoRealizado`: só o que já entrou e já saiu, no quadro "Já aconteceu".
+- O CSV do mês leva também as parcelas e a situação das entradas.
+
+### Compra no cartão
+
+- **Compra toda minha**: o formulário não exige mais escolher quem paga. Sem
+  ninguém escolhido, a compra é inteira sua e não gera cobrança. Era o furo que
+  deixava a fatura sempre menor que a real.
+- A repetição mensal passou a ser da compra, não das cobranças
+  (`_gerarCobrancas` usava a última cobrança como modelo e desistia quando não
+  havia nenhuma): assinatura só sua também entra todo mês.
+- O menu Adicionar tem "Compra no cartão" no lugar de "Cobrar alguém".
+- A fatura só é criada nos meses em que há compra no cartão. Cartão parado não
+  gera mais fatura vazia, e fatura aberta que ficou sem compra é apagada.
+- Cartão de outra pessoa não gera fatura nas minhas contas a pagar nem aviso de
+  fechamento. Na tela do cartão dela, o que sobra da parcela é dela, não meu.
+- A fatura aberta em Movimentos tem "Lançar compra".
+
+### Meio de pagamento
+
+- `boletos.conta_id`, `entradas.conta_id`, `compras.conta_id` e
+  `cartoes_de_credito.conta_id` (conta de débito da fatura, que já nasce na
+  fatura do mês). O campo aparece como "Saiu de qual conta", "Cai em qual
+  conta" e "A fatura é debitada de", e só lista contas minhas.
+- `contas_bancarias.saldo_inicial` (opcional) e `dominio/contas.dart`: o saldo
+  da conta é o saldo informado + entradas recebidas nela − contas pagas por ela
+  − compras sem cartão que saíram dela. Aparece no carrossel do Início. Conta
+  sem saldo informado e sem movimento não mostra valor.
+- No formulário da conta a pagar, "É no cartão: lançar como compra" abre a
+  compra já preenchida: conta debitada no cartão é compra, para entrar na
+  fatura em vez de virar uma segunda conta a pagar.
+
+### Parcelas compartilhadas
+
+- O documento leva a chave Pix padrão do credor (`credorPix`), e quem deve tem
+  "Copiar Pix" e "Já paguei" (`avisadoEm`). O credor continua sendo quem dá
+  baixa; o aviso aparece na cobrança como "Avisou que pagou"
+  (`parcelasAvisadasProvider`).
+- `firestore.rules`: o devedor só pode mexer em `avisadoEm`. A republicação do
+  credor usa `merge`, para não apagar o aviso.
+
+### Outros
+
+- Busca geral acha cartões e contas bancárias.
+- Migração 15 apaga as faturas em aberto sem valor e as de cartão de outra
+  pessoa, que as versões anteriores criavam a cada abertura.
+- Banco na versão 15; backups da versão 4 em diante continuam abrindo.
+
+### O ciclo do dinheiro fechado (esquema 16)
+
+O esquema 15 deu conta de onde o dinheiro sai. O 16 fecha o resto do ciclo:
+sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
+
+- `recebimentos.conta_id`: o que as outras pessoas me devolvem volta para a
+  conta onde caiu. Antes a compra dividida saía inteira da conta e o reembolso
+  não entrava em lugar nenhum, então o saldo só caía. O recebimento rápido
+  ("Recebido" na cobrança, botão do aviso) usa `contaProvavel`: a conta do
+  gasto, ou a única conta minha; com mais de uma, fica sem conta até alguém
+  informar, porque palpite errado é pior que vazio.
+- `boletos.valor_pago` (nulo = pagou o valor da conta): multa, juros, desconto
+  e pagamento parcial. `valorQueSaiu` em `dominio/contas.dart` é o que o saldo
+  da conta e `boletosPagos` usam. Desmarcar o pagamento limpa o campo.
+- `transferencias` (nova tabela): dinheiro que anda entre contas minhas. Não é
+  gasto nem entrada, só muda de lugar, e sem isso o saldo das duas contas vira
+  ficção. Entra no menu Adicionar quando há duas contas minhas e aparece na
+  lista de Entradas em Movimentos, com origem e destino.
+- `movimentos_de_reserva.conta_id`: guardar tira da conta, retirar devolve.
+  `Financas.guardado` é o quanto do mês foi guardado e `sobraLivre` é a sobra
+  depois disso — o número que responde "posso gastar?". Retirada de reserva não
+  entra como entrada: ela só desfaz o que tinha sido guardado.
+- `Financas.faturaPaga`: `saldoRealizado` descontava a minha parte do cartão
+  mesmo com a fatura em aberto, então o quadro "Já aconteceu" contava o que não
+  aconteceu. Agora desconta a fatura paga, pelo valor pago.
+- Gasto de grupo que **outra pessoa** pagou entra nas finanças pela minha parte
+  (`DadosFinanceiros.pagamentosDeGrupo` e `eu`). Metade da hospedagem que a Ana
+  pagou é gasto meu mesmo que o dinheiro não tenha saído da minha conta; o que
+  eu devo a ela continua sendo acertado em Grupos. Gasto que **eu** pago já era
+  uma compra com `grupo_id`, e por isso o formulário de gasto do grupo ganhou a
+  conta — não há coluna de conta em `pagamentos_de_grupo`, que seria sempre
+  nula.
+- Banco na versão 16. `transferencias` entrou em `tabelasSincronizadas` e no
+  backup; backup de antes da 16 abre sem a tabela (`_ausentePermitida`).
+- `valorQueSaiu` é usado em todo lugar que soma boleto pago: Finanças (quadros
+  do mês e por pessoa), o item na lista, o calendário e o CSV. O campo "Valor
+  pago" só aparece em conta que sai do meu dinheiro, porque na conta da família
+  o valor seria ignorado.
+- A validação do backup aceita transferência com os dois lados nulos: apagar as
+  duas contas deixava o arquivo inteiro ilegível.
+
+### Revisão dos fluxos
+
+- **Compra sem cobrança tem porta de entrada.** A compra na fatura (Movimentos)
+  e na tela do cartão abre `abrirAcoesDaCompra`: "Parar de repetir todo mês" e
+  "Excluir compra". Antes só se mexia numa compra pela cobrança, então uma
+  assinatura toda sua somava na fatura para sempre. Excluir uma compra (por
+  aqui ou pela cobrança) roda `gerarRecorrencias` para recalcular a fatura
+  aberta na hora.
+- **Recorrências levam a conta.** `_gerarBoletos` copia o `conta_id` do mês
+  anterior (só quando `quem_arca = eu`) e `_gerarEntradas` copia o da entrada
+  modelo. Antes a luz e o salário do mês seguinte nasciam sem conta e não
+  mexiam no saldo.
+- **Reserva com dinheiro não é excluída.** Os movimentos iriam junto e a conta
+  de onde o dinheiro saiu voltaria a subir. `excluirReserva` recusa com saldo
+  diferente de zero; a tela pede para retirar primeiro.
+- **Fatura aberta sem conta herda a conta de débito do cartão** quando ela é
+  configurada depois. Conta escolhida na própria fatura não é trocada.
+- A fatura paga com outro valor mostra "paga R$ X" em Movimentos.
+
+### Novidades sem mudar o esquema
+
+- **Ajustar saldo** (ícone no cartão da conta no Início): a pessoa informa o
+  saldo do banco e `saldoInicialParaAjuste` recalcula `saldo_inicial` como
+  `informado − movimento`. Corrige o ponto de partida sem inventar lançamento.
+- **Orçamento**: `orcamentosEstourados` (80% ou mais do limite, estouradas
+  primeiro) alimenta `DestaqueDoOrcamento`, logo abaixo da sobra em Finanças.
+- **Comprometido no cartão** (`dominio/comprometido.dart`): soma das parcelas
+  das faturas depois da atual, em quantos meses e a minha parte, no topo da
+  tela do cartão. Compra mensal conta só as parcelas já geradas.
+- A tela da reserva mostra a conta de cada movimento, e a busca geral acha
+  transferências e reservas.
+
+### Conta principal, limite, estorno e antecipação (esquema 17)
+
+- **Conta principal** (`contas_bancarias.principal`): só uma por vez, marcar
+  uma desmarca as outras (`salvarContaBancaria`, em transação). `contaProvavel`
+  agora decide assim: a conta do gasto, depois a principal, depois a única
+  conta. Com duas contas e nenhuma principal continua sem palpite.
+- **Pagar e receber sem conta usam a padrão.** `definirPagamento` e
+  `marcarEntradaRecebida` dão ao lançamento a conta padrão (`contaPadrao`, em
+  `dominio/contas.dart`: a principal ou a única) quando ele não tem uma. Antes
+  o saldo da conta ignorava, sem avisar, tudo que foi lançado sem escolher
+  conta. Conta da família não ganha conta, porque o dinheiro não sai de mim, e
+  a conta escolhida no lançamento nunca é trocada.
+- **Limite do cartão** (`cartoes_de_credito.limite`): `limiteDoCartao` conta
+  como usado as parcelas de fatura ainda não paga, inclusive os meses que vêm,
+  e a tela do cartão mostra o disponível e a barra de uso. Parcela de mês que
+  já passou só pesa se a fatura dela existe e está aberta: as faturas só são
+  criadas de agora em diante, então uma compra lançada tarde, de um mês sem
+  fatura, encolheria o limite para sempre.
+- **Estorno**: é uma compra de valor negativo (`valorTotal` e `parcela.valor`
+  menores que zero, nunca zero) na mesma categoria e cartão, em uma parcela
+  só. `planejarParcelas` aceita total negativo só nesse caso, a estratificação
+  e a categoria abatem, e o backup aceita `!= 0`. Fatura não fica negativa:
+  estorno maior que as compras do mês zera a fatura e o resto se perde, em vez
+  de virar crédito para a próxima. Compra dividida com outras pessoas não aceita
+  estorno solto, porque ele só abateria a minha parte; ajusta-se pela cobrança.
+- **Estorno ligado à compra (esquema 18)**: `compras.estornoDeId` guarda de
+  qual compra o crédito saiu (inteiro simples, sem chave estrangeira, porque
+  backup e sincronização gravam as compras em qualquer ordem). `estornarCompra`
+  soma o que já voltou (`valorJaEstornado`) e recusa passar do valor da
+  compra; a tela sugere só o que ainda resta. Estorno antigo, de antes do
+  esquema 18, não tem vínculo e não entra nessa soma. O saldo da conta também
+  aceita sinal de menos (cheque especial), só nos campos de saldo.
+- **Antecipar parcelas** (`anteciparParcelas`): as parcelas de competência
+  futura vão para a fatura de agora, ou para a primeira aberta quando a de
+  agora já foi paga (fatura paga não é recalculada). Cobrança que ainda tem
+  saldo passa a vencer hoje; a já recebida mantém a data.
+- Estas ações ficam na folha da compra (`abrirAcoesDaCompra`), junto de parar
+  de repetir e excluir. A folha rola, para não estourar em tela baixa.
+
+### Lembretes como despertador
+
+- **Tocar de novo no mesmo dia** (`ConfigAvisos.repetirACadaHoras`, 0 a 4): o
+  que vence hoje ou já venceu e continua em aberto repete de tantas em tantas
+  horas a partir da hora do aviso, até as 21h (`horaLimiteDaRepeticao`). Só
+  repete nos três primeiros dias à frente (`diasComRepeticao`), porque cada
+  repetição é um alarme agendado e o Android limita quantos o app pode ter; o
+  resto dos dias fica com o aviso da hora escolhida e o app renova tudo toda vez
+  que é aberto. Conta que ainda não venceu não repete.
+- **A hora do aviso já ter passado não derruba o dia**: `planejarAvisos`
+  descartava o dia inteiro quando a hora do aviso principal passava, e com isso
+  perderia também as repetições da tarde e da noite.
+- **Adiar** é um botão no aviso (`Adiar`, ao lado de "Marcar como pago"). Abre
+  o app numa folha com 1 hora, 3 horas, hoje às 20h (só se for depois de 3
+  horas), amanhã na hora do aviso e "escolher o horário"
+  (`opcoesDeAdiamento`). Abre o app de propósito: assim não depende de código
+  rodando com ele fechado, que só dá para validar num aparelho.
+- O adiamento fica no aparelho, em `SharedPreferences` (`AvisosAdiados`), e entra
+  no plano como um aviso a mais (`planejarAvisos(adiados: ...)`). Por isso
+  reagendar não o apaga, adiar de novo troca a hora, e conta paga ou cobrança
+  recebida some sozinha. O id do aviso adiado (`idDoAdiamento`) é calculado por
+  hash próprio e não por `hashCode`, que não é estável entre execuções.
+- **Avisar todo dia até pagar com dias escolhidos** (`ConfigAvisos.insistir`,
+  desligado por padrão): do primeiro dia escolhido até pagar, em vez de só nos
+  dias marcados. No modo "dias antes" isso já era assim, e vencida a conta já
+  avisava todo dia.

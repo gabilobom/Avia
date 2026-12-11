@@ -1348,6 +1348,710 @@ class CategoriasCompanion extends UpdateCompanion<Categoria> {
   }
 }
 
+class $ContasBancariasTable extends ContasBancarias
+    with TableInfo<$ContasBancariasTable, ContaBancaria> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ContasBancariasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
+  @override
+  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
+    'nome',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bancoMeta = const VerificationMeta('banco');
+  @override
+  late final GeneratedColumn<String> banco = GeneratedColumn<String>(
+    'banco',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _agenciaMeta = const VerificationMeta(
+    'agencia',
+  );
+  @override
+  late final GeneratedColumn<String> agencia = GeneratedColumn<String>(
+    'agencia',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
+  @override
+  late final GeneratedColumn<String> numero = GeneratedColumn<String>(
+    'numero',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _corMeta = const VerificationMeta('cor');
+  @override
+  late final GeneratedColumn<int> cor = GeneratedColumn<int>(
+    'cor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
+  @override
+  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
+    'tipo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('corrente'),
+  );
+  static const VerificationMeta _empresaMeta = const VerificationMeta(
+    'empresa',
+  );
+  @override
+  late final GeneratedColumn<bool> empresa = GeneratedColumn<bool>(
+    'empresa',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("empresa" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _documentoMeta = const VerificationMeta(
+    'documento',
+  );
+  @override
+  late final GeneratedColumn<String> documento = GeneratedColumn<String>(
+    'documento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saldoInicialMeta = const VerificationMeta(
+    'saldoInicial',
+  );
+  @override
+  late final GeneratedColumn<int> saldoInicial = GeneratedColumn<int>(
+    'saldo_inicial',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _principalMeta = const VerificationMeta(
+    'principal',
+  );
+  @override
+  late final GeneratedColumn<bool> principal = GeneratedColumn<bool>(
+    'principal',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("principal" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pessoaIdMeta = const VerificationMeta(
+    'pessoaId',
+  );
+  @override
+  late final GeneratedColumn<int> pessoaId = GeneratedColumn<int>(
+    'pessoa_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pessoas (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    nome,
+    banco,
+    agencia,
+    numero,
+    cor,
+    tipo,
+    empresa,
+    documento,
+    saldoInicial,
+    principal,
+    pessoaId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'contas_bancarias';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ContaBancaria> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nome')) {
+      context.handle(
+        _nomeMeta,
+        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nomeMeta);
+    }
+    if (data.containsKey('banco')) {
+      context.handle(
+        _bancoMeta,
+        banco.isAcceptableOrUnknown(data['banco']!, _bancoMeta),
+      );
+    }
+    if (data.containsKey('agencia')) {
+      context.handle(
+        _agenciaMeta,
+        agencia.isAcceptableOrUnknown(data['agencia']!, _agenciaMeta),
+      );
+    }
+    if (data.containsKey('numero')) {
+      context.handle(
+        _numeroMeta,
+        numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta),
+      );
+    }
+    if (data.containsKey('cor')) {
+      context.handle(
+        _corMeta,
+        cor.isAcceptableOrUnknown(data['cor']!, _corMeta),
+      );
+    }
+    if (data.containsKey('tipo')) {
+      context.handle(
+        _tipoMeta,
+        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
+      );
+    }
+    if (data.containsKey('empresa')) {
+      context.handle(
+        _empresaMeta,
+        empresa.isAcceptableOrUnknown(data['empresa']!, _empresaMeta),
+      );
+    }
+    if (data.containsKey('documento')) {
+      context.handle(
+        _documentoMeta,
+        documento.isAcceptableOrUnknown(data['documento']!, _documentoMeta),
+      );
+    }
+    if (data.containsKey('saldo_inicial')) {
+      context.handle(
+        _saldoInicialMeta,
+        saldoInicial.isAcceptableOrUnknown(
+          data['saldo_inicial']!,
+          _saldoInicialMeta,
+        ),
+      );
+    }
+    if (data.containsKey('principal')) {
+      context.handle(
+        _principalMeta,
+        principal.isAcceptableOrUnknown(data['principal']!, _principalMeta),
+      );
+    }
+    if (data.containsKey('pessoa_id')) {
+      context.handle(
+        _pessoaIdMeta,
+        pessoaId.isAcceptableOrUnknown(data['pessoa_id']!, _pessoaIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ContaBancaria map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ContaBancaria(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nome: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nome'],
+      )!,
+      banco: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}banco'],
+      ),
+      agencia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}agencia'],
+      ),
+      numero: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}numero'],
+      ),
+      cor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cor'],
+      ),
+      tipo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tipo'],
+      )!,
+      empresa: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}empresa'],
+      )!,
+      documento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}documento'],
+      ),
+      saldoInicial: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}saldo_inicial'],
+      ),
+      principal: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}principal'],
+      )!,
+      pessoaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pessoa_id'],
+      ),
+    );
+  }
+
+  @override
+  $ContasBancariasTable createAlias(String alias) {
+    return $ContasBancariasTable(attachedDatabase, alias);
+  }
+}
+
+class ContaBancaria extends DataClass implements Insertable<ContaBancaria> {
+  final int id;
+  final String nome;
+  final String? banco;
+  final String? agencia;
+  final String? numero;
+  final int? cor;
+  final String tipo;
+  final bool empresa;
+  final String? documento;
+  final int? saldoInicial;
+
+  /// A conta que o app sugere quando não há outro palpite: reembolso, reserva,
+  /// conta nova a pagar. Só uma conta minha é principal por vez.
+  final bool principal;
+  final int? pessoaId;
+  const ContaBancaria({
+    required this.id,
+    required this.nome,
+    this.banco,
+    this.agencia,
+    this.numero,
+    this.cor,
+    required this.tipo,
+    required this.empresa,
+    this.documento,
+    this.saldoInicial,
+    required this.principal,
+    this.pessoaId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nome'] = Variable<String>(nome);
+    if (!nullToAbsent || banco != null) {
+      map['banco'] = Variable<String>(banco);
+    }
+    if (!nullToAbsent || agencia != null) {
+      map['agencia'] = Variable<String>(agencia);
+    }
+    if (!nullToAbsent || numero != null) {
+      map['numero'] = Variable<String>(numero);
+    }
+    if (!nullToAbsent || cor != null) {
+      map['cor'] = Variable<int>(cor);
+    }
+    map['tipo'] = Variable<String>(tipo);
+    map['empresa'] = Variable<bool>(empresa);
+    if (!nullToAbsent || documento != null) {
+      map['documento'] = Variable<String>(documento);
+    }
+    if (!nullToAbsent || saldoInicial != null) {
+      map['saldo_inicial'] = Variable<int>(saldoInicial);
+    }
+    map['principal'] = Variable<bool>(principal);
+    if (!nullToAbsent || pessoaId != null) {
+      map['pessoa_id'] = Variable<int>(pessoaId);
+    }
+    return map;
+  }
+
+  ContasBancariasCompanion toCompanion(bool nullToAbsent) {
+    return ContasBancariasCompanion(
+      id: Value(id),
+      nome: Value(nome),
+      banco: banco == null && nullToAbsent
+          ? const Value.absent()
+          : Value(banco),
+      agencia: agencia == null && nullToAbsent
+          ? const Value.absent()
+          : Value(agencia),
+      numero: numero == null && nullToAbsent
+          ? const Value.absent()
+          : Value(numero),
+      cor: cor == null && nullToAbsent ? const Value.absent() : Value(cor),
+      tipo: Value(tipo),
+      empresa: Value(empresa),
+      documento: documento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(documento),
+      saldoInicial: saldoInicial == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saldoInicial),
+      principal: Value(principal),
+      pessoaId: pessoaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pessoaId),
+    );
+  }
+
+  factory ContaBancaria.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ContaBancaria(
+      id: serializer.fromJson<int>(json['id']),
+      nome: serializer.fromJson<String>(json['nome']),
+      banco: serializer.fromJson<String?>(json['banco']),
+      agencia: serializer.fromJson<String?>(json['agencia']),
+      numero: serializer.fromJson<String?>(json['numero']),
+      cor: serializer.fromJson<int?>(json['cor']),
+      tipo: serializer.fromJson<String>(json['tipo']),
+      empresa: serializer.fromJson<bool>(json['empresa']),
+      documento: serializer.fromJson<String?>(json['documento']),
+      saldoInicial: serializer.fromJson<int?>(json['saldoInicial']),
+      principal: serializer.fromJson<bool>(json['principal']),
+      pessoaId: serializer.fromJson<int?>(json['pessoaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nome': serializer.toJson<String>(nome),
+      'banco': serializer.toJson<String?>(banco),
+      'agencia': serializer.toJson<String?>(agencia),
+      'numero': serializer.toJson<String?>(numero),
+      'cor': serializer.toJson<int?>(cor),
+      'tipo': serializer.toJson<String>(tipo),
+      'empresa': serializer.toJson<bool>(empresa),
+      'documento': serializer.toJson<String?>(documento),
+      'saldoInicial': serializer.toJson<int?>(saldoInicial),
+      'principal': serializer.toJson<bool>(principal),
+      'pessoaId': serializer.toJson<int?>(pessoaId),
+    };
+  }
+
+  ContaBancaria copyWith({
+    int? id,
+    String? nome,
+    Value<String?> banco = const Value.absent(),
+    Value<String?> agencia = const Value.absent(),
+    Value<String?> numero = const Value.absent(),
+    Value<int?> cor = const Value.absent(),
+    String? tipo,
+    bool? empresa,
+    Value<String?> documento = const Value.absent(),
+    Value<int?> saldoInicial = const Value.absent(),
+    bool? principal,
+    Value<int?> pessoaId = const Value.absent(),
+  }) => ContaBancaria(
+    id: id ?? this.id,
+    nome: nome ?? this.nome,
+    banco: banco.present ? banco.value : this.banco,
+    agencia: agencia.present ? agencia.value : this.agencia,
+    numero: numero.present ? numero.value : this.numero,
+    cor: cor.present ? cor.value : this.cor,
+    tipo: tipo ?? this.tipo,
+    empresa: empresa ?? this.empresa,
+    documento: documento.present ? documento.value : this.documento,
+    saldoInicial: saldoInicial.present ? saldoInicial.value : this.saldoInicial,
+    principal: principal ?? this.principal,
+    pessoaId: pessoaId.present ? pessoaId.value : this.pessoaId,
+  );
+  ContaBancaria copyWithCompanion(ContasBancariasCompanion data) {
+    return ContaBancaria(
+      id: data.id.present ? data.id.value : this.id,
+      nome: data.nome.present ? data.nome.value : this.nome,
+      banco: data.banco.present ? data.banco.value : this.banco,
+      agencia: data.agencia.present ? data.agencia.value : this.agencia,
+      numero: data.numero.present ? data.numero.value : this.numero,
+      cor: data.cor.present ? data.cor.value : this.cor,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      empresa: data.empresa.present ? data.empresa.value : this.empresa,
+      documento: data.documento.present ? data.documento.value : this.documento,
+      saldoInicial: data.saldoInicial.present
+          ? data.saldoInicial.value
+          : this.saldoInicial,
+      principal: data.principal.present ? data.principal.value : this.principal,
+      pessoaId: data.pessoaId.present ? data.pessoaId.value : this.pessoaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContaBancaria(')
+          ..write('id: $id, ')
+          ..write('nome: $nome, ')
+          ..write('banco: $banco, ')
+          ..write('agencia: $agencia, ')
+          ..write('numero: $numero, ')
+          ..write('cor: $cor, ')
+          ..write('tipo: $tipo, ')
+          ..write('empresa: $empresa, ')
+          ..write('documento: $documento, ')
+          ..write('saldoInicial: $saldoInicial, ')
+          ..write('principal: $principal, ')
+          ..write('pessoaId: $pessoaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    nome,
+    banco,
+    agencia,
+    numero,
+    cor,
+    tipo,
+    empresa,
+    documento,
+    saldoInicial,
+    principal,
+    pessoaId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ContaBancaria &&
+          other.id == this.id &&
+          other.nome == this.nome &&
+          other.banco == this.banco &&
+          other.agencia == this.agencia &&
+          other.numero == this.numero &&
+          other.cor == this.cor &&
+          other.tipo == this.tipo &&
+          other.empresa == this.empresa &&
+          other.documento == this.documento &&
+          other.saldoInicial == this.saldoInicial &&
+          other.principal == this.principal &&
+          other.pessoaId == this.pessoaId);
+}
+
+class ContasBancariasCompanion extends UpdateCompanion<ContaBancaria> {
+  final Value<int> id;
+  final Value<String> nome;
+  final Value<String?> banco;
+  final Value<String?> agencia;
+  final Value<String?> numero;
+  final Value<int?> cor;
+  final Value<String> tipo;
+  final Value<bool> empresa;
+  final Value<String?> documento;
+  final Value<int?> saldoInicial;
+  final Value<bool> principal;
+  final Value<int?> pessoaId;
+  const ContasBancariasCompanion({
+    this.id = const Value.absent(),
+    this.nome = const Value.absent(),
+    this.banco = const Value.absent(),
+    this.agencia = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.cor = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.empresa = const Value.absent(),
+    this.documento = const Value.absent(),
+    this.saldoInicial = const Value.absent(),
+    this.principal = const Value.absent(),
+    this.pessoaId = const Value.absent(),
+  });
+  ContasBancariasCompanion.insert({
+    this.id = const Value.absent(),
+    required String nome,
+    this.banco = const Value.absent(),
+    this.agencia = const Value.absent(),
+    this.numero = const Value.absent(),
+    this.cor = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.empresa = const Value.absent(),
+    this.documento = const Value.absent(),
+    this.saldoInicial = const Value.absent(),
+    this.principal = const Value.absent(),
+    this.pessoaId = const Value.absent(),
+  }) : nome = Value(nome);
+  static Insertable<ContaBancaria> custom({
+    Expression<int>? id,
+    Expression<String>? nome,
+    Expression<String>? banco,
+    Expression<String>? agencia,
+    Expression<String>? numero,
+    Expression<int>? cor,
+    Expression<String>? tipo,
+    Expression<bool>? empresa,
+    Expression<String>? documento,
+    Expression<int>? saldoInicial,
+    Expression<bool>? principal,
+    Expression<int>? pessoaId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nome != null) 'nome': nome,
+      if (banco != null) 'banco': banco,
+      if (agencia != null) 'agencia': agencia,
+      if (numero != null) 'numero': numero,
+      if (cor != null) 'cor': cor,
+      if (tipo != null) 'tipo': tipo,
+      if (empresa != null) 'empresa': empresa,
+      if (documento != null) 'documento': documento,
+      if (saldoInicial != null) 'saldo_inicial': saldoInicial,
+      if (principal != null) 'principal': principal,
+      if (pessoaId != null) 'pessoa_id': pessoaId,
+    });
+  }
+
+  ContasBancariasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? nome,
+    Value<String?>? banco,
+    Value<String?>? agencia,
+    Value<String?>? numero,
+    Value<int?>? cor,
+    Value<String>? tipo,
+    Value<bool>? empresa,
+    Value<String?>? documento,
+    Value<int?>? saldoInicial,
+    Value<bool>? principal,
+    Value<int?>? pessoaId,
+  }) {
+    return ContasBancariasCompanion(
+      id: id ?? this.id,
+      nome: nome ?? this.nome,
+      banco: banco ?? this.banco,
+      agencia: agencia ?? this.agencia,
+      numero: numero ?? this.numero,
+      cor: cor ?? this.cor,
+      tipo: tipo ?? this.tipo,
+      empresa: empresa ?? this.empresa,
+      documento: documento ?? this.documento,
+      saldoInicial: saldoInicial ?? this.saldoInicial,
+      principal: principal ?? this.principal,
+      pessoaId: pessoaId ?? this.pessoaId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nome.present) {
+      map['nome'] = Variable<String>(nome.value);
+    }
+    if (banco.present) {
+      map['banco'] = Variable<String>(banco.value);
+    }
+    if (agencia.present) {
+      map['agencia'] = Variable<String>(agencia.value);
+    }
+    if (numero.present) {
+      map['numero'] = Variable<String>(numero.value);
+    }
+    if (cor.present) {
+      map['cor'] = Variable<int>(cor.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(tipo.value);
+    }
+    if (empresa.present) {
+      map['empresa'] = Variable<bool>(empresa.value);
+    }
+    if (documento.present) {
+      map['documento'] = Variable<String>(documento.value);
+    }
+    if (saldoInicial.present) {
+      map['saldo_inicial'] = Variable<int>(saldoInicial.value);
+    }
+    if (principal.present) {
+      map['principal'] = Variable<bool>(principal.value);
+    }
+    if (pessoaId.present) {
+      map['pessoa_id'] = Variable<int>(pessoaId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ContasBancariasCompanion(')
+          ..write('id: $id, ')
+          ..write('nome: $nome, ')
+          ..write('banco: $banco, ')
+          ..write('agencia: $agencia, ')
+          ..write('numero: $numero, ')
+          ..write('cor: $cor, ')
+          ..write('tipo: $tipo, ')
+          ..write('empresa: $empresa, ')
+          ..write('documento: $documento, ')
+          ..write('saldoInicial: $saldoInicial, ')
+          ..write('principal: $principal, ')
+          ..write('pessoaId: $pessoaId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CartoesDeCreditoTable extends CartoesDeCredito
     with TableInfo<$CartoesDeCreditoTable, CartaoDeCredito> {
   @override
@@ -1411,6 +2115,29 @@ class $CartoesDeCreditoTable extends CartoesDeCredito
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _limiteMeta = const VerificationMeta('limite');
+  @override
+  late final GeneratedColumn<int> limite = GeneratedColumn<int>(
+    'limite',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _pessoaIdMeta = const VerificationMeta(
     'pessoaId',
   );
@@ -1432,6 +2159,8 @@ class $CartoesDeCreditoTable extends CartoesDeCredito
     fechamento,
     vencimento,
     cor,
+    limite,
+    contaId,
     pessoaId,
   ];
   @override
@@ -1479,6 +2208,18 @@ class $CartoesDeCreditoTable extends CartoesDeCredito
         cor.isAcceptableOrUnknown(data['cor']!, _corMeta),
       );
     }
+    if (data.containsKey('limite')) {
+      context.handle(
+        _limiteMeta,
+        limite.isAcceptableOrUnknown(data['limite']!, _limiteMeta),
+      );
+    }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
     if (data.containsKey('pessoa_id')) {
       context.handle(
         _pessoaIdMeta,
@@ -1514,6 +2255,14 @@ class $CartoesDeCreditoTable extends CartoesDeCredito
         DriftSqlType.int,
         data['${effectivePrefix}cor'],
       ),
+      limite: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}limite'],
+      ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
       pessoaId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pessoa_id'],
@@ -1533,6 +2282,12 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
   final int fechamento;
   final int vencimento;
   final int? cor;
+
+  /// Limite total do cartão, para saber quanto ainda dá para gastar.
+  final int? limite;
+
+  /// Conta de onde a fatura é debitada.
+  final int? contaId;
   final int? pessoaId;
   const CartaoDeCredito({
     required this.id,
@@ -1540,6 +2295,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
     required this.fechamento,
     required this.vencimento,
     this.cor,
+    this.limite,
+    this.contaId,
     this.pessoaId,
   });
   @override
@@ -1551,6 +2308,12 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
     map['vencimento'] = Variable<int>(vencimento);
     if (!nullToAbsent || cor != null) {
       map['cor'] = Variable<int>(cor);
+    }
+    if (!nullToAbsent || limite != null) {
+      map['limite'] = Variable<int>(limite);
+    }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
     }
     if (!nullToAbsent || pessoaId != null) {
       map['pessoa_id'] = Variable<int>(pessoaId);
@@ -1565,6 +2328,12 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
       fechamento: Value(fechamento),
       vencimento: Value(vencimento),
       cor: cor == null && nullToAbsent ? const Value.absent() : Value(cor),
+      limite: limite == null && nullToAbsent
+          ? const Value.absent()
+          : Value(limite),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
       pessoaId: pessoaId == null && nullToAbsent
           ? const Value.absent()
           : Value(pessoaId),
@@ -1582,6 +2351,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
       fechamento: serializer.fromJson<int>(json['fechamento']),
       vencimento: serializer.fromJson<int>(json['vencimento']),
       cor: serializer.fromJson<int?>(json['cor']),
+      limite: serializer.fromJson<int?>(json['limite']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
       pessoaId: serializer.fromJson<int?>(json['pessoaId']),
     );
   }
@@ -1594,6 +2365,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
       'fechamento': serializer.toJson<int>(fechamento),
       'vencimento': serializer.toJson<int>(vencimento),
       'cor': serializer.toJson<int?>(cor),
+      'limite': serializer.toJson<int?>(limite),
+      'contaId': serializer.toJson<int?>(contaId),
       'pessoaId': serializer.toJson<int?>(pessoaId),
     };
   }
@@ -1604,6 +2377,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
     int? fechamento,
     int? vencimento,
     Value<int?> cor = const Value.absent(),
+    Value<int?> limite = const Value.absent(),
+    Value<int?> contaId = const Value.absent(),
     Value<int?> pessoaId = const Value.absent(),
   }) => CartaoDeCredito(
     id: id ?? this.id,
@@ -1611,6 +2386,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
     fechamento: fechamento ?? this.fechamento,
     vencimento: vencimento ?? this.vencimento,
     cor: cor.present ? cor.value : this.cor,
+    limite: limite.present ? limite.value : this.limite,
+    contaId: contaId.present ? contaId.value : this.contaId,
     pessoaId: pessoaId.present ? pessoaId.value : this.pessoaId,
   );
   CartaoDeCredito copyWithCompanion(CartoesDeCreditoCompanion data) {
@@ -1624,6 +2401,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
           ? data.vencimento.value
           : this.vencimento,
       cor: data.cor.present ? data.cor.value : this.cor,
+      limite: data.limite.present ? data.limite.value : this.limite,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
       pessoaId: data.pessoaId.present ? data.pessoaId.value : this.pessoaId,
     );
   }
@@ -1636,14 +2415,24 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
           ..write('fechamento: $fechamento, ')
           ..write('vencimento: $vencimento, ')
           ..write('cor: $cor, ')
+          ..write('limite: $limite, ')
+          ..write('contaId: $contaId, ')
           ..write('pessoaId: $pessoaId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, nome, fechamento, vencimento, cor, pessoaId);
+  int get hashCode => Object.hash(
+    id,
+    nome,
+    fechamento,
+    vencimento,
+    cor,
+    limite,
+    contaId,
+    pessoaId,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1653,6 +2442,8 @@ class CartaoDeCredito extends DataClass implements Insertable<CartaoDeCredito> {
           other.fechamento == this.fechamento &&
           other.vencimento == this.vencimento &&
           other.cor == this.cor &&
+          other.limite == this.limite &&
+          other.contaId == this.contaId &&
           other.pessoaId == this.pessoaId);
 }
 
@@ -1662,6 +2453,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
   final Value<int> fechamento;
   final Value<int> vencimento;
   final Value<int?> cor;
+  final Value<int?> limite;
+  final Value<int?> contaId;
   final Value<int?> pessoaId;
   const CartoesDeCreditoCompanion({
     this.id = const Value.absent(),
@@ -1669,6 +2462,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
     this.fechamento = const Value.absent(),
     this.vencimento = const Value.absent(),
     this.cor = const Value.absent(),
+    this.limite = const Value.absent(),
+    this.contaId = const Value.absent(),
     this.pessoaId = const Value.absent(),
   });
   CartoesDeCreditoCompanion.insert({
@@ -1677,6 +2472,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
     required int fechamento,
     required int vencimento,
     this.cor = const Value.absent(),
+    this.limite = const Value.absent(),
+    this.contaId = const Value.absent(),
     this.pessoaId = const Value.absent(),
   }) : nome = Value(nome),
        fechamento = Value(fechamento),
@@ -1687,6 +2484,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
     Expression<int>? fechamento,
     Expression<int>? vencimento,
     Expression<int>? cor,
+    Expression<int>? limite,
+    Expression<int>? contaId,
     Expression<int>? pessoaId,
   }) {
     return RawValuesInsertable({
@@ -1695,6 +2494,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
       if (fechamento != null) 'fechamento': fechamento,
       if (vencimento != null) 'vencimento': vencimento,
       if (cor != null) 'cor': cor,
+      if (limite != null) 'limite': limite,
+      if (contaId != null) 'conta_id': contaId,
       if (pessoaId != null) 'pessoa_id': pessoaId,
     });
   }
@@ -1705,6 +2506,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
     Value<int>? fechamento,
     Value<int>? vencimento,
     Value<int?>? cor,
+    Value<int?>? limite,
+    Value<int?>? contaId,
     Value<int?>? pessoaId,
   }) {
     return CartoesDeCreditoCompanion(
@@ -1713,6 +2516,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
       fechamento: fechamento ?? this.fechamento,
       vencimento: vencimento ?? this.vencimento,
       cor: cor ?? this.cor,
+      limite: limite ?? this.limite,
+      contaId: contaId ?? this.contaId,
       pessoaId: pessoaId ?? this.pessoaId,
     );
   }
@@ -1735,6 +2540,12 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
     if (cor.present) {
       map['cor'] = Variable<int>(cor.value);
     }
+    if (limite.present) {
+      map['limite'] = Variable<int>(limite.value);
+    }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
     if (pessoaId.present) {
       map['pessoa_id'] = Variable<int>(pessoaId.value);
     }
@@ -1749,6 +2560,8 @@ class CartoesDeCreditoCompanion extends UpdateCompanion<CartaoDeCredito> {
           ..write('fechamento: $fechamento, ')
           ..write('vencimento: $vencimento, ')
           ..write('cor: $cor, ')
+          ..write('limite: $limite, ')
+          ..write('contaId: $contaId, ')
           ..write('pessoaId: $pessoaId')
           ..write(')'))
         .toString();
@@ -1965,6 +2778,31 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _valorPagoMeta = const VerificationMeta(
+    'valorPago',
+  );
+  @override
+  late final GeneratedColumn<int> valorPago = GeneratedColumn<int>(
+    'valor_pago',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1984,6 +2822,8 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     categoriaId,
     cartaoId,
     valorDigitado,
+    valorPago,
+    contaId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2098,6 +2938,18 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         ),
       );
     }
+    if (data.containsKey('valor_pago')) {
+      context.handle(
+        _valorPagoMeta,
+        valorPago.isAcceptableOrUnknown(data['valor_pago']!, _valorPagoMeta),
+      );
+    }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
     return context;
   }
 
@@ -2183,6 +3035,14 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         DriftSqlType.bool,
         data['${effectivePrefix}valor_digitado'],
       )!,
+      valorPago: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor_pago'],
+      ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
     );
   }
 
@@ -2223,6 +3083,11 @@ class Boleto extends DataClass implements Insertable<Boleto> {
   final int? categoriaId;
   final int? cartaoId;
   final bool valorDigitado;
+
+  /// Quanto saiu de fato da conta. Fica nulo quando é igual ao valor do
+  /// boleto; serve para multa, juros, desconto e pagamento parcial.
+  final int? valorPago;
+  final int? contaId;
   const Boleto({
     required this.id,
     required this.descricao,
@@ -2241,6 +3106,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     this.categoriaId,
     this.cartaoId,
     required this.valorDigitado,
+    this.valorPago,
+    this.contaId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2298,6 +3165,12 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       map['cartao_id'] = Variable<int>(cartaoId);
     }
     map['valor_digitado'] = Variable<bool>(valorDigitado);
+    if (!nullToAbsent || valorPago != null) {
+      map['valor_pago'] = Variable<int>(valorPago);
+    }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
+    }
     return map;
   }
 
@@ -2344,6 +3217,12 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ? const Value.absent()
           : Value(cartaoId),
       valorDigitado: Value(valorDigitado),
+      valorPago: valorPago == null && nullToAbsent
+          ? const Value.absent()
+          : Value(valorPago),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
     );
   }
 
@@ -2372,6 +3251,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       categoriaId: serializer.fromJson<int?>(json['categoriaId']),
       cartaoId: serializer.fromJson<int?>(json['cartaoId']),
       valorDigitado: serializer.fromJson<bool>(json['valorDigitado']),
+      valorPago: serializer.fromJson<int?>(json['valorPago']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
     );
   }
   @override
@@ -2397,6 +3278,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       'categoriaId': serializer.toJson<int?>(categoriaId),
       'cartaoId': serializer.toJson<int?>(cartaoId),
       'valorDigitado': serializer.toJson<bool>(valorDigitado),
+      'valorPago': serializer.toJson<int?>(valorPago),
+      'contaId': serializer.toJson<int?>(contaId),
     };
   }
 
@@ -2418,6 +3301,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     Value<int?> categoriaId = const Value.absent(),
     Value<int?> cartaoId = const Value.absent(),
     bool? valorDigitado,
+    Value<int?> valorPago = const Value.absent(),
+    Value<int?> contaId = const Value.absent(),
   }) => Boleto(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -2444,6 +3329,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     categoriaId: categoriaId.present ? categoriaId.value : this.categoriaId,
     cartaoId: cartaoId.present ? cartaoId.value : this.cartaoId,
     valorDigitado: valorDigitado ?? this.valorDigitado,
+    valorPago: valorPago.present ? valorPago.value : this.valorPago,
+    contaId: contaId.present ? contaId.value : this.contaId,
   );
   Boleto copyWithCompanion(BoletosCompanion data) {
     return Boleto(
@@ -2482,6 +3369,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       valorDigitado: data.valorDigitado.present
           ? data.valorDigitado.value
           : this.valorDigitado,
+      valorPago: data.valorPago.present ? data.valorPago.value : this.valorPago,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
     );
   }
 
@@ -2504,7 +3393,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ..write('competencia: $competencia, ')
           ..write('categoriaId: $categoriaId, ')
           ..write('cartaoId: $cartaoId, ')
-          ..write('valorDigitado: $valorDigitado')
+          ..write('valorDigitado: $valorDigitado, ')
+          ..write('valorPago: $valorPago, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
@@ -2528,6 +3419,8 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     categoriaId,
     cartaoId,
     valorDigitado,
+    valorPago,
+    contaId,
   );
   @override
   bool operator ==(Object other) =>
@@ -2549,7 +3442,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           other.competencia == this.competencia &&
           other.categoriaId == this.categoriaId &&
           other.cartaoId == this.cartaoId &&
-          other.valorDigitado == this.valorDigitado);
+          other.valorDigitado == this.valorDigitado &&
+          other.valorPago == this.valorPago &&
+          other.contaId == this.contaId);
 }
 
 class BoletosCompanion extends UpdateCompanion<Boleto> {
@@ -2570,6 +3465,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
   final Value<int?> categoriaId;
   final Value<int?> cartaoId;
   final Value<bool> valorDigitado;
+  final Value<int?> valorPago;
+  final Value<int?> contaId;
   const BoletosCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -2588,6 +3485,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.categoriaId = const Value.absent(),
     this.cartaoId = const Value.absent(),
     this.valorDigitado = const Value.absent(),
+    this.valorPago = const Value.absent(),
+    this.contaId = const Value.absent(),
   });
   BoletosCompanion.insert({
     this.id = const Value.absent(),
@@ -2607,6 +3506,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.categoriaId = const Value.absent(),
     this.cartaoId = const Value.absent(),
     this.valorDigitado = const Value.absent(),
+    this.valorPago = const Value.absent(),
+    this.contaId = const Value.absent(),
   }) : descricao = Value(descricao),
        vencimento = Value(vencimento),
        quemArca = Value(quemArca);
@@ -2628,6 +3529,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Expression<int>? categoriaId,
     Expression<int>? cartaoId,
     Expression<bool>? valorDigitado,
+    Expression<int>? valorPago,
+    Expression<int>? contaId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2647,6 +3550,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       if (categoriaId != null) 'categoria_id': categoriaId,
       if (cartaoId != null) 'cartao_id': cartaoId,
       if (valorDigitado != null) 'valor_digitado': valorDigitado,
+      if (valorPago != null) 'valor_pago': valorPago,
+      if (contaId != null) 'conta_id': contaId,
     });
   }
 
@@ -2668,6 +3573,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Value<int?>? categoriaId,
     Value<int?>? cartaoId,
     Value<bool>? valorDigitado,
+    Value<int?>? valorPago,
+    Value<int?>? contaId,
   }) {
     return BoletosCompanion(
       id: id ?? this.id,
@@ -2687,6 +3594,8 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       categoriaId: categoriaId ?? this.categoriaId,
       cartaoId: cartaoId ?? this.cartaoId,
       valorDigitado: valorDigitado ?? this.valorDigitado,
+      valorPago: valorPago ?? this.valorPago,
+      contaId: contaId ?? this.contaId,
     );
   }
 
@@ -2752,6 +3661,12 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     if (valorDigitado.present) {
       map['valor_digitado'] = Variable<bool>(valorDigitado.value);
     }
+    if (valorPago.present) {
+      map['valor_pago'] = Variable<int>(valorPago.value);
+    }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
     return map;
   }
 
@@ -2774,7 +3689,9 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
           ..write('competencia: $competencia, ')
           ..write('categoriaId: $categoriaId, ')
           ..write('cartaoId: $cartaoId, ')
-          ..write('valorDigitado: $valorDigitado')
+          ..write('valorDigitado: $valorDigitado, ')
+          ..write('valorPago: $valorPago, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
@@ -3169,6 +4086,31 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
       'REFERENCES cartoes_de_credito (id) ON DELETE SET NULL',
     ),
   );
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _estornoDeIdMeta = const VerificationMeta(
+    'estornoDeId',
+  );
+  @override
+  late final GeneratedColumn<int> estornoDeId = GeneratedColumn<int>(
+    'estorno_de_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -3181,6 +4123,8 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
     categoriaId,
     grupoId,
     cartaoId,
+    contaId,
+    estornoDeId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3258,6 +4202,21 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         cartaoId.isAcceptableOrUnknown(data['cartao_id']!, _cartaoIdMeta),
       );
     }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
+    if (data.containsKey('estorno_de_id')) {
+      context.handle(
+        _estornoDeIdMeta,
+        estornoDeId.isAcceptableOrUnknown(
+          data['estorno_de_id']!,
+          _estornoDeIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3309,6 +4268,14 @@ class $ComprasTable extends Compras with TableInfo<$ComprasTable, Compra> {
         DriftSqlType.int,
         data['${effectivePrefix}cartao_id'],
       ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
+      estornoDeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}estorno_de_id'],
+      ),
     );
   }
 
@@ -3332,6 +4299,12 @@ class Compra extends DataClass implements Insertable<Compra> {
   final int? categoriaId;
   final int? grupoId;
   final int? cartaoId;
+  final int? contaId;
+
+  /// Compra de onde este estorno saiu. Sem chave estrangeira de propósito: a
+  /// restauração do backup e a sincronização gravam as compras em qualquer
+  /// ordem, e um estorno não deve sumir junto com a compra apagada.
+  final int? estornoDeId;
   const Compra({
     required this.id,
     required this.descricao,
@@ -3343,6 +4316,8 @@ class Compra extends DataClass implements Insertable<Compra> {
     this.categoriaId,
     this.grupoId,
     this.cartaoId,
+    this.contaId,
+    this.estornoDeId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3369,6 +4344,12 @@ class Compra extends DataClass implements Insertable<Compra> {
     if (!nullToAbsent || cartaoId != null) {
       map['cartao_id'] = Variable<int>(cartaoId);
     }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
+    }
+    if (!nullToAbsent || estornoDeId != null) {
+      map['estorno_de_id'] = Variable<int>(estornoDeId);
+    }
     return map;
   }
 
@@ -3392,6 +4373,12 @@ class Compra extends DataClass implements Insertable<Compra> {
       cartaoId: cartaoId == null && nullToAbsent
           ? const Value.absent()
           : Value(cartaoId),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
+      estornoDeId: estornoDeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(estornoDeId),
     );
   }
 
@@ -3413,6 +4400,8 @@ class Compra extends DataClass implements Insertable<Compra> {
       categoriaId: serializer.fromJson<int?>(json['categoriaId']),
       grupoId: serializer.fromJson<int?>(json['grupoId']),
       cartaoId: serializer.fromJson<int?>(json['cartaoId']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
+      estornoDeId: serializer.fromJson<int?>(json['estornoDeId']),
     );
   }
   @override
@@ -3429,6 +4418,8 @@ class Compra extends DataClass implements Insertable<Compra> {
       'categoriaId': serializer.toJson<int?>(categoriaId),
       'grupoId': serializer.toJson<int?>(grupoId),
       'cartaoId': serializer.toJson<int?>(cartaoId),
+      'contaId': serializer.toJson<int?>(contaId),
+      'estornoDeId': serializer.toJson<int?>(estornoDeId),
     };
   }
 
@@ -3443,6 +4434,8 @@ class Compra extends DataClass implements Insertable<Compra> {
     Value<int?> categoriaId = const Value.absent(),
     Value<int?> grupoId = const Value.absent(),
     Value<int?> cartaoId = const Value.absent(),
+    Value<int?> contaId = const Value.absent(),
+    Value<int?> estornoDeId = const Value.absent(),
   }) => Compra(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -3456,6 +4449,8 @@ class Compra extends DataClass implements Insertable<Compra> {
     categoriaId: categoriaId.present ? categoriaId.value : this.categoriaId,
     grupoId: grupoId.present ? grupoId.value : this.grupoId,
     cartaoId: cartaoId.present ? cartaoId.value : this.cartaoId,
+    contaId: contaId.present ? contaId.value : this.contaId,
+    estornoDeId: estornoDeId.present ? estornoDeId.value : this.estornoDeId,
   );
   Compra copyWithCompanion(ComprasCompanion data) {
     return Compra(
@@ -3479,6 +4474,10 @@ class Compra extends DataClass implements Insertable<Compra> {
           : this.categoriaId,
       grupoId: data.grupoId.present ? data.grupoId.value : this.grupoId,
       cartaoId: data.cartaoId.present ? data.cartaoId.value : this.cartaoId,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
+      estornoDeId: data.estornoDeId.present
+          ? data.estornoDeId.value
+          : this.estornoDeId,
     );
   }
 
@@ -3494,7 +4493,9 @@ class Compra extends DataClass implements Insertable<Compra> {
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('categoriaId: $categoriaId, ')
           ..write('grupoId: $grupoId, ')
-          ..write('cartaoId: $cartaoId')
+          ..write('cartaoId: $cartaoId, ')
+          ..write('contaId: $contaId, ')
+          ..write('estornoDeId: $estornoDeId')
           ..write(')'))
         .toString();
   }
@@ -3511,6 +4512,8 @@ class Compra extends DataClass implements Insertable<Compra> {
     categoriaId,
     grupoId,
     cartaoId,
+    contaId,
+    estornoDeId,
   );
   @override
   bool operator ==(Object other) =>
@@ -3525,7 +4528,9 @@ class Compra extends DataClass implements Insertable<Compra> {
           other.ultimaCompetencia == this.ultimaCompetencia &&
           other.categoriaId == this.categoriaId &&
           other.grupoId == this.grupoId &&
-          other.cartaoId == this.cartaoId);
+          other.cartaoId == this.cartaoId &&
+          other.contaId == this.contaId &&
+          other.estornoDeId == this.estornoDeId);
 }
 
 class ComprasCompanion extends UpdateCompanion<Compra> {
@@ -3539,6 +4544,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
   final Value<int?> categoriaId;
   final Value<int?> grupoId;
   final Value<int?> cartaoId;
+  final Value<int?> contaId;
+  final Value<int?> estornoDeId;
   const ComprasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -3550,6 +4557,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     this.categoriaId = const Value.absent(),
     this.grupoId = const Value.absent(),
     this.cartaoId = const Value.absent(),
+    this.contaId = const Value.absent(),
+    this.estornoDeId = const Value.absent(),
   });
   ComprasCompanion.insert({
     this.id = const Value.absent(),
@@ -3562,6 +4571,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     this.categoriaId = const Value.absent(),
     this.grupoId = const Value.absent(),
     this.cartaoId = const Value.absent(),
+    this.contaId = const Value.absent(),
+    this.estornoDeId = const Value.absent(),
   }) : descricao = Value(descricao),
        dataCompra = Value(dataCompra),
        valorTotal = Value(valorTotal);
@@ -3576,6 +4587,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Expression<int>? categoriaId,
     Expression<int>? grupoId,
     Expression<int>? cartaoId,
+    Expression<int>? contaId,
+    Expression<int>? estornoDeId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3588,6 +4601,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       if (categoriaId != null) 'categoria_id': categoriaId,
       if (grupoId != null) 'grupo_id': grupoId,
       if (cartaoId != null) 'cartao_id': cartaoId,
+      if (contaId != null) 'conta_id': contaId,
+      if (estornoDeId != null) 'estorno_de_id': estornoDeId,
     });
   }
 
@@ -3602,6 +4617,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     Value<int?>? categoriaId,
     Value<int?>? grupoId,
     Value<int?>? cartaoId,
+    Value<int?>? contaId,
+    Value<int?>? estornoDeId,
   }) {
     return ComprasCompanion(
       id: id ?? this.id,
@@ -3614,6 +4631,8 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
       categoriaId: categoriaId ?? this.categoriaId,
       grupoId: grupoId ?? this.grupoId,
       cartaoId: cartaoId ?? this.cartaoId,
+      contaId: contaId ?? this.contaId,
+      estornoDeId: estornoDeId ?? this.estornoDeId,
     );
   }
 
@@ -3652,6 +4671,12 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
     if (cartaoId.present) {
       map['cartao_id'] = Variable<int>(cartaoId.value);
     }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
+    if (estornoDeId.present) {
+      map['estorno_de_id'] = Variable<int>(estornoDeId.value);
+    }
     return map;
   }
 
@@ -3667,7 +4692,9 @@ class ComprasCompanion extends UpdateCompanion<Compra> {
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('categoriaId: $categoriaId, ')
           ..write('grupoId: $grupoId, ')
-          ..write('cartaoId: $cartaoId')
+          ..write('cartaoId: $cartaoId, ')
+          ..write('contaId: $contaId, ')
+          ..write('estornoDeId: $estornoDeId')
           ..write(')'))
         .toString();
   }
@@ -4491,8 +5518,28 @@ class $RecebimentosTable extends Recebimentos
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<DateTime>($RecebimentosTable.$converterrecebidoEm);
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, cobrancaId, valor, recebidoEm];
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cobrancaId,
+    valor,
+    recebidoEm,
+    contaId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4524,6 +5571,12 @@ class $RecebimentosTable extends Recebimentos
     } else if (isInserting) {
       context.missing(_valorMeta);
     }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
     return context;
   }
 
@@ -4551,6 +5604,10 @@ class $RecebimentosTable extends Recebimentos
           data['${effectivePrefix}recebido_em'],
         )!,
       ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
     );
   }
 
@@ -4568,11 +5625,15 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
   final int cobrancaId;
   final int valor;
   final DateTime recebidoEm;
+
+  /// Conta em que o dinheiro caiu de volta.
+  final int? contaId;
   const Recebimento({
     required this.id,
     required this.cobrancaId,
     required this.valor,
     required this.recebidoEm,
+    this.contaId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4585,6 +5646,9 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
         $RecebimentosTable.$converterrecebidoEm.toSql(recebidoEm),
       );
     }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
+    }
     return map;
   }
 
@@ -4594,6 +5658,9 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
       cobrancaId: Value(cobrancaId),
       valor: Value(valor),
       recebidoEm: Value(recebidoEm),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
     );
   }
 
@@ -4607,6 +5674,7 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
       cobrancaId: serializer.fromJson<int>(json['cobrancaId']),
       valor: serializer.fromJson<int>(json['valor']),
       recebidoEm: serializer.fromJson<DateTime>(json['recebidoEm']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
     );
   }
   @override
@@ -4617,6 +5685,7 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
       'cobrancaId': serializer.toJson<int>(cobrancaId),
       'valor': serializer.toJson<int>(valor),
       'recebidoEm': serializer.toJson<DateTime>(recebidoEm),
+      'contaId': serializer.toJson<int?>(contaId),
     };
   }
 
@@ -4625,11 +5694,13 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
     int? cobrancaId,
     int? valor,
     DateTime? recebidoEm,
+    Value<int?> contaId = const Value.absent(),
   }) => Recebimento(
     id: id ?? this.id,
     cobrancaId: cobrancaId ?? this.cobrancaId,
     valor: valor ?? this.valor,
     recebidoEm: recebidoEm ?? this.recebidoEm,
+    contaId: contaId.present ? contaId.value : this.contaId,
   );
   Recebimento copyWithCompanion(RecebimentosCompanion data) {
     return Recebimento(
@@ -4641,6 +5712,7 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
       recebidoEm: data.recebidoEm.present
           ? data.recebidoEm.value
           : this.recebidoEm,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
     );
   }
 
@@ -4650,13 +5722,14 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
           ..write('id: $id, ')
           ..write('cobrancaId: $cobrancaId, ')
           ..write('valor: $valor, ')
-          ..write('recebidoEm: $recebidoEm')
+          ..write('recebidoEm: $recebidoEm, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, cobrancaId, valor, recebidoEm);
+  int get hashCode => Object.hash(id, cobrancaId, valor, recebidoEm, contaId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4664,7 +5737,8 @@ class Recebimento extends DataClass implements Insertable<Recebimento> {
           other.id == this.id &&
           other.cobrancaId == this.cobrancaId &&
           other.valor == this.valor &&
-          other.recebidoEm == this.recebidoEm);
+          other.recebidoEm == this.recebidoEm &&
+          other.contaId == this.contaId);
 }
 
 class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
@@ -4672,17 +5746,20 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
   final Value<int> cobrancaId;
   final Value<int> valor;
   final Value<DateTime> recebidoEm;
+  final Value<int?> contaId;
   const RecebimentosCompanion({
     this.id = const Value.absent(),
     this.cobrancaId = const Value.absent(),
     this.valor = const Value.absent(),
     this.recebidoEm = const Value.absent(),
+    this.contaId = const Value.absent(),
   });
   RecebimentosCompanion.insert({
     this.id = const Value.absent(),
     required int cobrancaId,
     required int valor,
     required DateTime recebidoEm,
+    this.contaId = const Value.absent(),
   }) : cobrancaId = Value(cobrancaId),
        valor = Value(valor),
        recebidoEm = Value(recebidoEm);
@@ -4691,12 +5768,14 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
     Expression<int>? cobrancaId,
     Expression<int>? valor,
     Expression<String>? recebidoEm,
+    Expression<int>? contaId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (cobrancaId != null) 'cobranca_id': cobrancaId,
       if (valor != null) 'valor': valor,
       if (recebidoEm != null) 'recebido_em': recebidoEm,
+      if (contaId != null) 'conta_id': contaId,
     });
   }
 
@@ -4705,12 +5784,14 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
     Value<int>? cobrancaId,
     Value<int>? valor,
     Value<DateTime>? recebidoEm,
+    Value<int?>? contaId,
   }) {
     return RecebimentosCompanion(
       id: id ?? this.id,
       cobrancaId: cobrancaId ?? this.cobrancaId,
       valor: valor ?? this.valor,
       recebidoEm: recebidoEm ?? this.recebidoEm,
+      contaId: contaId ?? this.contaId,
     );
   }
 
@@ -4731,6 +5812,9 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
         $RecebimentosTable.$converterrecebidoEm.toSql(recebidoEm.value),
       );
     }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
     return map;
   }
 
@@ -4740,7 +5824,424 @@ class RecebimentosCompanion extends UpdateCompanion<Recebimento> {
           ..write('id: $id, ')
           ..write('cobrancaId: $cobrancaId, ')
           ..write('valor: $valor, ')
-          ..write('recebidoEm: $recebidoEm')
+          ..write('recebidoEm: $recebidoEm, ')
+          ..write('contaId: $contaId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TransferenciasTable extends Transferencias
+    with TableInfo<$TransferenciasTable, TransferenciaDeConta> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TransferenciasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _deContaIdMeta = const VerificationMeta(
+    'deContaId',
+  );
+  @override
+  late final GeneratedColumn<int> deContaId = GeneratedColumn<int>(
+    'de_conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _paraContaIdMeta = const VerificationMeta(
+    'paraContaId',
+  );
+  @override
+  late final GeneratedColumn<int> paraContaId = GeneratedColumn<int>(
+    'para_conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<int> valor = GeneratedColumn<int>(
+    'valor',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, String> data =
+      GeneratedColumn<String>(
+        'data',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($TransferenciasTable.$converterdata);
+  static const VerificationMeta _observacaoMeta = const VerificationMeta(
+    'observacao',
+  );
+  @override
+  late final GeneratedColumn<String> observacao = GeneratedColumn<String>(
+    'observacao',
+    aliasedName,
+    true,
+    additionalChecks: GeneratedColumn.checkTextLength(maxTextLength: 120),
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    deContaId,
+    paraContaId,
+    valor,
+    data,
+    observacao,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'transferencias';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TransferenciaDeConta> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('de_conta_id')) {
+      context.handle(
+        _deContaIdMeta,
+        deContaId.isAcceptableOrUnknown(data['de_conta_id']!, _deContaIdMeta),
+      );
+    }
+    if (data.containsKey('para_conta_id')) {
+      context.handle(
+        _paraContaIdMeta,
+        paraContaId.isAcceptableOrUnknown(
+          data['para_conta_id']!,
+          _paraContaIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+        _valorMeta,
+        valor.isAcceptableOrUnknown(data['valor']!, _valorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('observacao')) {
+      context.handle(
+        _observacaoMeta,
+        observacao.isAcceptableOrUnknown(data['observacao']!, _observacaoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TransferenciaDeConta map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TransferenciaDeConta(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      deContaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}de_conta_id'],
+      ),
+      paraContaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}para_conta_id'],
+      ),
+      valor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valor'],
+      )!,
+      data: $TransferenciasTable.$converterdata.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}data'],
+        )!,
+      ),
+      observacao: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}observacao'],
+      ),
+    );
+  }
+
+  @override
+  $TransferenciasTable createAlias(String alias) {
+    return $TransferenciasTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, String> $converterdata = const ConversorDia();
+}
+
+class TransferenciaDeConta extends DataClass
+    implements Insertable<TransferenciaDeConta> {
+  final int id;
+  final int? deContaId;
+  final int? paraContaId;
+  final int valor;
+  final DateTime data;
+  final String? observacao;
+  const TransferenciaDeConta({
+    required this.id,
+    this.deContaId,
+    this.paraContaId,
+    required this.valor,
+    required this.data,
+    this.observacao,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || deContaId != null) {
+      map['de_conta_id'] = Variable<int>(deContaId);
+    }
+    if (!nullToAbsent || paraContaId != null) {
+      map['para_conta_id'] = Variable<int>(paraContaId);
+    }
+    map['valor'] = Variable<int>(valor);
+    {
+      map['data'] = Variable<String>(
+        $TransferenciasTable.$converterdata.toSql(data),
+      );
+    }
+    if (!nullToAbsent || observacao != null) {
+      map['observacao'] = Variable<String>(observacao);
+    }
+    return map;
+  }
+
+  TransferenciasCompanion toCompanion(bool nullToAbsent) {
+    return TransferenciasCompanion(
+      id: Value(id),
+      deContaId: deContaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deContaId),
+      paraContaId: paraContaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paraContaId),
+      valor: Value(valor),
+      data: Value(data),
+      observacao: observacao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacao),
+    );
+  }
+
+  factory TransferenciaDeConta.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TransferenciaDeConta(
+      id: serializer.fromJson<int>(json['id']),
+      deContaId: serializer.fromJson<int?>(json['deContaId']),
+      paraContaId: serializer.fromJson<int?>(json['paraContaId']),
+      valor: serializer.fromJson<int>(json['valor']),
+      data: serializer.fromJson<DateTime>(json['data']),
+      observacao: serializer.fromJson<String?>(json['observacao']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'deContaId': serializer.toJson<int?>(deContaId),
+      'paraContaId': serializer.toJson<int?>(paraContaId),
+      'valor': serializer.toJson<int>(valor),
+      'data': serializer.toJson<DateTime>(data),
+      'observacao': serializer.toJson<String?>(observacao),
+    };
+  }
+
+  TransferenciaDeConta copyWith({
+    int? id,
+    Value<int?> deContaId = const Value.absent(),
+    Value<int?> paraContaId = const Value.absent(),
+    int? valor,
+    DateTime? data,
+    Value<String?> observacao = const Value.absent(),
+  }) => TransferenciaDeConta(
+    id: id ?? this.id,
+    deContaId: deContaId.present ? deContaId.value : this.deContaId,
+    paraContaId: paraContaId.present ? paraContaId.value : this.paraContaId,
+    valor: valor ?? this.valor,
+    data: data ?? this.data,
+    observacao: observacao.present ? observacao.value : this.observacao,
+  );
+  TransferenciaDeConta copyWithCompanion(TransferenciasCompanion data) {
+    return TransferenciaDeConta(
+      id: data.id.present ? data.id.value : this.id,
+      deContaId: data.deContaId.present ? data.deContaId.value : this.deContaId,
+      paraContaId: data.paraContaId.present
+          ? data.paraContaId.value
+          : this.paraContaId,
+      valor: data.valor.present ? data.valor.value : this.valor,
+      data: data.data.present ? data.data.value : this.data,
+      observacao: data.observacao.present
+          ? data.observacao.value
+          : this.observacao,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferenciaDeConta(')
+          ..write('id: $id, ')
+          ..write('deContaId: $deContaId, ')
+          ..write('paraContaId: $paraContaId, ')
+          ..write('valor: $valor, ')
+          ..write('data: $data, ')
+          ..write('observacao: $observacao')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, deContaId, paraContaId, valor, data, observacao);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TransferenciaDeConta &&
+          other.id == this.id &&
+          other.deContaId == this.deContaId &&
+          other.paraContaId == this.paraContaId &&
+          other.valor == this.valor &&
+          other.data == this.data &&
+          other.observacao == this.observacao);
+}
+
+class TransferenciasCompanion extends UpdateCompanion<TransferenciaDeConta> {
+  final Value<int> id;
+  final Value<int?> deContaId;
+  final Value<int?> paraContaId;
+  final Value<int> valor;
+  final Value<DateTime> data;
+  final Value<String?> observacao;
+  const TransferenciasCompanion({
+    this.id = const Value.absent(),
+    this.deContaId = const Value.absent(),
+    this.paraContaId = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.data = const Value.absent(),
+    this.observacao = const Value.absent(),
+  });
+  TransferenciasCompanion.insert({
+    this.id = const Value.absent(),
+    this.deContaId = const Value.absent(),
+    this.paraContaId = const Value.absent(),
+    required int valor,
+    required DateTime data,
+    this.observacao = const Value.absent(),
+  }) : valor = Value(valor),
+       data = Value(data);
+  static Insertable<TransferenciaDeConta> custom({
+    Expression<int>? id,
+    Expression<int>? deContaId,
+    Expression<int>? paraContaId,
+    Expression<int>? valor,
+    Expression<String>? data,
+    Expression<String>? observacao,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deContaId != null) 'de_conta_id': deContaId,
+      if (paraContaId != null) 'para_conta_id': paraContaId,
+      if (valor != null) 'valor': valor,
+      if (data != null) 'data': data,
+      if (observacao != null) 'observacao': observacao,
+    });
+  }
+
+  TransferenciasCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? deContaId,
+    Value<int?>? paraContaId,
+    Value<int>? valor,
+    Value<DateTime>? data,
+    Value<String?>? observacao,
+  }) {
+    return TransferenciasCompanion(
+      id: id ?? this.id,
+      deContaId: deContaId ?? this.deContaId,
+      paraContaId: paraContaId ?? this.paraContaId,
+      valor: valor ?? this.valor,
+      data: data ?? this.data,
+      observacao: observacao ?? this.observacao,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (deContaId.present) {
+      map['de_conta_id'] = Variable<int>(deContaId.value);
+    }
+    if (paraContaId.present) {
+      map['para_conta_id'] = Variable<int>(paraContaId.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<int>(valor.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(
+        $TransferenciasTable.$converterdata.toSql(data.value),
+      );
+    }
+    if (observacao.present) {
+      map['observacao'] = Variable<String>(observacao.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TransferenciasCompanion(')
+          ..write('id: $id, ')
+          ..write('deContaId: $deContaId, ')
+          ..write('paraContaId: $paraContaId, ')
+          ..write('valor: $valor, ')
+          ..write('data: $data, ')
+          ..write('observacao: $observacao')
           ..write(')'))
         .toString();
   }
@@ -5314,6 +6815,20 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<DateTime?>($EntradasTable.$converterrecebidoEmn);
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
+  @override
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5326,6 +6841,7 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
     serieId,
     frequencia,
     recebidoEm,
+    contaId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5377,6 +6893,12 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
       context.handle(
         _serieIdMeta,
         serieId.isAcceptableOrUnknown(data['serie_id']!, _serieIdMeta),
+      );
+    }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
       );
     }
     return context;
@@ -5436,6 +6958,10 @@ class $EntradasTable extends Entradas with TableInfo<$EntradasTable, Entrada> {
           data['${effectivePrefix}recebido_em'],
         ),
       ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
     );
   }
 
@@ -5466,6 +6992,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
   final int? serieId;
   final Frequencia frequencia;
   final DateTime? recebidoEm;
+  final int? contaId;
   const Entrada({
     required this.id,
     required this.descricao,
@@ -5477,6 +7004,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     this.serieId,
     required this.frequencia,
     this.recebidoEm,
+    this.contaId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5507,6 +7035,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         $EntradasTable.$converterrecebidoEmn.toSql(recebidoEm),
       );
     }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
+    }
     return map;
   }
 
@@ -5528,6 +7059,9 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       recebidoEm: recebidoEm == null && nullToAbsent
           ? const Value.absent()
           : Value(recebidoEm),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
     );
   }
 
@@ -5553,6 +7087,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         serializer.fromJson<String>(json['frequencia']),
       ),
       recebidoEm: serializer.fromJson<DateTime?>(json['recebidoEm']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
     );
   }
   @override
@@ -5573,6 +7108,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
         $EntradasTable.$converterfrequencia.toJson(frequencia),
       ),
       'recebidoEm': serializer.toJson<DateTime?>(recebidoEm),
+      'contaId': serializer.toJson<int?>(contaId),
     };
   }
 
@@ -5587,6 +7123,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     Value<int?> serieId = const Value.absent(),
     Frequencia? frequencia,
     Value<DateTime?> recebidoEm = const Value.absent(),
+    Value<int?> contaId = const Value.absent(),
   }) => Entrada(
     id: id ?? this.id,
     descricao: descricao ?? this.descricao,
@@ -5600,6 +7137,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     serieId: serieId.present ? serieId.value : this.serieId,
     frequencia: frequencia ?? this.frequencia,
     recebidoEm: recebidoEm.present ? recebidoEm.value : this.recebidoEm,
+    contaId: contaId.present ? contaId.value : this.contaId,
   );
   Entrada copyWithCompanion(EntradasCompanion data) {
     return Entrada(
@@ -5619,6 +7157,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
       recebidoEm: data.recebidoEm.present
           ? data.recebidoEm.value
           : this.recebidoEm,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
     );
   }
 
@@ -5634,7 +7173,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('serieId: $serieId, ')
           ..write('frequencia: $frequencia, ')
-          ..write('recebidoEm: $recebidoEm')
+          ..write('recebidoEm: $recebidoEm, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
@@ -5651,6 +7191,7 @@ class Entrada extends DataClass implements Insertable<Entrada> {
     serieId,
     frequencia,
     recebidoEm,
+    contaId,
   );
   @override
   bool operator ==(Object other) =>
@@ -5665,7 +7206,8 @@ class Entrada extends DataClass implements Insertable<Entrada> {
           other.ultimaCompetencia == this.ultimaCompetencia &&
           other.serieId == this.serieId &&
           other.frequencia == this.frequencia &&
-          other.recebidoEm == this.recebidoEm);
+          other.recebidoEm == this.recebidoEm &&
+          other.contaId == this.contaId);
 }
 
 class EntradasCompanion extends UpdateCompanion<Entrada> {
@@ -5679,6 +7221,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
   final Value<int?> serieId;
   final Value<Frequencia> frequencia;
   final Value<DateTime?> recebidoEm;
+  final Value<int?> contaId;
   const EntradasCompanion({
     this.id = const Value.absent(),
     this.descricao = const Value.absent(),
@@ -5690,6 +7233,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.serieId = const Value.absent(),
     this.frequencia = const Value.absent(),
     this.recebidoEm = const Value.absent(),
+    this.contaId = const Value.absent(),
   });
   EntradasCompanion.insert({
     this.id = const Value.absent(),
@@ -5702,6 +7246,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     this.serieId = const Value.absent(),
     this.frequencia = const Value.absent(),
     this.recebidoEm = const Value.absent(),
+    this.contaId = const Value.absent(),
   }) : descricao = Value(descricao),
        valor = Value(valor),
        data = Value(data);
@@ -5716,6 +7261,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Expression<int>? serieId,
     Expression<String>? frequencia,
     Expression<String>? recebidoEm,
+    Expression<int>? contaId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5728,6 +7274,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       if (serieId != null) 'serie_id': serieId,
       if (frequencia != null) 'frequencia': frequencia,
       if (recebidoEm != null) 'recebido_em': recebidoEm,
+      if (contaId != null) 'conta_id': contaId,
     });
   }
 
@@ -5742,6 +7289,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
     Value<int?>? serieId,
     Value<Frequencia>? frequencia,
     Value<DateTime?>? recebidoEm,
+    Value<int?>? contaId,
   }) {
     return EntradasCompanion(
       id: id ?? this.id,
@@ -5754,6 +7302,7 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
       serieId: serieId ?? this.serieId,
       frequencia: frequencia ?? this.frequencia,
       recebidoEm: recebidoEm ?? this.recebidoEm,
+      contaId: contaId ?? this.contaId,
     );
   }
 
@@ -5798,6 +7347,9 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
         $EntradasTable.$converterrecebidoEmn.toSql(recebidoEm.value),
       );
     }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
     return map;
   }
 
@@ -5813,7 +7365,8 @@ class EntradasCompanion extends UpdateCompanion<Entrada> {
           ..write('ultimaCompetencia: $ultimaCompetencia, ')
           ..write('serieId: $serieId, ')
           ..write('frequencia: $frequencia, ')
-          ..write('recebidoEm: $recebidoEm')
+          ..write('recebidoEm: $recebidoEm, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
@@ -6838,8 +8391,22 @@ class $MovimentosDeReservaTable extends MovimentosDeReserva
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       ).withConverter<DateTime>($MovimentosDeReservaTable.$converterdata);
+  static const VerificationMeta _contaIdMeta = const VerificationMeta(
+    'contaId',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, reservaId, valor, data];
+  late final GeneratedColumn<int> contaId = GeneratedColumn<int>(
+    'conta_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES contas_bancarias (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, reservaId, valor, data, contaId];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -6871,6 +8438,12 @@ class $MovimentosDeReservaTable extends MovimentosDeReserva
     } else if (isInserting) {
       context.missing(_valorMeta);
     }
+    if (data.containsKey('conta_id')) {
+      context.handle(
+        _contaIdMeta,
+        contaId.isAcceptableOrUnknown(data['conta_id']!, _contaIdMeta),
+      );
+    }
     return context;
   }
 
@@ -6898,6 +8471,10 @@ class $MovimentosDeReservaTable extends MovimentosDeReserva
           data['${effectivePrefix}data'],
         )!,
       ),
+      contaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conta_id'],
+      ),
     );
   }
 
@@ -6915,11 +8492,16 @@ class MovimentoDeReserva extends DataClass
   final int reservaId;
   final int valor;
   final DateTime data;
+
+  /// Conta de onde o dinheiro saiu para ser guardado (ou para onde voltou na
+  /// retirada). Sem ela a reserva cresce sem que nenhuma conta diminua.
+  final int? contaId;
   const MovimentoDeReserva({
     required this.id,
     required this.reservaId,
     required this.valor,
     required this.data,
+    this.contaId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6932,6 +8514,9 @@ class MovimentoDeReserva extends DataClass
         $MovimentosDeReservaTable.$converterdata.toSql(data),
       );
     }
+    if (!nullToAbsent || contaId != null) {
+      map['conta_id'] = Variable<int>(contaId);
+    }
     return map;
   }
 
@@ -6941,6 +8526,9 @@ class MovimentoDeReserva extends DataClass
       reservaId: Value(reservaId),
       valor: Value(valor),
       data: Value(data),
+      contaId: contaId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contaId),
     );
   }
 
@@ -6954,6 +8542,7 @@ class MovimentoDeReserva extends DataClass
       reservaId: serializer.fromJson<int>(json['reservaId']),
       valor: serializer.fromJson<int>(json['valor']),
       data: serializer.fromJson<DateTime>(json['data']),
+      contaId: serializer.fromJson<int?>(json['contaId']),
     );
   }
   @override
@@ -6964,6 +8553,7 @@ class MovimentoDeReserva extends DataClass
       'reservaId': serializer.toJson<int>(reservaId),
       'valor': serializer.toJson<int>(valor),
       'data': serializer.toJson<DateTime>(data),
+      'contaId': serializer.toJson<int?>(contaId),
     };
   }
 
@@ -6972,11 +8562,13 @@ class MovimentoDeReserva extends DataClass
     int? reservaId,
     int? valor,
     DateTime? data,
+    Value<int?> contaId = const Value.absent(),
   }) => MovimentoDeReserva(
     id: id ?? this.id,
     reservaId: reservaId ?? this.reservaId,
     valor: valor ?? this.valor,
     data: data ?? this.data,
+    contaId: contaId.present ? contaId.value : this.contaId,
   );
   MovimentoDeReserva copyWithCompanion(MovimentosDeReservaCompanion data) {
     return MovimentoDeReserva(
@@ -6984,6 +8576,7 @@ class MovimentoDeReserva extends DataClass
       reservaId: data.reservaId.present ? data.reservaId.value : this.reservaId,
       valor: data.valor.present ? data.valor.value : this.valor,
       data: data.data.present ? data.data.value : this.data,
+      contaId: data.contaId.present ? data.contaId.value : this.contaId,
     );
   }
 
@@ -6993,13 +8586,14 @@ class MovimentoDeReserva extends DataClass
           ..write('id: $id, ')
           ..write('reservaId: $reservaId, ')
           ..write('valor: $valor, ')
-          ..write('data: $data')
+          ..write('data: $data, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, reservaId, valor, data);
+  int get hashCode => Object.hash(id, reservaId, valor, data, contaId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -7007,7 +8601,8 @@ class MovimentoDeReserva extends DataClass
           other.id == this.id &&
           other.reservaId == this.reservaId &&
           other.valor == this.valor &&
-          other.data == this.data);
+          other.data == this.data &&
+          other.contaId == this.contaId);
 }
 
 class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
@@ -7015,17 +8610,20 @@ class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
   final Value<int> reservaId;
   final Value<int> valor;
   final Value<DateTime> data;
+  final Value<int?> contaId;
   const MovimentosDeReservaCompanion({
     this.id = const Value.absent(),
     this.reservaId = const Value.absent(),
     this.valor = const Value.absent(),
     this.data = const Value.absent(),
+    this.contaId = const Value.absent(),
   });
   MovimentosDeReservaCompanion.insert({
     this.id = const Value.absent(),
     required int reservaId,
     required int valor,
     required DateTime data,
+    this.contaId = const Value.absent(),
   }) : reservaId = Value(reservaId),
        valor = Value(valor),
        data = Value(data);
@@ -7034,12 +8632,14 @@ class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
     Expression<int>? reservaId,
     Expression<int>? valor,
     Expression<String>? data,
+    Expression<int>? contaId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (reservaId != null) 'reserva_id': reservaId,
       if (valor != null) 'valor': valor,
       if (data != null) 'data': data,
+      if (contaId != null) 'conta_id': contaId,
     });
   }
 
@@ -7048,12 +8648,14 @@ class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
     Value<int>? reservaId,
     Value<int>? valor,
     Value<DateTime>? data,
+    Value<int?>? contaId,
   }) {
     return MovimentosDeReservaCompanion(
       id: id ?? this.id,
       reservaId: reservaId ?? this.reservaId,
       valor: valor ?? this.valor,
       data: data ?? this.data,
+      contaId: contaId ?? this.contaId,
     );
   }
 
@@ -7074,6 +8676,9 @@ class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
         $MovimentosDeReservaTable.$converterdata.toSql(data.value),
       );
     }
+    if (contaId.present) {
+      map['conta_id'] = Variable<int>(contaId.value);
+    }
     return map;
   }
 
@@ -7083,7 +8688,8 @@ class MovimentosDeReservaCompanion extends UpdateCompanion<MovimentoDeReserva> {
           ..write('id: $id, ')
           ..write('reservaId: $reservaId, ')
           ..write('valor: $valor, ')
-          ..write('data: $data')
+          ..write('data: $data, ')
+          ..write('contaId: $contaId')
           ..write(')'))
         .toString();
   }
@@ -7808,604 +9414,6 @@ class PartesDePagamentoCompanion extends UpdateCompanion<ParteDePagamento> {
   }
 }
 
-class $ContasBancariasTable extends ContasBancarias
-    with TableInfo<$ContasBancariasTable, ContaBancaria> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $ContasBancariasTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-    'id',
-    aliasedName,
-    false,
-    hasAutoIncrement: true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'PRIMARY KEY AUTOINCREMENT',
-    ),
-  );
-  static const VerificationMeta _nomeMeta = const VerificationMeta('nome');
-  @override
-  late final GeneratedColumn<String> nome = GeneratedColumn<String>(
-    'nome',
-    aliasedName,
-    false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 40,
-    ),
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _bancoMeta = const VerificationMeta('banco');
-  @override
-  late final GeneratedColumn<String> banco = GeneratedColumn<String>(
-    'banco',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _agenciaMeta = const VerificationMeta(
-    'agencia',
-  );
-  @override
-  late final GeneratedColumn<String> agencia = GeneratedColumn<String>(
-    'agencia',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _numeroMeta = const VerificationMeta('numero');
-  @override
-  late final GeneratedColumn<String> numero = GeneratedColumn<String>(
-    'numero',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _corMeta = const VerificationMeta('cor');
-  @override
-  late final GeneratedColumn<int> cor = GeneratedColumn<int>(
-    'cor',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _tipoMeta = const VerificationMeta('tipo');
-  @override
-  late final GeneratedColumn<String> tipo = GeneratedColumn<String>(
-    'tipo',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('corrente'),
-  );
-  static const VerificationMeta _empresaMeta = const VerificationMeta(
-    'empresa',
-  );
-  @override
-  late final GeneratedColumn<bool> empresa = GeneratedColumn<bool>(
-    'empresa',
-    aliasedName,
-    false,
-    type: DriftSqlType.bool,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'CHECK ("empresa" IN (0, 1))',
-    ),
-    defaultValue: const Constant(false),
-  );
-  static const VerificationMeta _documentoMeta = const VerificationMeta(
-    'documento',
-  );
-  @override
-  late final GeneratedColumn<String> documento = GeneratedColumn<String>(
-    'documento',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _pessoaIdMeta = const VerificationMeta(
-    'pessoaId',
-  );
-  @override
-  late final GeneratedColumn<int> pessoaId = GeneratedColumn<int>(
-    'pessoa_id',
-    aliasedName,
-    true,
-    type: DriftSqlType.int,
-    requiredDuringInsert: false,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES pessoas (id) ON DELETE SET NULL',
-    ),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    nome,
-    banco,
-    agencia,
-    numero,
-    cor,
-    tipo,
-    empresa,
-    documento,
-    pessoaId,
-  ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'contas_bancarias';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<ContaBancaria> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('nome')) {
-      context.handle(
-        _nomeMeta,
-        nome.isAcceptableOrUnknown(data['nome']!, _nomeMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_nomeMeta);
-    }
-    if (data.containsKey('banco')) {
-      context.handle(
-        _bancoMeta,
-        banco.isAcceptableOrUnknown(data['banco']!, _bancoMeta),
-      );
-    }
-    if (data.containsKey('agencia')) {
-      context.handle(
-        _agenciaMeta,
-        agencia.isAcceptableOrUnknown(data['agencia']!, _agenciaMeta),
-      );
-    }
-    if (data.containsKey('numero')) {
-      context.handle(
-        _numeroMeta,
-        numero.isAcceptableOrUnknown(data['numero']!, _numeroMeta),
-      );
-    }
-    if (data.containsKey('cor')) {
-      context.handle(
-        _corMeta,
-        cor.isAcceptableOrUnknown(data['cor']!, _corMeta),
-      );
-    }
-    if (data.containsKey('tipo')) {
-      context.handle(
-        _tipoMeta,
-        tipo.isAcceptableOrUnknown(data['tipo']!, _tipoMeta),
-      );
-    }
-    if (data.containsKey('empresa')) {
-      context.handle(
-        _empresaMeta,
-        empresa.isAcceptableOrUnknown(data['empresa']!, _empresaMeta),
-      );
-    }
-    if (data.containsKey('documento')) {
-      context.handle(
-        _documentoMeta,
-        documento.isAcceptableOrUnknown(data['documento']!, _documentoMeta),
-      );
-    }
-    if (data.containsKey('pessoa_id')) {
-      context.handle(
-        _pessoaIdMeta,
-        pessoaId.isAcceptableOrUnknown(data['pessoa_id']!, _pessoaIdMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  ContaBancaria map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return ContaBancaria(
-      id: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}id'],
-      )!,
-      nome: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}nome'],
-      )!,
-      banco: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}banco'],
-      ),
-      agencia: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}agencia'],
-      ),
-      numero: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}numero'],
-      ),
-      cor: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}cor'],
-      ),
-      tipo: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}tipo'],
-      )!,
-      empresa: attachedDatabase.typeMapping.read(
-        DriftSqlType.bool,
-        data['${effectivePrefix}empresa'],
-      )!,
-      documento: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}documento'],
-      ),
-      pessoaId: attachedDatabase.typeMapping.read(
-        DriftSqlType.int,
-        data['${effectivePrefix}pessoa_id'],
-      ),
-    );
-  }
-
-  @override
-  $ContasBancariasTable createAlias(String alias) {
-    return $ContasBancariasTable(attachedDatabase, alias);
-  }
-}
-
-class ContaBancaria extends DataClass implements Insertable<ContaBancaria> {
-  final int id;
-  final String nome;
-  final String? banco;
-  final String? agencia;
-  final String? numero;
-  final int? cor;
-  final String tipo;
-  final bool empresa;
-  final String? documento;
-  final int? pessoaId;
-  const ContaBancaria({
-    required this.id,
-    required this.nome,
-    this.banco,
-    this.agencia,
-    this.numero,
-    this.cor,
-    required this.tipo,
-    required this.empresa,
-    this.documento,
-    this.pessoaId,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['nome'] = Variable<String>(nome);
-    if (!nullToAbsent || banco != null) {
-      map['banco'] = Variable<String>(banco);
-    }
-    if (!nullToAbsent || agencia != null) {
-      map['agencia'] = Variable<String>(agencia);
-    }
-    if (!nullToAbsent || numero != null) {
-      map['numero'] = Variable<String>(numero);
-    }
-    if (!nullToAbsent || cor != null) {
-      map['cor'] = Variable<int>(cor);
-    }
-    map['tipo'] = Variable<String>(tipo);
-    map['empresa'] = Variable<bool>(empresa);
-    if (!nullToAbsent || documento != null) {
-      map['documento'] = Variable<String>(documento);
-    }
-    if (!nullToAbsent || pessoaId != null) {
-      map['pessoa_id'] = Variable<int>(pessoaId);
-    }
-    return map;
-  }
-
-  ContasBancariasCompanion toCompanion(bool nullToAbsent) {
-    return ContasBancariasCompanion(
-      id: Value(id),
-      nome: Value(nome),
-      banco: banco == null && nullToAbsent
-          ? const Value.absent()
-          : Value(banco),
-      agencia: agencia == null && nullToAbsent
-          ? const Value.absent()
-          : Value(agencia),
-      numero: numero == null && nullToAbsent
-          ? const Value.absent()
-          : Value(numero),
-      cor: cor == null && nullToAbsent ? const Value.absent() : Value(cor),
-      tipo: Value(tipo),
-      empresa: Value(empresa),
-      documento: documento == null && nullToAbsent
-          ? const Value.absent()
-          : Value(documento),
-      pessoaId: pessoaId == null && nullToAbsent
-          ? const Value.absent()
-          : Value(pessoaId),
-    );
-  }
-
-  factory ContaBancaria.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return ContaBancaria(
-      id: serializer.fromJson<int>(json['id']),
-      nome: serializer.fromJson<String>(json['nome']),
-      banco: serializer.fromJson<String?>(json['banco']),
-      agencia: serializer.fromJson<String?>(json['agencia']),
-      numero: serializer.fromJson<String?>(json['numero']),
-      cor: serializer.fromJson<int?>(json['cor']),
-      tipo: serializer.fromJson<String>(json['tipo']),
-      empresa: serializer.fromJson<bool>(json['empresa']),
-      documento: serializer.fromJson<String?>(json['documento']),
-      pessoaId: serializer.fromJson<int?>(json['pessoaId']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'nome': serializer.toJson<String>(nome),
-      'banco': serializer.toJson<String?>(banco),
-      'agencia': serializer.toJson<String?>(agencia),
-      'numero': serializer.toJson<String?>(numero),
-      'cor': serializer.toJson<int?>(cor),
-      'tipo': serializer.toJson<String>(tipo),
-      'empresa': serializer.toJson<bool>(empresa),
-      'documento': serializer.toJson<String?>(documento),
-      'pessoaId': serializer.toJson<int?>(pessoaId),
-    };
-  }
-
-  ContaBancaria copyWith({
-    int? id,
-    String? nome,
-    Value<String?> banco = const Value.absent(),
-    Value<String?> agencia = const Value.absent(),
-    Value<String?> numero = const Value.absent(),
-    Value<int?> cor = const Value.absent(),
-    String? tipo,
-    bool? empresa,
-    Value<String?> documento = const Value.absent(),
-    Value<int?> pessoaId = const Value.absent(),
-  }) => ContaBancaria(
-    id: id ?? this.id,
-    nome: nome ?? this.nome,
-    banco: banco.present ? banco.value : this.banco,
-    agencia: agencia.present ? agencia.value : this.agencia,
-    numero: numero.present ? numero.value : this.numero,
-    cor: cor.present ? cor.value : this.cor,
-    tipo: tipo ?? this.tipo,
-    empresa: empresa ?? this.empresa,
-    documento: documento.present ? documento.value : this.documento,
-    pessoaId: pessoaId.present ? pessoaId.value : this.pessoaId,
-  );
-  ContaBancaria copyWithCompanion(ContasBancariasCompanion data) {
-    return ContaBancaria(
-      id: data.id.present ? data.id.value : this.id,
-      nome: data.nome.present ? data.nome.value : this.nome,
-      banco: data.banco.present ? data.banco.value : this.banco,
-      agencia: data.agencia.present ? data.agencia.value : this.agencia,
-      numero: data.numero.present ? data.numero.value : this.numero,
-      cor: data.cor.present ? data.cor.value : this.cor,
-      tipo: data.tipo.present ? data.tipo.value : this.tipo,
-      empresa: data.empresa.present ? data.empresa.value : this.empresa,
-      documento: data.documento.present ? data.documento.value : this.documento,
-      pessoaId: data.pessoaId.present ? data.pessoaId.value : this.pessoaId,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ContaBancaria(')
-          ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('banco: $banco, ')
-          ..write('agencia: $agencia, ')
-          ..write('numero: $numero, ')
-          ..write('cor: $cor, ')
-          ..write('tipo: $tipo, ')
-          ..write('empresa: $empresa, ')
-          ..write('documento: $documento, ')
-          ..write('pessoaId: $pessoaId')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-    id,
-    nome,
-    banco,
-    agencia,
-    numero,
-    cor,
-    tipo,
-    empresa,
-    documento,
-    pessoaId,
-  );
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is ContaBancaria &&
-          other.id == this.id &&
-          other.nome == this.nome &&
-          other.banco == this.banco &&
-          other.agencia == this.agencia &&
-          other.numero == this.numero &&
-          other.cor == this.cor &&
-          other.tipo == this.tipo &&
-          other.empresa == this.empresa &&
-          other.documento == this.documento &&
-          other.pessoaId == this.pessoaId);
-}
-
-class ContasBancariasCompanion extends UpdateCompanion<ContaBancaria> {
-  final Value<int> id;
-  final Value<String> nome;
-  final Value<String?> banco;
-  final Value<String?> agencia;
-  final Value<String?> numero;
-  final Value<int?> cor;
-  final Value<String> tipo;
-  final Value<bool> empresa;
-  final Value<String?> documento;
-  final Value<int?> pessoaId;
-  const ContasBancariasCompanion({
-    this.id = const Value.absent(),
-    this.nome = const Value.absent(),
-    this.banco = const Value.absent(),
-    this.agencia = const Value.absent(),
-    this.numero = const Value.absent(),
-    this.cor = const Value.absent(),
-    this.tipo = const Value.absent(),
-    this.empresa = const Value.absent(),
-    this.documento = const Value.absent(),
-    this.pessoaId = const Value.absent(),
-  });
-  ContasBancariasCompanion.insert({
-    this.id = const Value.absent(),
-    required String nome,
-    this.banco = const Value.absent(),
-    this.agencia = const Value.absent(),
-    this.numero = const Value.absent(),
-    this.cor = const Value.absent(),
-    this.tipo = const Value.absent(),
-    this.empresa = const Value.absent(),
-    this.documento = const Value.absent(),
-    this.pessoaId = const Value.absent(),
-  }) : nome = Value(nome);
-  static Insertable<ContaBancaria> custom({
-    Expression<int>? id,
-    Expression<String>? nome,
-    Expression<String>? banco,
-    Expression<String>? agencia,
-    Expression<String>? numero,
-    Expression<int>? cor,
-    Expression<String>? tipo,
-    Expression<bool>? empresa,
-    Expression<String>? documento,
-    Expression<int>? pessoaId,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (nome != null) 'nome': nome,
-      if (banco != null) 'banco': banco,
-      if (agencia != null) 'agencia': agencia,
-      if (numero != null) 'numero': numero,
-      if (cor != null) 'cor': cor,
-      if (tipo != null) 'tipo': tipo,
-      if (empresa != null) 'empresa': empresa,
-      if (documento != null) 'documento': documento,
-      if (pessoaId != null) 'pessoa_id': pessoaId,
-    });
-  }
-
-  ContasBancariasCompanion copyWith({
-    Value<int>? id,
-    Value<String>? nome,
-    Value<String?>? banco,
-    Value<String?>? agencia,
-    Value<String?>? numero,
-    Value<int?>? cor,
-    Value<String>? tipo,
-    Value<bool>? empresa,
-    Value<String?>? documento,
-    Value<int?>? pessoaId,
-  }) {
-    return ContasBancariasCompanion(
-      id: id ?? this.id,
-      nome: nome ?? this.nome,
-      banco: banco ?? this.banco,
-      agencia: agencia ?? this.agencia,
-      numero: numero ?? this.numero,
-      cor: cor ?? this.cor,
-      tipo: tipo ?? this.tipo,
-      empresa: empresa ?? this.empresa,
-      documento: documento ?? this.documento,
-      pessoaId: pessoaId ?? this.pessoaId,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (nome.present) {
-      map['nome'] = Variable<String>(nome.value);
-    }
-    if (banco.present) {
-      map['banco'] = Variable<String>(banco.value);
-    }
-    if (agencia.present) {
-      map['agencia'] = Variable<String>(agencia.value);
-    }
-    if (numero.present) {
-      map['numero'] = Variable<String>(numero.value);
-    }
-    if (cor.present) {
-      map['cor'] = Variable<int>(cor.value);
-    }
-    if (tipo.present) {
-      map['tipo'] = Variable<String>(tipo.value);
-    }
-    if (empresa.present) {
-      map['empresa'] = Variable<bool>(empresa.value);
-    }
-    if (documento.present) {
-      map['documento'] = Variable<String>(documento.value);
-    }
-    if (pessoaId.present) {
-      map['pessoa_id'] = Variable<int>(pessoaId.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('ContasBancariasCompanion(')
-          ..write('id: $id, ')
-          ..write('nome: $nome, ')
-          ..write('banco: $banco, ')
-          ..write('agencia: $agencia, ')
-          ..write('numero: $numero, ')
-          ..write('cor: $cor, ')
-          ..write('tipo: $tipo, ')
-          ..write('empresa: $empresa, ')
-          ..write('documento: $documento, ')
-          ..write('pessoaId: $pessoaId')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $FilaDeEnvioTable extends FilaDeEnvio
     with TableInfo<$FilaDeEnvioTable, FilaDeEnvioData> {
   @override
@@ -8661,6 +9669,9 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $PessoasTable pessoas = $PessoasTable(this);
   late final $RecorrenciasTable recorrencias = $RecorrenciasTable(this);
   late final $CategoriasTable categorias = $CategoriasTable(this);
+  late final $ContasBancariasTable contasBancarias = $ContasBancariasTable(
+    this,
+  );
   late final $CartoesDeCreditoTable cartoesDeCredito = $CartoesDeCreditoTable(
     this,
   );
@@ -8670,6 +9681,7 @@ abstract class _$Banco extends GeneratedDatabase {
   late final $ParcelasTable parcelas = $ParcelasTable(this);
   late final $CobrancasTable cobrancas = $CobrancasTable(this);
   late final $RecebimentosTable recebimentos = $RecebimentosTable(this);
+  late final $TransferenciasTable transferencias = $TransferenciasTable(this);
   late final $ChavesPixTable chavesPix = $ChavesPixTable(this);
   late final $EntradasTable entradas = $EntradasTable(this);
   late final $AnexosTable anexos = $AnexosTable(this);
@@ -8681,9 +9693,6 @@ abstract class _$Banco extends GeneratedDatabase {
       $PagamentosDeGrupoTable(this);
   late final $PartesDePagamentoTable partesDePagamento =
       $PartesDePagamentoTable(this);
-  late final $ContasBancariasTable contasBancarias = $ContasBancariasTable(
-    this,
-  );
   late final $FilaDeEnvioTable filaDeEnvio = $FilaDeEnvioTable(this);
   late final Index boletoPorCompetencia = Index(
     'boleto_por_competencia',
@@ -8701,6 +9710,7 @@ abstract class _$Banco extends GeneratedDatabase {
     pessoas,
     recorrencias,
     categorias,
+    contasBancarias,
     cartoesDeCredito,
     boletos,
     grupos,
@@ -8708,6 +9718,7 @@ abstract class _$Banco extends GeneratedDatabase {
     parcelas,
     cobrancas,
     recebimentos,
+    transferencias,
     chavesPix,
     entradas,
     anexos,
@@ -8716,13 +9727,26 @@ abstract class _$Banco extends GeneratedDatabase {
     movimentosDeReserva,
     pagamentosDeGrupo,
     partesDePagamento,
-    contasBancarias,
     filaDeEnvio,
     boletoPorCompetencia,
     faturaPorCompetencia,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'pessoas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('contas_bancarias', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('cartoes_de_credito', kind: UpdateKind.update)],
+    ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'pessoas',
@@ -8740,6 +9764,13 @@ abstract class _$Banco extends GeneratedDatabase {
     WritePropagation(
       on: TableUpdateQuery.onTableName(
         'cartoes_de_credito',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('boletos', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('boletos', kind: UpdateKind.update)],
@@ -8767,6 +9798,13 @@ abstract class _$Banco extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('compras', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'compras',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -8785,6 +9823,34 @@ abstract class _$Banco extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('recebimentos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recebimentos', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transferencias', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('transferencias', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('entradas', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -8816,6 +9882,13 @@ abstract class _$Banco extends GeneratedDatabase {
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'contas_bancarias',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('movimentos_de_reserva', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'grupos',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -8827,13 +9900,6 @@ abstract class _$Banco extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('partes_de_pagamento', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'pessoas',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('contas_bancarias', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -8874,6 +9940,26 @@ final class $$PessoasTableReferences
     ).filter((f) => f.responsavelId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_recorrenciasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ContasBancariasTable, List<ContaBancaria>>
+  _contasBancariasRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.contasBancarias,
+    aliasName: 'pessoas__id__contas_bancarias__pessoa_id',
+  );
+
+  $$ContasBancariasTableProcessedTableManager get contasBancariasRefs {
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.pessoaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contasBancariasRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8993,26 +10079,6 @@ final class $$PessoasTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
-
-  static MultiTypedResultKey<$ContasBancariasTable, List<ContaBancaria>>
-  _contasBancariasRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
-    db.contasBancarias,
-    aliasName: 'pessoas__id__contas_bancarias__pessoa_id',
-  );
-
-  $$ContasBancariasTableProcessedTableManager get contasBancariasRefs {
-    final manager = $$ContasBancariasTableTableManager(
-      $_db,
-      $_db.contasBancarias,
-    ).filter((f) => f.pessoaId.id.sqlEquals($_itemColumn<int>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _contasBancariasRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
 }
 
 class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
@@ -9074,6 +10140,31 @@ class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
           }) => $$RecorrenciasTableFilterComposer(
             $db: $db,
             $table: $db.recorrencias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> contasBancariasRefs(
+    Expression<bool> Function($$ContasBancariasTableFilterComposer f) f,
+  ) {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.pessoaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9232,31 +10323,6 @@ class $$PessoasTableFilterComposer extends Composer<_$Banco, $PessoasTable> {
     );
     return f(composer);
   }
-
-  Expression<bool> contasBancariasRefs(
-    Expression<bool> Function($$ContasBancariasTableFilterComposer f) f,
-  ) {
-    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.contasBancarias,
-      getReferencedColumn: (t) => t.pessoaId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ContasBancariasTableFilterComposer(
-            $db: $db,
-            $table: $db.contasBancarias,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$PessoasTableOrderingComposer extends Composer<_$Banco, $PessoasTable> {
@@ -9349,6 +10415,31 @@ class $$PessoasTableAnnotationComposer
           }) => $$RecorrenciasTableAnnotationComposer(
             $db: $db,
             $table: $db.recorrencias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> contasBancariasRefs<T extends Object>(
+    Expression<T> Function($$ContasBancariasTableAnnotationComposer a) f,
+  ) {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.pessoaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9509,31 +10600,6 @@ class $$PessoasTableAnnotationComposer
         );
     return f(composer);
   }
-
-  Expression<T> contasBancariasRefs<T extends Object>(
-    Expression<T> Function($$ContasBancariasTableAnnotationComposer a) f,
-  ) {
-    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.contasBancarias,
-      getReferencedColumn: (t) => t.pessoaId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$ContasBancariasTableAnnotationComposer(
-            $db: $db,
-            $table: $db.contasBancarias,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
-  }
 }
 
 class $$PessoasTableTableManager
@@ -9551,13 +10617,13 @@ class $$PessoasTableTableManager
           Pessoa,
           PrefetchHooks Function({
             bool recorrenciasRefs,
+            bool contasBancariasRefs,
             bool cartoesDeCreditoRefs,
             bool boletosRefs,
             bool cobrancasRefs,
             bool membrosDoGrupoRefs,
             bool pagamentosDeGrupoRefs,
             bool partesDePagamentoRefs,
-            bool contasBancariasRefs,
           })
         > {
   $$PessoasTableTableManager(_$Banco db, $PessoasTable table)
@@ -9618,25 +10684,25 @@ class $$PessoasTableTableManager
           prefetchHooksCallback:
               ({
                 recorrenciasRefs = false,
+                contasBancariasRefs = false,
                 cartoesDeCreditoRefs = false,
                 boletosRefs = false,
                 cobrancasRefs = false,
                 membrosDoGrupoRefs = false,
                 pagamentosDeGrupoRefs = false,
                 partesDePagamentoRefs = false,
-                contasBancariasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (recorrenciasRefs) db.recorrencias,
+                    if (contasBancariasRefs) db.contasBancarias,
                     if (cartoesDeCreditoRefs) db.cartoesDeCredito,
                     if (boletosRefs) db.boletos,
                     if (cobrancasRefs) db.cobrancas,
                     if (membrosDoGrupoRefs) db.membrosDoGrupo,
                     if (pagamentosDeGrupoRefs) db.pagamentosDeGrupo,
                     if (partesDePagamentoRefs) db.partesDePagamento,
-                    if (contasBancariasRefs) db.contasBancarias,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -9659,6 +10725,26 @@ class $$PessoasTableTableManager
                               ).recorrenciasRefs,
                           currentColumn: 'id',
                           referencedColumn: 'responsavel_id',
+                          typedResults: items,
+                        ),
+                      if (contasBancariasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Pessoa,
+                          $PessoasTable,
+                          ContaBancaria,
+                          $ContasBancariasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PessoasTableReferences
+                              ._contasBancariasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PessoasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contasBancariasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'pessoa_id',
                           typedResults: items,
                         ),
                       if (cartoesDeCreditoRefs)
@@ -9781,26 +10867,6 @@ class $$PessoasTableTableManager
                           referencedColumn: 'pessoa_id',
                           typedResults: items,
                         ),
-                      if (contasBancariasRefs)
-                        await $_getPrefetchedDataByColumns<
-                          Pessoa,
-                          $PessoasTable,
-                          ContaBancaria,
-                          $ContasBancariasTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$PessoasTableReferences
-                              ._contasBancariasRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$PessoasTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).contasBancariasRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'pessoa_id',
-                          typedResults: items,
-                        ),
                     ];
                   },
                 );
@@ -9823,13 +10889,13 @@ typedef $$PessoasTableProcessedTableManager =
       Pessoa,
       PrefetchHooks Function({
         bool recorrenciasRefs,
+        bool contasBancariasRefs,
         bool cartoesDeCreditoRefs,
         bool boletosRefs,
         bool cobrancasRefs,
         bool membrosDoGrupoRefs,
         bool pagamentosDeGrupoRefs,
         bool partesDePagamentoRefs,
-        bool contasBancariasRefs,
       })
     >;
 typedef $$RecorrenciasTableCreateCompanionBuilder =
@@ -10689,6 +11755,1026 @@ typedef $$CategoriasTableProcessedTableManager =
       Categoria,
       PrefetchHooks Function({bool boletosRefs, bool comprasRefs})
     >;
+typedef $$ContasBancariasTableCreateCompanionBuilder =
+    ContasBancariasCompanion Function({
+      Value<int> id,
+      required String nome,
+      Value<String?> banco,
+      Value<String?> agencia,
+      Value<String?> numero,
+      Value<int?> cor,
+      Value<String> tipo,
+      Value<bool> empresa,
+      Value<String?> documento,
+      Value<int?> saldoInicial,
+      Value<bool> principal,
+      Value<int?> pessoaId,
+    });
+typedef $$ContasBancariasTableUpdateCompanionBuilder =
+    ContasBancariasCompanion Function({
+      Value<int> id,
+      Value<String> nome,
+      Value<String?> banco,
+      Value<String?> agencia,
+      Value<String?> numero,
+      Value<int?> cor,
+      Value<String> tipo,
+      Value<bool> empresa,
+      Value<String?> documento,
+      Value<int?> saldoInicial,
+      Value<bool> principal,
+      Value<int?> pessoaId,
+    });
+
+final class $$ContasBancariasTableReferences
+    extends BaseReferences<_$Banco, $ContasBancariasTable, ContaBancaria> {
+  $$ContasBancariasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $PessoasTable _pessoaIdTable(_$Banco db) =>
+      db.pessoas.createAlias('contas_bancarias__pessoa_id__pessoas__id');
+
+  $$PessoasTableProcessedTableManager? get pessoaId {
+    final $_column = $_itemColumn<int>('pessoa_id');
+    if ($_column == null) return null;
+    final manager = $$PessoasTableTableManager(
+      $_db,
+      $_db.pessoas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pessoaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$CartoesDeCreditoTable, List<CartaoDeCredito>>
+  _cartoesDeCreditoRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.cartoesDeCredito,
+    aliasName: 'contas_bancarias__id__cartoes_de_credito__conta_id',
+  );
+
+  $$CartoesDeCreditoTableProcessedTableManager get cartoesDeCreditoRefs {
+    final manager = $$CartoesDeCreditoTableTableManager(
+      $_db,
+      $_db.cartoesDeCredito,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _cartoesDeCreditoRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$BoletosTable, List<Boleto>> _boletosRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.boletos,
+    aliasName: 'contas_bancarias__id__boletos__conta_id',
+  );
+
+  $$BoletosTableProcessedTableManager get boletosRefs {
+    final manager = $$BoletosTableTableManager(
+      $_db,
+      $_db.boletos,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_boletosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ComprasTable, List<Compra>> _comprasRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.compras,
+    aliasName: 'contas_bancarias__id__compras__conta_id',
+  );
+
+  $$ComprasTableProcessedTableManager get comprasRefs {
+    final manager = $$ComprasTableTableManager(
+      $_db,
+      $_db.compras,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_comprasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$RecebimentosTable, List<Recebimento>>
+  _recebimentosRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.recebimentos,
+    aliasName: 'contas_bancarias__id__recebimentos__conta_id',
+  );
+
+  $$RecebimentosTableProcessedTableManager get recebimentosRefs {
+    final manager = $$RecebimentosTableTableManager(
+      $_db,
+      $_db.recebimentos,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_recebimentosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$EntradasTable, List<Entrada>> _entradasRefsTable(
+    _$Banco db,
+  ) => MultiTypedResultKey.fromTable(
+    db.entradas,
+    aliasName: 'contas_bancarias__id__entradas__conta_id',
+  );
+
+  $$EntradasTableProcessedTableManager get entradasRefs {
+    final manager = $$EntradasTableTableManager(
+      $_db,
+      $_db.entradas,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_entradasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $MovimentosDeReservaTable,
+    List<MovimentoDeReserva>
+  >
+  _movimentosDeReservaRefsTable(_$Banco db) => MultiTypedResultKey.fromTable(
+    db.movimentosDeReserva,
+    aliasName: 'contas_bancarias__id__movimentos_de_reserva__conta_id',
+  );
+
+  $$MovimentosDeReservaTableProcessedTableManager get movimentosDeReservaRefs {
+    final manager = $$MovimentosDeReservaTableTableManager(
+      $_db,
+      $_db.movimentosDeReserva,
+    ).filter((f) => f.contaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _movimentosDeReservaRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ContasBancariasTableFilterComposer
+    extends Composer<_$Banco, $ContasBancariasTable> {
+  $$ContasBancariasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get banco => $composableBuilder(
+    column: $table.banco,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get agencia => $composableBuilder(
+    column: $table.agencia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cor => $composableBuilder(
+    column: $table.cor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get empresa => $composableBuilder(
+    column: $table.empresa,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get documento => $composableBuilder(
+    column: $table.documento,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get principal => $composableBuilder(
+    column: $table.principal,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$PessoasTableFilterComposer get pessoaId {
+    final $$PessoasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableFilterComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> cartoesDeCreditoRefs(
+    Expression<bool> Function($$CartoesDeCreditoTableFilterComposer f) f,
+  ) {
+    final $$CartoesDeCreditoTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cartoesDeCredito,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CartoesDeCreditoTableFilterComposer(
+            $db: $db,
+            $table: $db.cartoesDeCredito,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> boletosRefs(
+    Expression<bool> Function($$BoletosTableFilterComposer f) f,
+  ) {
+    final $$BoletosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.boletos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BoletosTableFilterComposer(
+            $db: $db,
+            $table: $db.boletos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> comprasRefs(
+    Expression<bool> Function($$ComprasTableFilterComposer f) f,
+  ) {
+    final $$ComprasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableFilterComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> recebimentosRefs(
+    Expression<bool> Function($$RecebimentosTableFilterComposer f) f,
+  ) {
+    final $$RecebimentosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recebimentos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecebimentosTableFilterComposer(
+            $db: $db,
+            $table: $db.recebimentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> entradasRefs(
+    Expression<bool> Function($$EntradasTableFilterComposer f) f,
+  ) {
+    final $$EntradasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entradas,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntradasTableFilterComposer(
+            $db: $db,
+            $table: $db.entradas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> movimentosDeReservaRefs(
+    Expression<bool> Function($$MovimentosDeReservaTableFilterComposer f) f,
+  ) {
+    final $$MovimentosDeReservaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.movimentosDeReserva,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MovimentosDeReservaTableFilterComposer(
+            $db: $db,
+            $table: $db.movimentosDeReserva,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContasBancariasTableOrderingComposer
+    extends Composer<_$Banco, $ContasBancariasTable> {
+  $$ContasBancariasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nome => $composableBuilder(
+    column: $table.nome,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get banco => $composableBuilder(
+    column: $table.banco,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get agencia => $composableBuilder(
+    column: $table.agencia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get numero => $composableBuilder(
+    column: $table.numero,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cor => $composableBuilder(
+    column: $table.cor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get empresa => $composableBuilder(
+    column: $table.empresa,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get documento => $composableBuilder(
+    column: $table.documento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get principal => $composableBuilder(
+    column: $table.principal,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$PessoasTableOrderingComposer get pessoaId {
+    final $$PessoasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableOrderingComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContasBancariasTableAnnotationComposer
+    extends Composer<_$Banco, $ContasBancariasTable> {
+  $$ContasBancariasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nome =>
+      $composableBuilder(column: $table.nome, builder: (column) => column);
+
+  GeneratedColumn<String> get banco =>
+      $composableBuilder(column: $table.banco, builder: (column) => column);
+
+  GeneratedColumn<String> get agencia =>
+      $composableBuilder(column: $table.agencia, builder: (column) => column);
+
+  GeneratedColumn<String> get numero =>
+      $composableBuilder(column: $table.numero, builder: (column) => column);
+
+  GeneratedColumn<int> get cor =>
+      $composableBuilder(column: $table.cor, builder: (column) => column);
+
+  GeneratedColumn<String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<bool> get empresa =>
+      $composableBuilder(column: $table.empresa, builder: (column) => column);
+
+  GeneratedColumn<String> get documento =>
+      $composableBuilder(column: $table.documento, builder: (column) => column);
+
+  GeneratedColumn<int> get saldoInicial => $composableBuilder(
+    column: $table.saldoInicial,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get principal =>
+      $composableBuilder(column: $table.principal, builder: (column) => column);
+
+  $$PessoasTableAnnotationComposer get pessoaId {
+    final $$PessoasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pessoaId,
+      referencedTable: $db.pessoas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PessoasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pessoas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> cartoesDeCreditoRefs<T extends Object>(
+    Expression<T> Function($$CartoesDeCreditoTableAnnotationComposer a) f,
+  ) {
+    final $$CartoesDeCreditoTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cartoesDeCredito,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CartoesDeCreditoTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cartoesDeCredito,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> boletosRefs<T extends Object>(
+    Expression<T> Function($$BoletosTableAnnotationComposer a) f,
+  ) {
+    final $$BoletosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.boletos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BoletosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.boletos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> comprasRefs<T extends Object>(
+    Expression<T> Function($$ComprasTableAnnotationComposer a) f,
+  ) {
+    final $$ComprasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.compras,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComprasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.compras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> recebimentosRefs<T extends Object>(
+    Expression<T> Function($$RecebimentosTableAnnotationComposer a) f,
+  ) {
+    final $$RecebimentosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recebimentos,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecebimentosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recebimentos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> entradasRefs<T extends Object>(
+    Expression<T> Function($$EntradasTableAnnotationComposer a) f,
+  ) {
+    final $$EntradasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.entradas,
+      getReferencedColumn: (t) => t.contaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EntradasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.entradas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> movimentosDeReservaRefs<T extends Object>(
+    Expression<T> Function($$MovimentosDeReservaTableAnnotationComposer a) f,
+  ) {
+    final $$MovimentosDeReservaTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.movimentosDeReserva,
+          getReferencedColumn: (t) => t.contaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$MovimentosDeReservaTableAnnotationComposer(
+                $db: $db,
+                $table: $db.movimentosDeReserva,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ContasBancariasTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $ContasBancariasTable,
+          ContaBancaria,
+          $$ContasBancariasTableFilterComposer,
+          $$ContasBancariasTableOrderingComposer,
+          $$ContasBancariasTableAnnotationComposer,
+          $$ContasBancariasTableCreateCompanionBuilder,
+          $$ContasBancariasTableUpdateCompanionBuilder,
+          (ContaBancaria, $$ContasBancariasTableReferences),
+          ContaBancaria,
+          PrefetchHooks Function({
+            bool pessoaId,
+            bool cartoesDeCreditoRefs,
+            bool boletosRefs,
+            bool comprasRefs,
+            bool recebimentosRefs,
+            bool entradasRefs,
+            bool movimentosDeReservaRefs,
+          })
+        > {
+  $$ContasBancariasTableTableManager(_$Banco db, $ContasBancariasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContasBancariasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContasBancariasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContasBancariasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> nome = const Value.absent(),
+                Value<String?> banco = const Value.absent(),
+                Value<String?> agencia = const Value.absent(),
+                Value<String?> numero = const Value.absent(),
+                Value<int?> cor = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<bool> empresa = const Value.absent(),
+                Value<String?> documento = const Value.absent(),
+                Value<int?> saldoInicial = const Value.absent(),
+                Value<bool> principal = const Value.absent(),
+                Value<int?> pessoaId = const Value.absent(),
+              }) => ContasBancariasCompanion(
+                id: id,
+                nome: nome,
+                banco: banco,
+                agencia: agencia,
+                numero: numero,
+                cor: cor,
+                tipo: tipo,
+                empresa: empresa,
+                documento: documento,
+                saldoInicial: saldoInicial,
+                principal: principal,
+                pessoaId: pessoaId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String nome,
+                Value<String?> banco = const Value.absent(),
+                Value<String?> agencia = const Value.absent(),
+                Value<String?> numero = const Value.absent(),
+                Value<int?> cor = const Value.absent(),
+                Value<String> tipo = const Value.absent(),
+                Value<bool> empresa = const Value.absent(),
+                Value<String?> documento = const Value.absent(),
+                Value<int?> saldoInicial = const Value.absent(),
+                Value<bool> principal = const Value.absent(),
+                Value<int?> pessoaId = const Value.absent(),
+              }) => ContasBancariasCompanion.insert(
+                id: id,
+                nome: nome,
+                banco: banco,
+                agencia: agencia,
+                numero: numero,
+                cor: cor,
+                tipo: tipo,
+                empresa: empresa,
+                documento: documento,
+                saldoInicial: saldoInicial,
+                principal: principal,
+                pessoaId: pessoaId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContasBancariasTable, ContaBancaria>(table),
+                  $$ContasBancariasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                pessoaId = false,
+                cartoesDeCreditoRefs = false,
+                boletosRefs = false,
+                comprasRefs = false,
+                recebimentosRefs = false,
+                entradasRefs = false,
+                movimentosDeReservaRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (cartoesDeCreditoRefs) db.cartoesDeCredito,
+                    if (boletosRefs) db.boletos,
+                    if (comprasRefs) db.compras,
+                    if (recebimentosRefs) db.recebimentos,
+                    if (entradasRefs) db.entradas,
+                    if (movimentosDeReservaRefs) db.movimentosDeReserva,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (pessoaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.pessoaId,
+                            referencedTable: $$ContasBancariasTableReferences
+                                ._pessoaIdTable(db),
+                            referencedColumn: $$ContasBancariasTableReferences
+                                ._pessoaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (cartoesDeCreditoRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          CartaoDeCredito,
+                          $CartoesDeCreditoTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._cartoesDeCreditoRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).cartoesDeCreditoRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (boletosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          Boleto,
+                          $BoletosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._boletosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).boletosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (comprasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          Compra,
+                          $ComprasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._comprasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).comprasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (recebimentosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          Recebimento,
+                          $RecebimentosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._recebimentosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recebimentosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (entradasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          Entrada,
+                          $EntradasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._entradasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).entradasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                      if (movimentosDeReservaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ContaBancaria,
+                          $ContasBancariasTable,
+                          MovimentoDeReserva,
+                          $MovimentosDeReservaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ContasBancariasTableReferences
+                              ._movimentosDeReservaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ContasBancariasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).movimentosDeReservaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'conta_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContasBancariasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $ContasBancariasTable,
+      ContaBancaria,
+      $$ContasBancariasTableFilterComposer,
+      $$ContasBancariasTableOrderingComposer,
+      $$ContasBancariasTableAnnotationComposer,
+      $$ContasBancariasTableCreateCompanionBuilder,
+      $$ContasBancariasTableUpdateCompanionBuilder,
+      (ContaBancaria, $$ContasBancariasTableReferences),
+      ContaBancaria,
+      PrefetchHooks Function({
+        bool pessoaId,
+        bool cartoesDeCreditoRefs,
+        bool boletosRefs,
+        bool comprasRefs,
+        bool recebimentosRefs,
+        bool entradasRefs,
+        bool movimentosDeReservaRefs,
+      })
+    >;
 typedef $$CartoesDeCreditoTableCreateCompanionBuilder =
     CartoesDeCreditoCompanion Function({
       Value<int> id,
@@ -10696,6 +12782,8 @@ typedef $$CartoesDeCreditoTableCreateCompanionBuilder =
       required int fechamento,
       required int vencimento,
       Value<int?> cor,
+      Value<int?> limite,
+      Value<int?> contaId,
       Value<int?> pessoaId,
     });
 typedef $$CartoesDeCreditoTableUpdateCompanionBuilder =
@@ -10705,6 +12793,8 @@ typedef $$CartoesDeCreditoTableUpdateCompanionBuilder =
       Value<int> fechamento,
       Value<int> vencimento,
       Value<int?> cor,
+      Value<int?> limite,
+      Value<int?> contaId,
       Value<int?> pessoaId,
     });
 
@@ -10715,6 +12805,23 @@ final class $$CartoesDeCreditoTableReferences
     super.$_table,
     super.$_typedResult,
   );
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) => db.contasBancarias
+      .createAlias('cartoes_de_credito__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static $PessoasTable _pessoaIdTable(_$Banco db) =>
       db.pessoas.createAlias('cartoes_de_credito__pessoa_id__pessoas__id');
@@ -10805,6 +12912,34 @@ class $$CartoesDeCreditoTableFilterComposer
     column: $table.cor,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<int> get limite => $composableBuilder(
+    column: $table.limite,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$PessoasTableFilterComposer get pessoaId {
     final $$PessoasTableFilterComposer composer = $composerBuilder(
@@ -10914,6 +13049,34 @@ class $$CartoesDeCreditoTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get limite => $composableBuilder(
+    column: $table.limite,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   $$PessoasTableOrderingComposer get pessoaId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -10965,6 +13128,32 @@ class $$CartoesDeCreditoTableAnnotationComposer
 
   GeneratedColumn<int> get cor =>
       $composableBuilder(column: $table.cor, builder: (column) => column);
+
+  GeneratedColumn<int> get limite =>
+      $composableBuilder(column: $table.limite, builder: (column) => column);
+
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   $$PessoasTableAnnotationComposer get pessoaId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
@@ -11054,6 +13243,7 @@ class $$CartoesDeCreditoTableTableManager
           (CartaoDeCredito, $$CartoesDeCreditoTableReferences),
           CartaoDeCredito,
           PrefetchHooks Function({
+            bool contaId,
             bool pessoaId,
             bool boletosRefs,
             bool comprasRefs,
@@ -11077,6 +13267,8 @@ class $$CartoesDeCreditoTableTableManager
                 Value<int> fechamento = const Value.absent(),
                 Value<int> vencimento = const Value.absent(),
                 Value<int?> cor = const Value.absent(),
+                Value<int?> limite = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
                 Value<int?> pessoaId = const Value.absent(),
               }) => CartoesDeCreditoCompanion(
                 id: id,
@@ -11084,6 +13276,8 @@ class $$CartoesDeCreditoTableTableManager
                 fechamento: fechamento,
                 vencimento: vencimento,
                 cor: cor,
+                limite: limite,
+                contaId: contaId,
                 pessoaId: pessoaId,
               ),
           createCompanionCallback:
@@ -11093,6 +13287,8 @@ class $$CartoesDeCreditoTableTableManager
                 required int fechamento,
                 required int vencimento,
                 Value<int?> cor = const Value.absent(),
+                Value<int?> limite = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
                 Value<int?> pessoaId = const Value.absent(),
               }) => CartoesDeCreditoCompanion.insert(
                 id: id,
@@ -11100,6 +13296,8 @@ class $$CartoesDeCreditoTableTableManager
                 fechamento: fechamento,
                 vencimento: vencimento,
                 cor: cor,
+                limite: limite,
+                contaId: contaId,
                 pessoaId: pessoaId,
               ),
           withReferenceMapper: (p0) => p0
@@ -11111,7 +13309,12 @@ class $$CartoesDeCreditoTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({pessoaId = false, boletosRefs = false, comprasRefs = false}) {
+              ({
+                contaId = false,
+                pessoaId = false,
+                boletosRefs = false,
+                comprasRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -11134,6 +13337,17 @@ class $$CartoesDeCreditoTableTableManager
                           dynamic
                         >
                       >(state) {
+                        if (contaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.contaId,
+                            referencedTable: $$CartoesDeCreditoTableReferences
+                                ._contaIdTable(db),
+                            referencedColumn: $$CartoesDeCreditoTableReferences
+                                ._contaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
                         if (pessoaId) {
                           state = state.withJoin(
                             currentTable: table,
@@ -11211,6 +13425,7 @@ typedef $$CartoesDeCreditoTableProcessedTableManager =
       (CartaoDeCredito, $$CartoesDeCreditoTableReferences),
       CartaoDeCredito,
       PrefetchHooks Function({
+        bool contaId,
         bool pessoaId,
         bool boletosRefs,
         bool comprasRefs,
@@ -11234,6 +13449,8 @@ typedef $$BoletosTableCreateCompanionBuilder = BoletosCompanion Function({
   Value<int?> categoriaId,
   Value<int?> cartaoId,
   Value<bool> valorDigitado,
+  Value<int?> valorPago,
+  Value<int?> contaId,
 });
 typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<int> id,
@@ -11253,6 +13470,8 @@ typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<int?> categoriaId,
   Value<int?> cartaoId,
   Value<bool> valorDigitado,
+  Value<int?> valorPago,
+  Value<int?> contaId,
 });
 
 final class $$BoletosTableReferences
@@ -11322,6 +13541,23 @@ final class $$BoletosTableReferences
       $_db.cartoesDeCredito,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_cartaoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) =>
+      db.contasBancarias.createAlias('boletos__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -11425,6 +13661,11 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get valorPago => $composableBuilder(
+    column: $table.valorPago,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PessoasTableFilterComposer get responsavelId {
     final $$PessoasTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -11508,6 +13749,29 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
           }) => $$CartoesDeCreditoTableFilterComposer(
             $db: $db,
             $table: $db.cartoesDeCredito,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -11616,6 +13880,11 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get valorPago => $composableBuilder(
+    column: $table.valorPago,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PessoasTableOrderingComposer get responsavelId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -11707,6 +13976,29 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
     );
     return composer;
   }
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$BoletosTableAnnotationComposer
@@ -11769,6 +14061,9 @@ class $$BoletosTableAnnotationComposer
     column: $table.valorDigitado,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get valorPago =>
+      $composableBuilder(column: $table.valorPago, builder: (column) => column);
 
   $$PessoasTableAnnotationComposer get responsavelId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
@@ -11862,6 +14157,29 @@ class $$BoletosTableAnnotationComposer
     return composer;
   }
 
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> anexosRefs<T extends Object>(
     Expression<T> Function($$AnexosTableAnnotationComposer a) f,
   ) {
@@ -11906,6 +14224,7 @@ class $$BoletosTableTableManager
             bool recorrenciaId,
             bool categoriaId,
             bool cartaoId,
+            bool contaId,
             bool anexosRefs,
           })
         > {
@@ -11939,6 +14258,8 @@ class $$BoletosTableTableManager
                 Value<int?> categoriaId = const Value.absent(),
                 Value<int?> cartaoId = const Value.absent(),
                 Value<bool> valorDigitado = const Value.absent(),
+                Value<int?> valorPago = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => BoletosCompanion(
                 id: id,
                 descricao: descricao,
@@ -11957,6 +14278,8 @@ class $$BoletosTableTableManager
                 categoriaId: categoriaId,
                 cartaoId: cartaoId,
                 valorDigitado: valorDigitado,
+                valorPago: valorPago,
+                contaId: contaId,
               ),
           createCompanionCallback:
               ({
@@ -11977,6 +14300,8 @@ class $$BoletosTableTableManager
                 Value<int?> categoriaId = const Value.absent(),
                 Value<int?> cartaoId = const Value.absent(),
                 Value<bool> valorDigitado = const Value.absent(),
+                Value<int?> valorPago = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => BoletosCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -11995,6 +14320,8 @@ class $$BoletosTableTableManager
                 categoriaId: categoriaId,
                 cartaoId: cartaoId,
                 valorDigitado: valorDigitado,
+                valorPago: valorPago,
+                contaId: contaId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -12010,6 +14337,7 @@ class $$BoletosTableTableManager
                 recorrenciaId = false,
                 categoriaId = false,
                 cartaoId = false,
+                contaId = false,
                 anexosRefs = false,
               }) {
                 return PrefetchHooks(
@@ -12075,6 +14403,17 @@ class $$BoletosTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (contaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.contaId,
+                            referencedTable: $$BoletosTableReferences
+                                ._contaIdTable(db),
+                            referencedColumn: $$BoletosTableReferences
+                                ._contaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -12125,6 +14464,7 @@ typedef $$BoletosTableProcessedTableManager =
         bool recorrenciaId,
         bool categoriaId,
         bool cartaoId,
+        bool contaId,
         bool anexosRefs,
       })
     >;
@@ -12588,6 +14928,8 @@ typedef $$ComprasTableCreateCompanionBuilder = ComprasCompanion Function({
   Value<int?> categoriaId,
   Value<int?> grupoId,
   Value<int?> cartaoId,
+  Value<int?> contaId,
+  Value<int?> estornoDeId,
 });
 typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<int> id,
@@ -12600,6 +14942,8 @@ typedef $$ComprasTableUpdateCompanionBuilder = ComprasCompanion Function({
   Value<int?> categoriaId,
   Value<int?> grupoId,
   Value<int?> cartaoId,
+  Value<int?> contaId,
+  Value<int?> estornoDeId,
 });
 
 final class $$ComprasTableReferences
@@ -12652,6 +14996,23 @@ final class $$ComprasTableReferences
       $_db.cartoesDeCredito,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_cartaoIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) =>
+      db.contasBancarias.createAlias('compras__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -12722,6 +15083,11 @@ class $$ComprasTableFilterComposer extends Composer<_$Banco, $ComprasTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get estornoDeId => $composableBuilder(
+    column: $table.estornoDeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$CategoriasTableFilterComposer get categoriaId {
     final $$CategoriasTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -12782,6 +15148,29 @@ class $$ComprasTableFilterComposer extends Composer<_$Banco, $ComprasTable> {
           }) => $$CartoesDeCreditoTableFilterComposer(
             $db: $db,
             $table: $db.cartoesDeCredito,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -12860,6 +15249,11 @@ class $$ComprasTableOrderingComposer extends Composer<_$Banco, $ComprasTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get estornoDeId => $composableBuilder(
+    column: $table.estornoDeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$CategoriasTableOrderingComposer get categoriaId {
     final $$CategoriasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -12928,6 +15322,29 @@ class $$ComprasTableOrderingComposer extends Composer<_$Banco, $ComprasTable> {
     );
     return composer;
   }
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ComprasTableAnnotationComposer
@@ -12966,6 +15383,11 @@ class $$ComprasTableAnnotationComposer
 
   GeneratedColumn<String> get ultimaCompetencia => $composableBuilder(
     column: $table.ultimaCompetencia,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get estornoDeId => $composableBuilder(
+    column: $table.estornoDeId,
     builder: (column) => column,
   );
 
@@ -13038,6 +15460,29 @@ class $$ComprasTableAnnotationComposer
     return composer;
   }
 
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> parcelasRefs<T extends Object>(
     Expression<T> Function($$ParcelasTableAnnotationComposer a) f,
   ) {
@@ -13081,6 +15526,7 @@ class $$ComprasTableTableManager
             bool categoriaId,
             bool grupoId,
             bool cartaoId,
+            bool contaId,
             bool parcelasRefs,
           })
         > {
@@ -13107,6 +15553,8 @@ class $$ComprasTableTableManager
                 Value<int?> categoriaId = const Value.absent(),
                 Value<int?> grupoId = const Value.absent(),
                 Value<int?> cartaoId = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
+                Value<int?> estornoDeId = const Value.absent(),
               }) => ComprasCompanion(
                 id: id,
                 descricao: descricao,
@@ -13118,6 +15566,8 @@ class $$ComprasTableTableManager
                 categoriaId: categoriaId,
                 grupoId: grupoId,
                 cartaoId: cartaoId,
+                contaId: contaId,
+                estornoDeId: estornoDeId,
               ),
           createCompanionCallback:
               ({
@@ -13131,6 +15581,8 @@ class $$ComprasTableTableManager
                 Value<int?> categoriaId = const Value.absent(),
                 Value<int?> grupoId = const Value.absent(),
                 Value<int?> cartaoId = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
+                Value<int?> estornoDeId = const Value.absent(),
               }) => ComprasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -13142,6 +15594,8 @@ class $$ComprasTableTableManager
                 categoriaId: categoriaId,
                 grupoId: grupoId,
                 cartaoId: cartaoId,
+                contaId: contaId,
+                estornoDeId: estornoDeId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -13156,6 +15610,7 @@ class $$ComprasTableTableManager
                 categoriaId = false,
                 grupoId = false,
                 cartaoId = false,
+                contaId = false,
                 parcelasRefs = false,
               }) {
                 return PrefetchHooks(
@@ -13210,6 +15665,17 @@ class $$ComprasTableTableManager
                                 .id,
                           ) as T;
                         }
+                        if (contaId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.contaId,
+                            referencedTable: $$ComprasTableReferences
+                                ._contaIdTable(db),
+                            referencedColumn: $$ComprasTableReferences
+                                ._contaIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
                         return state;
                       },
@@ -13259,6 +15725,7 @@ typedef $$ComprasTableProcessedTableManager =
         bool categoriaId,
         bool grupoId,
         bool cartaoId,
+        bool contaId,
         bool parcelasRefs,
       })
     >;
@@ -14275,6 +16742,7 @@ typedef $$RecebimentosTableCreateCompanionBuilder =
       required int cobrancaId,
       required int valor,
       required DateTime recebidoEm,
+      Value<int?> contaId,
     });
 typedef $$RecebimentosTableUpdateCompanionBuilder =
     RecebimentosCompanion Function({
@@ -14282,6 +16750,7 @@ typedef $$RecebimentosTableUpdateCompanionBuilder =
       Value<int> cobrancaId,
       Value<int> valor,
       Value<DateTime> recebidoEm,
+      Value<int?> contaId,
     });
 
 final class $$RecebimentosTableReferences
@@ -14299,6 +16768,23 @@ final class $$RecebimentosTableReferences
       $_db.cobrancas,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_cobrancaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) => db.contasBancarias
+      .createAlias('recebimentos__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -14345,6 +16831,29 @@ class $$RecebimentosTableFilterComposer
           }) => $$CobrancasTableFilterComposer(
             $db: $db,
             $table: $db.cobrancas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -14401,6 +16910,29 @@ class $$RecebimentosTableOrderingComposer
     );
     return composer;
   }
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecebimentosTableAnnotationComposer
@@ -14446,6 +16978,29 @@ class $$RecebimentosTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecebimentosTableTableManager
@@ -14461,7 +17016,7 @@ class $$RecebimentosTableTableManager
           $$RecebimentosTableUpdateCompanionBuilder,
           (Recebimento, $$RecebimentosTableReferences),
           Recebimento,
-          PrefetchHooks Function({bool cobrancaId})
+          PrefetchHooks Function({bool cobrancaId, bool contaId})
         > {
   $$RecebimentosTableTableManager(_$Banco db, $RecebimentosTable table)
     : super(
@@ -14480,11 +17035,13 @@ class $$RecebimentosTableTableManager
                 Value<int> cobrancaId = const Value.absent(),
                 Value<int> valor = const Value.absent(),
                 Value<DateTime> recebidoEm = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => RecebimentosCompanion(
                 id: id,
                 cobrancaId: cobrancaId,
                 valor: valor,
                 recebidoEm: recebidoEm,
+                contaId: contaId,
               ),
           createCompanionCallback:
               ({
@@ -14492,11 +17049,13 @@ class $$RecebimentosTableTableManager
                 required int cobrancaId,
                 required int valor,
                 required DateTime recebidoEm,
+                Value<int?> contaId = const Value.absent(),
               }) => RecebimentosCompanion.insert(
                 id: id,
                 cobrancaId: cobrancaId,
                 valor: valor,
                 recebidoEm: recebidoEm,
+                contaId: contaId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -14506,7 +17065,7 @@ class $$RecebimentosTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({cobrancaId = false}) {
+          prefetchHooksCallback: ({cobrancaId = false, contaId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -14537,6 +17096,17 @@ class $$RecebimentosTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (contaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.contaId,
+                        referencedTable: $$RecebimentosTableReferences
+                            ._contaIdTable(db),
+                        referencedColumn: $$RecebimentosTableReferences
+                            ._contaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -14561,7 +17131,430 @@ typedef $$RecebimentosTableProcessedTableManager =
       $$RecebimentosTableUpdateCompanionBuilder,
       (Recebimento, $$RecebimentosTableReferences),
       Recebimento,
-      PrefetchHooks Function({bool cobrancaId})
+      PrefetchHooks Function({bool cobrancaId, bool contaId})
+    >;
+typedef $$TransferenciasTableCreateCompanionBuilder =
+    TransferenciasCompanion Function({
+      Value<int> id,
+      Value<int?> deContaId,
+      Value<int?> paraContaId,
+      required int valor,
+      required DateTime data,
+      Value<String?> observacao,
+    });
+typedef $$TransferenciasTableUpdateCompanionBuilder =
+    TransferenciasCompanion Function({
+      Value<int> id,
+      Value<int?> deContaId,
+      Value<int?> paraContaId,
+      Value<int> valor,
+      Value<DateTime> data,
+      Value<String?> observacao,
+    });
+
+final class $$TransferenciasTableReferences
+    extends
+        BaseReferences<_$Banco, $TransferenciasTable, TransferenciaDeConta> {
+  $$TransferenciasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContasBancariasTable _deContaIdTable(_$Banco db) => db.contasBancarias
+      .createAlias('transferencias__de_conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get deContaId {
+    final $_column = $_itemColumn<int>('de_conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_deContaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasBancariasTable _paraContaIdTable(_$Banco db) => db
+      .contasBancarias
+      .createAlias('transferencias__para_conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get paraContaId {
+    final $_column = $_itemColumn<int>('para_conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_paraContaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TransferenciasTableFilterComposer
+    extends Composer<_$Banco, $TransferenciasTable> {
+  $$TransferenciasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, String> get data =>
+      $composableBuilder(
+        column: $table.data,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContasBancariasTableFilterComposer get deContaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableFilterComposer get paraContaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paraContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferenciasTableOrderingComposer
+    extends Composer<_$Banco, $TransferenciasTable> {
+  $$TransferenciasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get valor => $composableBuilder(
+    column: $table.valor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContasBancariasTableOrderingComposer get deContaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableOrderingComposer get paraContaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paraContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferenciasTableAnnotationComposer
+    extends Composer<_$Banco, $TransferenciasTable> {
+  $$TransferenciasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<String> get observacao => $composableBuilder(
+    column: $table.observacao,
+    builder: (column) => column,
+  );
+
+  $$ContasBancariasTableAnnotationComposer get deContaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.deContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableAnnotationComposer get paraContaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.paraContaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TransferenciasTableTableManager
+    extends
+        RootTableManager<
+          _$Banco,
+          $TransferenciasTable,
+          TransferenciaDeConta,
+          $$TransferenciasTableFilterComposer,
+          $$TransferenciasTableOrderingComposer,
+          $$TransferenciasTableAnnotationComposer,
+          $$TransferenciasTableCreateCompanionBuilder,
+          $$TransferenciasTableUpdateCompanionBuilder,
+          (TransferenciaDeConta, $$TransferenciasTableReferences),
+          TransferenciaDeConta,
+          PrefetchHooks Function({bool deContaId, bool paraContaId})
+        > {
+  $$TransferenciasTableTableManager(_$Banco db, $TransferenciasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TransferenciasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TransferenciasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TransferenciasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> deContaId = const Value.absent(),
+                Value<int?> paraContaId = const Value.absent(),
+                Value<int> valor = const Value.absent(),
+                Value<DateTime> data = const Value.absent(),
+                Value<String?> observacao = const Value.absent(),
+              }) => TransferenciasCompanion(
+                id: id,
+                deContaId: deContaId,
+                paraContaId: paraContaId,
+                valor: valor,
+                data: data,
+                observacao: observacao,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> deContaId = const Value.absent(),
+                Value<int?> paraContaId = const Value.absent(),
+                required int valor,
+                required DateTime data,
+                Value<String?> observacao = const Value.absent(),
+              }) => TransferenciasCompanion.insert(
+                id: id,
+                deContaId: deContaId,
+                paraContaId: paraContaId,
+                valor: valor,
+                data: data,
+                observacao: observacao,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TransferenciasTable, TransferenciaDeConta>(
+                    table,
+                  ),
+                  $$TransferenciasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({deContaId = false, paraContaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (deContaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.deContaId,
+                        referencedTable: $$TransferenciasTableReferences
+                            ._deContaIdTable(db),
+                        referencedColumn: $$TransferenciasTableReferences
+                            ._deContaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (paraContaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.paraContaId,
+                        referencedTable: $$TransferenciasTableReferences
+                            ._paraContaIdTable(db),
+                        referencedColumn: $$TransferenciasTableReferences
+                            ._paraContaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TransferenciasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$Banco,
+      $TransferenciasTable,
+      TransferenciaDeConta,
+      $$TransferenciasTableFilterComposer,
+      $$TransferenciasTableOrderingComposer,
+      $$TransferenciasTableAnnotationComposer,
+      $$TransferenciasTableCreateCompanionBuilder,
+      $$TransferenciasTableUpdateCompanionBuilder,
+      (TransferenciaDeConta, $$TransferenciasTableReferences),
+      TransferenciaDeConta,
+      PrefetchHooks Function({bool deContaId, bool paraContaId})
     >;
 typedef $$ChavesPixTableCreateCompanionBuilder = ChavesPixCompanion Function({
   Value<int> id,
@@ -14807,6 +17800,7 @@ typedef $$EntradasTableCreateCompanionBuilder = EntradasCompanion Function({
   Value<int?> serieId,
   Value<Frequencia> frequencia,
   Value<DateTime?> recebidoEm,
+  Value<int?> contaId,
 });
 typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<int> id,
@@ -14819,7 +17813,30 @@ typedef $$EntradasTableUpdateCompanionBuilder = EntradasCompanion Function({
   Value<int?> serieId,
   Value<Frequencia> frequencia,
   Value<DateTime?> recebidoEm,
+  Value<int?> contaId,
 });
+
+final class $$EntradasTableReferences
+    extends BaseReferences<_$Banco, $EntradasTable, Entrada> {
+  $$EntradasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) => db.contasBancarias
+      .createAlias('entradas__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
 
 class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
   $$EntradasTableFilterComposer({
@@ -14882,6 +17899,29 @@ class $$EntradasTableFilterComposer extends Composer<_$Banco, $EntradasTable> {
         column: $table.recebidoEm,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntradasTableOrderingComposer
@@ -14942,6 +17982,29 @@ class $$EntradasTableOrderingComposer
     column: $table.recebidoEm,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntradasTableAnnotationComposer
@@ -14990,6 +18053,29 @@ class $$EntradasTableAnnotationComposer
         column: $table.recebidoEm,
         builder: (column) => column,
       );
+
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$EntradasTableTableManager
@@ -15003,9 +18089,9 @@ class $$EntradasTableTableManager
           $$EntradasTableAnnotationComposer,
           $$EntradasTableCreateCompanionBuilder,
           $$EntradasTableUpdateCompanionBuilder,
-          (Entrada, BaseReferences<_$Banco, $EntradasTable, Entrada>),
+          (Entrada, $$EntradasTableReferences),
           Entrada,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool contaId})
         > {
   $$EntradasTableTableManager(_$Banco db, $EntradasTable table)
     : super(
@@ -15030,6 +18116,7 @@ class $$EntradasTableTableManager
                 Value<int?> serieId = const Value.absent(),
                 Value<Frequencia> frequencia = const Value.absent(),
                 Value<DateTime?> recebidoEm = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => EntradasCompanion(
                 id: id,
                 descricao: descricao,
@@ -15041,6 +18128,7 @@ class $$EntradasTableTableManager
                 serieId: serieId,
                 frequencia: frequencia,
                 recebidoEm: recebidoEm,
+                contaId: contaId,
               ),
           createCompanionCallback:
               ({
@@ -15054,6 +18142,7 @@ class $$EntradasTableTableManager
                 Value<int?> serieId = const Value.absent(),
                 Value<Frequencia> frequencia = const Value.absent(),
                 Value<DateTime?> recebidoEm = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => EntradasCompanion.insert(
                 id: id,
                 descricao: descricao,
@@ -15065,20 +18154,55 @@ class $$EntradasTableTableManager
                 serieId: serieId,
                 frequencia: frequencia,
                 recebidoEm: recebidoEm,
+                contaId: contaId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
                 (e) => (
                   e.readTable<$EntradasTable, Entrada>(table),
-                  BaseReferences<_$Banco, $EntradasTable, Entrada>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$EntradasTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({contaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (contaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.contaId,
+                        referencedTable: $$EntradasTableReferences
+                            ._contaIdTable(db),
+                        referencedColumn: $$EntradasTableReferences
+                            ._contaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
         ),
       );
 }
@@ -15093,9 +18217,9 @@ typedef $$EntradasTableProcessedTableManager =
       $$EntradasTableAnnotationComposer,
       $$EntradasTableCreateCompanionBuilder,
       $$EntradasTableUpdateCompanionBuilder,
-      (Entrada, BaseReferences<_$Banco, $EntradasTable, Entrada>),
+      (Entrada, $$EntradasTableReferences),
       Entrada,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool contaId})
     >;
 typedef $$AnexosTableCreateCompanionBuilder = AnexosCompanion Function({
   Value<int> id,
@@ -16142,6 +19266,7 @@ typedef $$MovimentosDeReservaTableCreateCompanionBuilder =
       required int reservaId,
       required int valor,
       required DateTime data,
+      Value<int?> contaId,
     });
 typedef $$MovimentosDeReservaTableUpdateCompanionBuilder =
     MovimentosDeReservaCompanion Function({
@@ -16149,6 +19274,7 @@ typedef $$MovimentosDeReservaTableUpdateCompanionBuilder =
       Value<int> reservaId,
       Value<int> valor,
       Value<DateTime> data,
+      Value<int?> contaId,
     });
 
 final class $$MovimentosDeReservaTableReferences
@@ -16172,6 +19298,23 @@ final class $$MovimentosDeReservaTableReferences
       $_db.reservas,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_reservaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContasBancariasTable _contaIdTable(_$Banco db) => db.contasBancarias
+      .createAlias('movimentos_de_reserva__conta_id__contas_bancarias__id');
+
+  $$ContasBancariasTableProcessedTableManager? get contaId {
+    final $_column = $_itemColumn<int>('conta_id');
+    if ($_column == null) return null;
+    final manager = $$ContasBancariasTableTableManager(
+      $_db,
+      $_db.contasBancarias,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contaIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -16218,6 +19361,29 @@ class $$MovimentosDeReservaTableFilterComposer
           }) => $$ReservasTableFilterComposer(
             $db: $db,
             $table: $db.reservas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContasBancariasTableFilterComposer get contaId {
+    final $$ContasBancariasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableFilterComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -16274,6 +19440,29 @@ class $$MovimentosDeReservaTableOrderingComposer
     );
     return composer;
   }
+
+  $$ContasBancariasTableOrderingComposer get contaId {
+    final $$ContasBancariasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableOrderingComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MovimentosDeReservaTableAnnotationComposer
@@ -16316,6 +19505,29 @@ class $$MovimentosDeReservaTableAnnotationComposer
     );
     return composer;
   }
+
+  $$ContasBancariasTableAnnotationComposer get contaId {
+    final $$ContasBancariasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contaId,
+      referencedTable: $db.contasBancarias,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContasBancariasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contasBancarias,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$MovimentosDeReservaTableTableManager
@@ -16331,7 +19543,7 @@ class $$MovimentosDeReservaTableTableManager
           $$MovimentosDeReservaTableUpdateCompanionBuilder,
           (MovimentoDeReserva, $$MovimentosDeReservaTableReferences),
           MovimentoDeReserva,
-          PrefetchHooks Function({bool reservaId})
+          PrefetchHooks Function({bool reservaId, bool contaId})
         > {
   $$MovimentosDeReservaTableTableManager(
     _$Banco db,
@@ -16358,11 +19570,13 @@ class $$MovimentosDeReservaTableTableManager
                 Value<int> reservaId = const Value.absent(),
                 Value<int> valor = const Value.absent(),
                 Value<DateTime> data = const Value.absent(),
+                Value<int?> contaId = const Value.absent(),
               }) => MovimentosDeReservaCompanion(
                 id: id,
                 reservaId: reservaId,
                 valor: valor,
                 data: data,
+                contaId: contaId,
               ),
           createCompanionCallback:
               ({
@@ -16370,11 +19584,13 @@ class $$MovimentosDeReservaTableTableManager
                 required int reservaId,
                 required int valor,
                 required DateTime data,
+                Value<int?> contaId = const Value.absent(),
               }) => MovimentosDeReservaCompanion.insert(
                 id: id,
                 reservaId: reservaId,
                 valor: valor,
                 data: data,
+                contaId: contaId,
               ),
           withReferenceMapper: (p0) => p0
               .map(
@@ -16386,7 +19602,7 @@ class $$MovimentosDeReservaTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({reservaId = false}) {
+          prefetchHooksCallback: ({reservaId = false, contaId = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [],
@@ -16417,6 +19633,17 @@ class $$MovimentosDeReservaTableTableManager
                             .id,
                       ) as T;
                     }
+                    if (contaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.contaId,
+                        referencedTable: $$MovimentosDeReservaTableReferences
+                            ._contaIdTable(db),
+                        referencedColumn: $$MovimentosDeReservaTableReferences
+                            ._contaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
 
                     return state;
                   },
@@ -16441,7 +19668,7 @@ typedef $$MovimentosDeReservaTableProcessedTableManager =
       $$MovimentosDeReservaTableUpdateCompanionBuilder,
       (MovimentoDeReserva, $$MovimentosDeReservaTableReferences),
       MovimentoDeReserva,
-      PrefetchHooks Function({bool reservaId})
+      PrefetchHooks Function({bool reservaId, bool contaId})
     >;
 typedef $$PagamentosDeGrupoTableCreateCompanionBuilder =
     PagamentosDeGrupoCompanion Function({
@@ -17358,414 +20585,6 @@ typedef $$PartesDePagamentoTableProcessedTableManager =
       ParteDePagamento,
       PrefetchHooks Function({bool pagamentoId, bool pessoaId})
     >;
-typedef $$ContasBancariasTableCreateCompanionBuilder =
-    ContasBancariasCompanion Function({
-      Value<int> id,
-      required String nome,
-      Value<String?> banco,
-      Value<String?> agencia,
-      Value<String?> numero,
-      Value<int?> cor,
-      Value<String> tipo,
-      Value<bool> empresa,
-      Value<String?> documento,
-      Value<int?> pessoaId,
-    });
-typedef $$ContasBancariasTableUpdateCompanionBuilder =
-    ContasBancariasCompanion Function({
-      Value<int> id,
-      Value<String> nome,
-      Value<String?> banco,
-      Value<String?> agencia,
-      Value<String?> numero,
-      Value<int?> cor,
-      Value<String> tipo,
-      Value<bool> empresa,
-      Value<String?> documento,
-      Value<int?> pessoaId,
-    });
-
-final class $$ContasBancariasTableReferences
-    extends BaseReferences<_$Banco, $ContasBancariasTable, ContaBancaria> {
-  $$ContasBancariasTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $PessoasTable _pessoaIdTable(_$Banco db) =>
-      db.pessoas.createAlias('contas_bancarias__pessoa_id__pessoas__id');
-
-  $$PessoasTableProcessedTableManager? get pessoaId {
-    final $_column = $_itemColumn<int>('pessoa_id');
-    if ($_column == null) return null;
-    final manager = $$PessoasTableTableManager(
-      $_db,
-      $_db.pessoas,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_pessoaIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$ContasBancariasTableFilterComposer
-    extends Composer<_$Banco, $ContasBancariasTable> {
-  $$ContasBancariasTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get nome => $composableBuilder(
-    column: $table.nome,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get banco => $composableBuilder(
-    column: $table.banco,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get agencia => $composableBuilder(
-    column: $table.agencia,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get numero => $composableBuilder(
-    column: $table.numero,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<int> get cor => $composableBuilder(
-    column: $table.cor,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get tipo => $composableBuilder(
-    column: $table.tipo,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<bool> get empresa => $composableBuilder(
-    column: $table.empresa,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get documento => $composableBuilder(
-    column: $table.documento,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$PessoasTableFilterComposer get pessoaId {
-    final $$PessoasTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pessoaId,
-      referencedTable: $db.pessoas,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PessoasTableFilterComposer(
-            $db: $db,
-            $table: $db.pessoas,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ContasBancariasTableOrderingComposer
-    extends Composer<_$Banco, $ContasBancariasTable> {
-  $$ContasBancariasTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<int> get id => $composableBuilder(
-    column: $table.id,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get nome => $composableBuilder(
-    column: $table.nome,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get banco => $composableBuilder(
-    column: $table.banco,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get agencia => $composableBuilder(
-    column: $table.agencia,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get numero => $composableBuilder(
-    column: $table.numero,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<int> get cor => $composableBuilder(
-    column: $table.cor,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get tipo => $composableBuilder(
-    column: $table.tipo,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<bool> get empresa => $composableBuilder(
-    column: $table.empresa,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get documento => $composableBuilder(
-    column: $table.documento,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$PessoasTableOrderingComposer get pessoaId {
-    final $$PessoasTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pessoaId,
-      referencedTable: $db.pessoas,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PessoasTableOrderingComposer(
-            $db: $db,
-            $table: $db.pessoas,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ContasBancariasTableAnnotationComposer
-    extends Composer<_$Banco, $ContasBancariasTable> {
-  $$ContasBancariasTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<int> get id =>
-      $composableBuilder(column: $table.id, builder: (column) => column);
-
-  GeneratedColumn<String> get nome =>
-      $composableBuilder(column: $table.nome, builder: (column) => column);
-
-  GeneratedColumn<String> get banco =>
-      $composableBuilder(column: $table.banco, builder: (column) => column);
-
-  GeneratedColumn<String> get agencia =>
-      $composableBuilder(column: $table.agencia, builder: (column) => column);
-
-  GeneratedColumn<String> get numero =>
-      $composableBuilder(column: $table.numero, builder: (column) => column);
-
-  GeneratedColumn<int> get cor =>
-      $composableBuilder(column: $table.cor, builder: (column) => column);
-
-  GeneratedColumn<String> get tipo =>
-      $composableBuilder(column: $table.tipo, builder: (column) => column);
-
-  GeneratedColumn<bool> get empresa =>
-      $composableBuilder(column: $table.empresa, builder: (column) => column);
-
-  GeneratedColumn<String> get documento =>
-      $composableBuilder(column: $table.documento, builder: (column) => column);
-
-  $$PessoasTableAnnotationComposer get pessoaId {
-    final $$PessoasTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.pessoaId,
-      referencedTable: $db.pessoas,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$PessoasTableAnnotationComposer(
-            $db: $db,
-            $table: $db.pessoas,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$ContasBancariasTableTableManager
-    extends
-        RootTableManager<
-          _$Banco,
-          $ContasBancariasTable,
-          ContaBancaria,
-          $$ContasBancariasTableFilterComposer,
-          $$ContasBancariasTableOrderingComposer,
-          $$ContasBancariasTableAnnotationComposer,
-          $$ContasBancariasTableCreateCompanionBuilder,
-          $$ContasBancariasTableUpdateCompanionBuilder,
-          (ContaBancaria, $$ContasBancariasTableReferences),
-          ContaBancaria,
-          PrefetchHooks Function({bool pessoaId})
-        > {
-  $$ContasBancariasTableTableManager(_$Banco db, $ContasBancariasTable table)
-    : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$ContasBancariasTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$ContasBancariasTableOrderingComposer($db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$ContasBancariasTableAnnotationComposer($db: db, $table: table),
-          updateCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                Value<String> nome = const Value.absent(),
-                Value<String?> banco = const Value.absent(),
-                Value<String?> agencia = const Value.absent(),
-                Value<String?> numero = const Value.absent(),
-                Value<int?> cor = const Value.absent(),
-                Value<String> tipo = const Value.absent(),
-                Value<bool> empresa = const Value.absent(),
-                Value<String?> documento = const Value.absent(),
-                Value<int?> pessoaId = const Value.absent(),
-              }) => ContasBancariasCompanion(
-                id: id,
-                nome: nome,
-                banco: banco,
-                agencia: agencia,
-                numero: numero,
-                cor: cor,
-                tipo: tipo,
-                empresa: empresa,
-                documento: documento,
-                pessoaId: pessoaId,
-              ),
-          createCompanionCallback:
-              ({
-                Value<int> id = const Value.absent(),
-                required String nome,
-                Value<String?> banco = const Value.absent(),
-                Value<String?> agencia = const Value.absent(),
-                Value<String?> numero = const Value.absent(),
-                Value<int?> cor = const Value.absent(),
-                Value<String> tipo = const Value.absent(),
-                Value<bool> empresa = const Value.absent(),
-                Value<String?> documento = const Value.absent(),
-                Value<int?> pessoaId = const Value.absent(),
-              }) => ContasBancariasCompanion.insert(
-                id: id,
-                nome: nome,
-                banco: banco,
-                agencia: agencia,
-                numero: numero,
-                cor: cor,
-                tipo: tipo,
-                empresa: empresa,
-                documento: documento,
-                pessoaId: pessoaId,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<$ContasBancariasTable, ContaBancaria>(table),
-                  $$ContasBancariasTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({pessoaId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (pessoaId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.pessoaId,
-                        referencedTable: $$ContasBancariasTableReferences
-                            ._pessoaIdTable(db),
-                        referencedColumn: $$ContasBancariasTableReferences
-                            ._pessoaIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$ContasBancariasTableProcessedTableManager =
-    ProcessedTableManager<
-      _$Banco,
-      $ContasBancariasTable,
-      ContaBancaria,
-      $$ContasBancariasTableFilterComposer,
-      $$ContasBancariasTableOrderingComposer,
-      $$ContasBancariasTableAnnotationComposer,
-      $$ContasBancariasTableCreateCompanionBuilder,
-      $$ContasBancariasTableUpdateCompanionBuilder,
-      (ContaBancaria, $$ContasBancariasTableReferences),
-      ContaBancaria,
-      PrefetchHooks Function({bool pessoaId})
-    >;
 typedef $$FilaDeEnvioTableCreateCompanionBuilder =
     FilaDeEnvioCompanion Function({
       Value<int> id,
@@ -17936,6 +20755,8 @@ class $BancoManager {
       $$RecorrenciasTableTableManager(_db, _db.recorrencias);
   $$CategoriasTableTableManager get categorias =>
       $$CategoriasTableTableManager(_db, _db.categorias);
+  $$ContasBancariasTableTableManager get contasBancarias =>
+      $$ContasBancariasTableTableManager(_db, _db.contasBancarias);
   $$CartoesDeCreditoTableTableManager get cartoesDeCredito =>
       $$CartoesDeCreditoTableTableManager(_db, _db.cartoesDeCredito);
   $$BoletosTableTableManager get boletos =>
@@ -17950,6 +20771,8 @@ class $BancoManager {
       $$CobrancasTableTableManager(_db, _db.cobrancas);
   $$RecebimentosTableTableManager get recebimentos =>
       $$RecebimentosTableTableManager(_db, _db.recebimentos);
+  $$TransferenciasTableTableManager get transferencias =>
+      $$TransferenciasTableTableManager(_db, _db.transferencias);
   $$ChavesPixTableTableManager get chavesPix =>
       $$ChavesPixTableTableManager(_db, _db.chavesPix);
   $$EntradasTableTableManager get entradas =>
@@ -17966,8 +20789,6 @@ class $BancoManager {
       $$PagamentosDeGrupoTableTableManager(_db, _db.pagamentosDeGrupo);
   $$PartesDePagamentoTableTableManager get partesDePagamento =>
       $$PartesDePagamentoTableTableManager(_db, _db.partesDePagamento);
-  $$ContasBancariasTableTableManager get contasBancarias =>
-      $$ContasBancariasTableTableManager(_db, _db.contasBancarias);
   $$FilaDeEnvioTableTableManager get filaDeEnvio =>
       $$FilaDeEnvioTableTableManager(_db, _db.filaDeEnvio);
 }

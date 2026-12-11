@@ -11,7 +11,8 @@ bool _ausentePermitida(int versao, String nome) =>
     (versao < 5 && _novasNaVersao5.contains(nome)) ||
     (versao < 6 && _novasNaVersao6.contains(nome)) ||
     (versao < 8 && nome == 'cartoesDeCredito') ||
-    (versao < 13 && nome == 'contasBancarias');
+    (versao < 13 && nome == 'contasBancarias') ||
+    (versao < 16 && nome == 'transferencias');
 
 const _novasNaVersao6 = {
   'reservas',
@@ -51,10 +52,12 @@ class ConteudoDoBackup {
     required this.partes,
     required this.cartoes,
     required this.contas,
+    required this.transferencias,
   });
 
   final List<CartaoDeCredito> cartoes;
   final List<ContaBancaria> contas;
+  final List<TransferenciaDeConta> transferencias;
 
   final List<Reserva> reservas;
   final List<MovimentoDeReserva> movimentos;
@@ -99,6 +102,7 @@ Future<String> gerarBackup(Banco banco, DateTime agora) =>
         'parcelas': await linhas(banco.parcelas),
         'cobrancas': await linhas(banco.cobrancas),
         'recebimentos': await linhas(banco.recebimentos),
+        'transferencias': await linhas(banco.transferencias),
         'chavesPix': await linhas(banco.chavesPix),
         'categorias': await linhas(banco.categorias),
         'cartoesDeCredito': await linhas(banco.cartoesDeCredito),
@@ -156,6 +160,7 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
         (linha) => ContaBancaria.fromJson({
           'empresa': false,
           'tipo': 'corrente',
+          'principal': false,
           ...linha,
         }),
       ),
@@ -163,6 +168,7 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       parcelas: ler('parcelas', Parcela.fromJson),
       cobrancas: ler('cobrancas', Cobranca.fromJson),
       recebimentos: ler('recebimentos', Recebimento.fromJson),
+      transferencias: ler('transferencias', TransferenciaDeConta.fromJson),
       chaves: ler('chavesPix', ChavePix.fromJson),
       categorias: ler('categorias', Categoria.fromJson),
       grupos: ler('grupos', Grupo.fromJson),
@@ -206,10 +212,21 @@ void _conferir(ConteudoDoBackup c) {
             r.diaVencimento >= 1 &&
             r.diaVencimento <= 31,
       ) &&
-      c.compras.every((x) => x.valorTotal > 0) &&
-      c.parcelas.every((x) => x.valor > 0) &&
+      // Estorno é compra e parcela com valor negativo; zero não existe.
+      c.compras.every((x) => x.valorTotal != 0) &&
+      c.parcelas.every((x) => x.valor != 0) &&
       c.cobrancas.every((x) => x.valor > 0) &&
       c.recebimentos.every((x) => x.valor > 0) &&
+      // Apagar a conta deixa o lado dela nulo (`setNull`): duas contas
+      // apagadas dão os dois lados nulos, e isso não pode invalidar o backup
+      // inteiro.
+      c.transferencias.every(
+        (x) =>
+            x.valor > 0 &&
+            (x.deContaId == null ||
+                x.paraContaId == null ||
+                x.deContaId != x.paraContaId),
+      ) &&
       c.entradas.every((x) => x.valor > 0) &&
       c.membros.every((x) => x.cotas > 0) &&
       c.categorias.every((x) => (x.limiteMensal ?? 1) > 0) &&
@@ -239,6 +256,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.anexos,
         banco.entradas,
         banco.recebimentos,
+        banco.transferencias,
         banco.cobrancas,
         banco.parcelas,
         banco.compras,
@@ -268,6 +286,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
           ..insertAll(banco.parcelas, c.parcelas)
           ..insertAll(banco.cobrancas, c.cobrancas)
           ..insertAll(banco.recebimentos, c.recebimentos)
+          ..insertAll(banco.transferencias, c.transferencias)
           ..insertAll(banco.chavesPix, c.chaves)
           ..insertAll(banco.entradas, c.entradas)
           ..insertAll(banco.anexos, c.anexos)

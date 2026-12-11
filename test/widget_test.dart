@@ -686,7 +686,7 @@ void main() {
 
     await tester.tap(find.text('Finanças'));
     await tester.pumpAndSettle();
-    expect(find.text('Saldo previsto'), findsOneWidget);
+    expect(find.text('Sobra prevista'), findsOneWidget);
 
     await tester.tap(find.text('Início'));
     await tester.pumpAndSettle();
@@ -807,6 +807,44 @@ void main() {
     await tester.tap(find.text('Voltar para o mês atual'));
     await tester.pumpAndSettle();
     expect(find.text('março de 2030'), findsNothing);
+
+    await fechar(tester);
+  });
+
+  testWidgets('Adiar no aviso escolhe a hora e agenda o lembrete de novo', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Luz',
+        valorCentavos: const Value(5000),
+        vencimento: somenteDia(DateTime.now()),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final id = (await banco.select(banco.boletos).getSingle()).id;
+    expect(avisos.agendados.where((a) => a.titulo.contains('adiado')), isEmpty);
+
+    avisos.acoesDoAviso.add('adiar:boleto:$id');
+    await tester.pumpAndSettle();
+    expect(find.text('Daqui a 1 hora'), findsOneWidget);
+    expect(find.text('Escolher o horário'), findsOneWidget);
+    await tester.tap(find.text('Daqui a 1 hora'));
+    await tester.pumpAndSettle();
+
+    // O lembrete adiado entrou no plano, com o mesmo botão de pagar.
+    final adiado = avisos.agendados.singleWhere(
+      (a) => a.titulo.contains('adiado'),
+    );
+    expect(adiado.acao, 'boleto:$id');
+    expect(adiado.corpo, contains('Luz'));
+
+    // Pago, o adiamento sai: não há mais o que lembrar.
+    avisos.acoesDoAviso.add('boleto:$id');
+    await tester.pumpAndSettle();
+    expect(avisos.agendados.where((a) => a.titulo.contains('adiado')), isEmpty);
 
     await fechar(tester);
   });
@@ -983,6 +1021,34 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('lança compra só minha no cartão e vê na fatura', (tester) async {
+    await abrir(tester);
+    final repositorio = Repositorio(banco);
+    await repositorio.salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Nubank',
+        fechamento: 5,
+        vencimento: 12,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await abrirNova(tester, 'Compra no cartão');
+    await tester.enterText(campo('O que foi comprado'), 'Tênis');
+    await tester.enterText(campo('Valor total'), '240,00');
+    await tocarEm(tester, find.text('Salvar'));
+
+    // Sem ninguém escolhido a compra é toda minha: não gera cobrança.
+    expect(await banco.select(banco.cobrancas).get(), isEmpty);
+    final parcela = (await banco.select(banco.parcelas).get()).single;
+    expect(parcela.valor, 24000);
+    final fatura = (await banco.select(banco.boletos).get()).single;
+    expect(fatura.descricao, 'Fatura Nubank');
+    expect(fatura.valorCentavos, 24000);
+
+    await fechar(tester);
+  });
+
   testWidgets('parcela uma compra, cobra o mês e envia a chave Pix', (
     tester,
   ) async {
@@ -1005,7 +1071,7 @@ void main() {
     }
 
     await tocar(find.text('Movimentos'));
-    await abrirNova(tester, 'Cobrar alguém');
+    await abrirNova(tester, 'Compra no cartão');
     await tester.enterText(campo('O que foi comprado'), 'Geladeira');
     await tester.enterText(campo('Valor total'), '600,00');
     await tester.enterText(campo('Parcelas'), '6');

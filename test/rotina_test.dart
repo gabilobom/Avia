@@ -280,8 +280,9 @@ void main() {
 
     recusa('isto não é json');
     recusa('{"app":"outro"}');
-    recusa(bom.replaceFirst('"versao":14', '"versao":109'));
-    recusa(bom.replaceFirst('"valorTotal":9000', '"valorTotal":-1'));
+    recusa(bom.replaceFirst('"versao":${banco.schemaVersion}', '"versao":109'));
+    // Zero não existe; negativo é estorno e é válido.
+    recusa(bom.replaceFirst('"valorTotal":9000', '"valorTotal":0'));
     recusa(bom.replaceFirst('"ehEu":true', '"ehEu":false'));
 
     final orfao = lerBackup(

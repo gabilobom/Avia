@@ -42,10 +42,15 @@ List<ParcelaPlanejada> planejarParcelas({
   required List<Parte> partes,
 }) {
   final repartido = partes.fold(0, (soma, p) => soma + p.valor);
-  if (total <= 0 || quantidade < 1 || quantidade > maximoDeParcelas) {
+  // Total negativo é estorno: crédito na fatura, numa parcela só e sem dividir
+  // com ninguém.
+  final estorno = total < 0 && quantidade == 1 && partes.isEmpty;
+  if ((total <= 0 && !estorno) ||
+      quantidade < 1 ||
+      quantidade > maximoDeParcelas) {
     throw ArgumentError('Valor ou quantidade de parcelas inválidos');
   }
-  if (partes.any((p) => p.valor <= 0) || repartido > total) {
+  if (partes.any((p) => p.valor <= 0) || (!estorno && repartido > total)) {
     throw ArgumentError('A divisão não cabe no valor da compra');
   }
 

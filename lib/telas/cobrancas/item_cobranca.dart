@@ -7,6 +7,7 @@ import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
+import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import 'envio_cobranca.dart';
@@ -47,13 +48,28 @@ class ItemCobranca extends ConsumerWidget {
         }
         return;
       }
-      await repositorio.receberSaldo(cobranca.id, hoje);
+      await repositorio.receberSaldo(
+        cobranca.id,
+        hoje,
+        contaId: contaProvavel(
+          ref.read(contasBancariasProvider).value ?? const [],
+          preferida: item.compra.contaId,
+        ),
+      );
       avisarComDesfazer(
         mensageiro,
         'Marcado como recebido',
         () => repositorio.desfazerRecebimentos(cobranca.id),
       );
     }
+
+    // A pessoa pode avisar pelo app dela que pagou. O recebimento continua
+    // sendo meu, mas o aviso aparece aqui para eu conferir.
+    final avisada =
+        !recebida &&
+        (ref.watch(parcelasAvisadasProvider).value ?? const []).any(
+          (p) => p.id.endsWith('_${cobranca.id}'),
+        );
 
     final cor = (ref.watch(categoriasProvider).value ?? const [])
         .where((c) => c.id == item.compra.categoriaId)
@@ -71,7 +87,7 @@ class ItemCobranca extends ConsumerWidget {
       detalhes:
           '${mostrarCentavos(cobranca.valor)} · '
           'vence ${formatarData(cobranca.vencimento)}',
-      situacao: situacaoDaCobranca(item).rotulo,
+      situacao: avisada ? 'Avisou que pagou' : situacaoDaCobranca(item).rotulo,
       aoTocar: () => abrirTela(context, FormularioCobranca(item: item)),
       acoes: [
         if (!recebida)

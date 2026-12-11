@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
+import '../../dominio/contas.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/seletor_de_mes.dart';
@@ -52,7 +53,7 @@ class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
     for (final b in boletos) {
       marcar(
         b.boleto.vencimento,
-        b.boleto.valorCentavos ?? 0,
+        valorQueSaiu(b.boleto),
         b.boleto.pagoEm == null,
       );
     }

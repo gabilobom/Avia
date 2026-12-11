@@ -50,6 +50,9 @@ Resumo montarResumo({
 
   for (final item in boletos) {
     if (item.boleto.pagoEm != null) continue;
+    // Fatura de cartão sem compra nenhuma não é pendência: não há o que pagar
+    // e contá-la como "sem valor informado" só assusta.
+    if (item.ehFatura && item.boleto.valorCentavos == null) continue;
     final valor = item.boleto.valorCentavos;
     if (valor == null) {
       if (noPeriodo(

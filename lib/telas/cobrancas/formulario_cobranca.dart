@@ -11,7 +11,9 @@ import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../captura/secao_de_anexos.dart';
 import '../comum/campo_categoria.dart';
+import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
+import '../comum/dialogo_de_valor.dart';
 import 'formulario_compra.dart';
 
 enum _Exclusao { cobranca, compra }
@@ -100,36 +102,22 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
     final hoje = ref.read(hojeProvider);
     final navegador = Navigator.of(context);
     final mensageiro = ScaffoldMessenger.of(context);
-    var texto = '';
-    final confirmado = await showDialog<bool>(
-      context: context,
-      builder: (dialogo) => AlertDialog(
-        title: const Text('Quanto você recebeu?'),
-        content: TextField(
-          autofocus: true,
-          keyboardType: tecladoDeValor,
-          inputFormatters: formatoDeValor,
-          decoration: const InputDecoration(prefixText: 'R\$ '),
-          onChanged: (valor) => texto = valor,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogo, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogo, true),
-            child: const Text('Registrar'),
-          ),
-        ],
+    final informado = await pedirValorEConta(
+      context,
+      titulo: 'Quanto você recebeu?',
+      rotuloDaConta: 'Caiu em qual conta',
+      contaInicial: contaProvavel(
+        ref.read(contasBancariasProvider).value ?? const [],
+        preferida: _atual.compra.contaId,
       ),
     );
-    if (confirmado != true) return;
+    if (informado == null) return;
     try {
       await repositorio.receberParte(
         _atual.cobranca.id,
-        lerCentavos(texto) ?? 0,
+        informado.valor ?? 0,
         hoje,
+        contaId: informado.contaId,
       );
     } on AlteracaoNaoPermitida catch (erro) {
       mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
@@ -177,6 +165,8 @@ class _FormularioCobrancaState extends ConsumerState<FormularioCobranca> {
       case _Exclusao.compra:
         await repositorio.excluirCompra(_atual.compra.id);
     }
+    // A fatura aberta guarda a soma das compras e precisa ser recalculada.
+    await repositorio.gerarRecorrencias(ref.read(hojeProvider));
     navegador.pop();
   }
 

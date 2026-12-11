@@ -40,6 +40,14 @@ class MovimentosDeReserva extends Table {
       integer().references(Reservas, #id, onDelete: KeyAction.cascade)();
   IntColumn get valor => integer()();
   TextColumn get data => text().map(const ConversorDia())();
+
+  /// Conta de onde o dinheiro saiu para ser guardado (ou para onde voltou na
+  /// retirada). Sem ela a reserva cresce sem que nenhuma conta diminua.
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 @DataClassName('CartaoDeCredito')
@@ -49,6 +57,16 @@ class CartoesDeCredito extends Table {
   IntColumn get fechamento => integer()();
   IntColumn get vencimento => integer()();
   IntColumn get cor => integer().nullable()();
+
+  /// Limite total do cartão, para saber quanto ainda dá para gastar.
+  IntColumn get limite => integer().nullable()();
+
+  /// Conta de onde a fatura é debitada.
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   IntColumn get pessoaId => integer().nullable().references(
     Pessoas,
     #id,
@@ -67,6 +85,11 @@ class ContasBancarias extends Table {
   TextColumn get tipo => text().withDefault(const Constant('corrente'))();
   BoolColumn get empresa => boolean().withDefault(const Constant(false))();
   TextColumn get documento => text().nullable()();
+  IntColumn get saldoInicial => integer().nullable()();
+
+  /// A conta que o app sugere quando não há outro palpite: reembolso, reserva,
+  /// conta nova a pagar. Só uma conta minha é principal por vez.
+  BoolColumn get principal => boolean().withDefault(const Constant(false))();
   IntColumn get pessoaId => integer().nullable().references(
     Pessoas,
     #id,
@@ -95,6 +118,11 @@ class Entradas extends Table {
   TextColumn get frequencia =>
       textEnum<Frequencia>().withDefault(const Constant('mensal'))();
   TextColumn get recebidoEm => text().map(const ConversorDia()).nullable()();
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 class Anexos extends Table {
@@ -187,6 +215,15 @@ class Boletos extends Table {
   )();
   BoolColumn get valorDigitado =>
       boolean().withDefault(const Constant(false))();
+
+  /// Quanto saiu de fato da conta. Fica nulo quando é igual ao valor do
+  /// boleto; serve para multa, juros, desconto e pagamento parcial.
+  IntColumn get valorPago => integer().nullable()();
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
 }
 
 class Grupos extends Table {
@@ -232,6 +269,16 @@ class Compras extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// Compra de onde este estorno saiu. Sem chave estrangeira de propósito: a
+  /// restauração do backup e a sincronização gravam as compras em qualquer
+  /// ordem, e um estorno não deve sumir junto com a compra apagada.
+  IntColumn get estornoDeId => integer().nullable()();
 }
 
 class Parcelas extends Table {
@@ -264,6 +311,34 @@ class Recebimentos extends Table {
       integer().references(Cobrancas, #id, onDelete: KeyAction.cascade)();
   IntColumn get valor => integer()();
   TextColumn get recebidoEm => text().map(const ConversorDia())();
+
+  /// Conta em que o dinheiro caiu de volta.
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
+/// Dinheiro que anda entre contas minhas. Não é gasto nem entrada: só muda
+/// de lugar, e sem registrar isso o saldo das contas vira ficção no primeiro
+/// resgate da poupança.
+@DataClassName('TransferenciaDeConta')
+class Transferencias extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get deContaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get paraContaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get valor => integer()();
+  TextColumn get data => text().map(const ConversorDia())();
+  TextColumn get observacao => text().withLength(max: 120).nullable()();
 }
 
 @DataClassName('ChavePix')

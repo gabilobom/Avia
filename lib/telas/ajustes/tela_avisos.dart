@@ -78,12 +78,39 @@ class _TelaAvisosState extends ConsumerState<TelaAvisos>
                     : null,
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                key: ValueKey(('repetir', config.repetirACadaHoras)),
+                initialValue: config.repetirACadaHoras,
+                decoration: const InputDecoration(
+                  labelText: 'Tocar de novo, como despertador',
+                  helperText:
+                      'Vale para conta que vence hoje ou já venceu e não foi '
+                      'paga, até as ${ConfigAvisos.horaLimiteDaRepeticao}h. '
+                      'Toque em Adiar no aviso para escolher o horário.',
+                ),
+                items: [
+                  for (final horas in ConfigAvisos.opcoesDeRepeticao)
+                    DropdownMenuItem(
+                      value: horas,
+                      child: Text(switch (horas) {
+                        0 => 'Não repetir',
+                        1 => 'A cada hora',
+                        _ => 'A cada $horas horas',
+                      }),
+                    ),
+                ],
+                onChanged: config.ativos
+                    ? (horas) => ref
+                          .read(configAvisosProvider.notifier)
+                          .salvar(config.copiar(repetirACadaHoras: horas))
+                    : null,
+              ),
+              const SizedBox(height: 12),
               Text('Ou só em dias escolhidos', style: textos.titleSmall),
               Text(
                 config.diasEscolhidos.isEmpty
-                    ? 'Marque, por exemplo, 7 e 2 para avisar 7 dias e 2 dias antes. '
-                          'Vale para todos os meses. Sempre avisa no dia e todo dia depois de vencer.'
-                    : 'Avisa ${(config.diasEscolhidos.toList()..sort((a, b) => b.compareTo(a))).join(' e ')} dia(s) antes, no dia e todo dia depois de vencer.',
+                    ? 'Ex.: 7 e 2 avisam 7 e 2 dias antes, no dia e depois.'
+                    : 'Avisa ${(config.diasEscolhidos.toList()..sort((a, b) => b.compareTo(a))).join(' e ')} dia(s) antes, no dia e depois.',
                 style: textos.bodySmall,
               ),
               Wrap(
@@ -109,6 +136,18 @@ class _TelaAvisosState extends ConsumerState<TelaAvisos>
                     ),
                 ],
               ),
+              if (config.diasEscolhidos.isNotEmpty)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Avisar todo dia até pagar'),
+                  subtitle: const Text('Não só nos dias marcados'),
+                  value: config.insistir,
+                  onChanged: config.ativos
+                      ? (ligar) => ref
+                            .read(configAvisosProvider.notifier)
+                            .salvar(config.copiar(insistir: ligar))
+                      : null,
+                ),
               const SizedBox(height: 12),
             ],
             if (!kIsWeb) const PermissoesDosAvisos(),
@@ -156,9 +195,7 @@ class _TelaAvisosState extends ConsumerState<TelaAvisos>
             ),
             const SizedBox(height: 8),
             Text(
-              'Os avisos cobrem os próximos $diasAgendados dias e são '
-              'renovados quando o app é aberto. Se não chegarem, confira '
-              'as permissões acima.',
+              'Cobre os próximos $diasAgendados dias e renova ao abrir o app.',
               style: textos.bodySmall,
             ),
           ],

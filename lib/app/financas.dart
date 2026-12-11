@@ -10,13 +10,20 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
   final recebimentos = ref.watch(recebimentosProvider).value;
   final entradas = ref.watch(entradasProvider).value;
   final categorias = ref.watch(categoriasProvider).value;
+  final cartoes = ref.watch(cartoesProvider).value;
+  final pagamentos = ref.watch(pagamentosDeGrupoProvider).value ?? const [];
+  final guardado = ref.watch(movimentosDeReservaProvider).value ?? const [];
+  final eu = (ref.watch(pessoasProvider).value ?? const [])
+      .where((p) => p.ehEu)
+      .firstOrNull;
   final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
   if (boletos == null ||
       cobrancas == null ||
       parcelas == null ||
       recebimentos == null ||
       entradas == null ||
-      categorias == null) {
+      categorias == null ||
+      cartoes == null) {
     return null;
   }
   return DadosFinanceiros(
@@ -26,7 +33,11 @@ final dadosFinanceirosProvider = Provider<DadosFinanceiros?>((ref) {
     recebimentos: recebimentos,
     entradas: entradas,
     categorias: categorias,
+    cartoes: cartoes,
     compartilhadas: compartilhadas,
+    pagamentosDeGrupo: pagamentos,
+    movimentosDeReserva: guardado,
+    eu: eu?.id,
   );
 });
 
@@ -53,6 +64,11 @@ class UsoDoOrcamento {
   final int limite;
 
   double get proporcao => gasto / limite;
+
+  bool get estourou => gasto > limite;
+
+  /// Quanto passou do limite; zero enquanto não passou.
+  int get excedente => estourou ? gasto - limite : 0;
 }
 
 List<UsoDoOrcamento> usoDoOrcamento(DadosFinanceiros dados, DateTime mes) {
@@ -67,3 +83,16 @@ List<UsoDoOrcamento> usoDoOrcamento(DadosFinanceiros dados, DateTime mes) {
         ),
   ]..sort((a, b) => b.proporcao.compareTo(a.proporcao));
 }
+
+/// Categorias que pedem atenção no mês: as que passaram do limite e as que já
+/// usaram [alerta] dele (80% por padrão, a mesma régua do aviso do Início).
+/// Avisar só depois de estourar é tarde para mudar o mês; aos 80% ainda dá.
+/// Vêm na ordem de [usoDoOrcamento], a mais apertada primeiro.
+List<UsoDoOrcamento> orcamentosEstourados(
+  DadosFinanceiros dados,
+  DateTime mes, {
+  double alerta = 0.8,
+}) => [
+  for (final uso in usoDoOrcamento(dados, mes))
+    if (uso.proporcao >= alerta) uso,
+];

@@ -12,6 +12,8 @@ class ParcelaCompartilhada {
     required this.credorNome,
     required this.credorEmail,
     required this.devedorEmail,
+    this.credorPix,
+    this.avisadoEm,
     required this.descricao,
     required this.parcela,
     required this.totalParcelas,
@@ -26,6 +28,14 @@ class ParcelaCompartilhada {
   final String credorNome;
   final String credorEmail;
   final String devedorEmail;
+
+  /// Chave Pix do credor, para o devedor pagar sem precisar perguntar.
+  final String? credorPix;
+
+  /// Quando o devedor avisou que pagou. O credor continua sendo quem dá
+  /// baixa: isto é um recado, não um recebimento.
+  final DateTime? avisadoEm;
+
   final String descricao;
   final int parcela;
   final int totalParcelas;
@@ -38,6 +48,8 @@ class ParcelaCompartilhada {
 
   bool get quitada => saldo == 0;
 
+  bool get avisada => !quitada && avisadoEm != null;
+
   String get titulo =>
       totalParcelas > 1 ? '$descricao ($parcela/$totalParcelas)' : descricao;
 }
@@ -45,12 +57,19 @@ class ParcelaCompartilhada {
 abstract interface class CanalCompartilhado {
   Stream<List<ParcelaCompartilhada>> recebidas(String meuEmail);
 
+  /// As que eu publiquei e que o devedor já disse que pagou.
+  Stream<List<ParcelaCompartilhada>> avisadas(String meuId);
+
   Future<void> publicar({
     required String credorId,
     required String credorNome,
     required String credorEmail,
     required List<CobrancaDetalhada> cobrancas,
+    String? credorPix,
   });
+
+  /// O devedor avisa que pagou. Passe nulo para desfazer o aviso.
+  Future<void> avisarPagamento(ParcelaCompartilhada item, DateTime? quando);
 }
 
 class CanalCompartilhadoFirestore implements CanalCompartilhado {
@@ -78,11 +97,29 @@ class CanalCompartilhadoFirestore implements CanalCompartilhado {
   }
 
   @override
+  Stream<List<ParcelaCompartilhada>> avisadas(String meuId) =>
+      _colecao.where('credorId', isEqualTo: meuId).snapshots().map((retrato) {
+        final itens = <ParcelaCompartilhada>[];
+        for (final doc in retrato.docs) {
+          final item = _deMapa(doc.id, doc.data());
+          if (item != null && item.avisada) itens.add(item);
+        }
+        return itens;
+      });
+
+  @override
+  Future<void> avisarPagamento(ParcelaCompartilhada item, DateTime? quando) =>
+      _colecao.doc(item.id).set({
+        'avisadoEm': quando == null ? null : dataParaTexto(quando),
+      }, SetOptions(merge: true));
+
+  @override
   Future<void> publicar({
     required String credorId,
     required String credorNome,
     required String credorEmail,
     required List<CobrancaDetalhada> cobrancas,
+    String? credorPix,
   }) async {
     final compartilhadas = <String, Map<String, Object?>>{};
     for (final item in cobrancas) {
@@ -94,6 +131,7 @@ class CanalCompartilhadoFirestore implements CanalCompartilhado {
         'credorId': credorId,
         'credorNome': credorNome,
         'credorEmail': credorEmail.trim().toLowerCase(),
+        'credorPix': credorPix,
         'devedorEmail': email,
         'cobrancaId': item.cobranca.id,
         'descricao': item.compra.descricao,
@@ -118,10 +156,13 @@ class CanalCompartilhadoFirestore implements CanalCompartilhado {
       for (final entry in compartilhadas.entries)
         if (atuais[entry.key] == null ||
             !_mesmosDados(atuais[entry.key]!, entry.value))
-          (lote) => lote.set(_colecao.doc(entry.key), {
-            ...entry.value,
-            'atualizadoEm': FieldValue.serverTimestamp(),
-          }),
+          (lote) => lote.set(
+            _colecao.doc(entry.key),
+            {...entry.value, 'atualizadoEm': FieldValue.serverTimestamp()},
+            // Sem merge o aviso de pagamento do devedor se perderia a cada
+            // republicação do credor.
+            SetOptions(merge: true),
+          ),
     ];
 
     for (var i = 0; i < pendentes.length; i += 400) {
@@ -159,6 +200,11 @@ class CanalCompartilhadoFirestore implements CanalCompartilhado {
           'Outro usuário',
       credorEmail: dados['credorEmail'] as String? ?? '',
       devedorEmail: dados['devedorEmail'] as String? ?? '',
+      credorPix: dados['credorPix'] as String?,
+      avisadoEm: switch (dados['avisadoEm']) {
+        final String texto => DateTime.tryParse(texto),
+        _ => null,
+      },
       descricao: descricao,
       parcela: dados['parcela'] as int? ?? 1,
       totalParcelas: dados['totalParcelas'] as int? ?? 1,

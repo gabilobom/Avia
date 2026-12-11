@@ -12,7 +12,30 @@ class ConfigAvisos {
     this.minuto = 0,
     this.diasAntes = 2,
     this.diasEscolhidos = const [],
+    this.repetirACadaHoras = 0,
+    this.insistir = false,
   });
+
+  /// De quantas em quantas horas o aviso toca de novo no mesmo dia, como um
+  /// despertador, enquanto a conta vence hoje ou está vencida e não foi paga.
+  /// Zero é só o aviso da hora escolhida.
+  final int repetirACadaHoras;
+  static const opcoesDeRepeticao = [0, 1, 2, 3, 4];
+
+  /// Última hora em que o aviso repetido ainda toca: de madrugada ninguém
+  /// quer ser acordado por conta atrasada.
+  static const horaLimiteDaRepeticao = 21;
+
+  /// Só quantos dias à frente repetem no mesmo dia: cada repetição é um
+  /// alarme agendado e o Android limita quantos o app pode ter. O resto dos
+  /// dias fica só com o aviso da hora escolhida, e o app renova isto toda vez
+  /// que é aberto.
+  static const diasComRepeticao = 3;
+
+  /// Com dias escolhidos, continua avisando todo dia a partir do primeiro
+  /// deles até pagar, em vez de só nos dias marcados. No modo "dias antes"
+  /// isso já é assim.
+  final bool insistir;
 
   final List<int> diasEscolhidos;
   static const opcoesDeDiasEscolhidos = [1, 2, 3, 5, 7, 10, 15];
@@ -34,7 +57,11 @@ class ConfigAvisos {
     int? minuto,
     int? diasAntes,
     List<int>? diasEscolhidos,
+    int? repetirACadaHoras,
+    bool? insistir,
   }) => ConfigAvisos(
+    repetirACadaHoras: repetirACadaHoras ?? this.repetirACadaHoras,
+    insistir: insistir ?? this.insistir,
     diasEscolhidos: diasEscolhidos ?? this.diasEscolhidos,
     ativos: ativos ?? this.ativos,
     hora: hora ?? this.hora,
@@ -100,7 +127,10 @@ _Linha? _linhaDoBoleto(
   }
   final avisaHoje = config.diasEscolhidos.isEmpty
       ? faltam <= diasAntes
-      : config.diasEscolhidos.contains(faltam);
+      : config.diasEscolhidos.contains(faltam) ||
+            (config.insistir &&
+                faltam <=
+                    config.diasEscolhidos.reduce((a, b) => a > b ? a : b));
   if (avisaHoje) {
     final prazo = faltam == 1 ? 'amanhã' : 'em $faltam dias';
     final pendencia = item.faltaCodigo ? ' Falta o código.' : '';
@@ -214,6 +244,20 @@ _Linha? _resumoDoMes(
   );
 }
 
+/// Identificador estável do aviso adiado de um item. Não pode usar
+/// `hashCode`, que o Dart não promete manter igual entre execuções: o mesmo
+/// item precisa cair no mesmo id para o novo adiamento substituir o antigo.
+int idDoAdiamento(String item) {
+  var hash = 2166136261;
+  for (final unidade in item.codeUnits) {
+    hash = ((hash ^ unidade) * 16777619) & 0x7fffffff;
+  }
+  return 2000 + hash % 100000;
+}
+
+const _primeiroIdDeRepeticao = 100;
+const _repeticoesPorDia = 20;
+
 List<Aviso> planejarAvisos({
   required List<BoletoDetalhado> boletos,
   required List<CobrancaDetalhada> cobrancas,
@@ -221,6 +265,7 @@ List<Aviso> planejarAvisos({
   required ConfigAvisos config,
   List<Entrada> entradas = const [],
   List<CartaoDeCredito> cartoes = const [],
+  Map<String, DateTime> adiados = const {},
 }) {
   if (!config.ativos) return const [];
   final hoje = somenteDia(agora);
@@ -238,17 +283,65 @@ List<Aviso> planejarAvisos({
       config.hora,
       config.minuto,
     );
-    if (!quando.isAfter(agora)) continue;
+    // A hora do aviso do dia pode já ter passado e ainda faltar repetição
+    // dele (as 15h, as 18h): só o aviso principal fica de fora.
+    final principalJaPassou = !quando.isAfter(agora);
     final linhas = [
       for (final item in boletos) ?_linhaDoBoleto(item, dia, config),
       for (final item in cobrancas) ?_linhaDaCobranca(item, dia),
       for (final entrada in entradas) ?_linhaDaEntrada(entrada, dia),
-      for (final cartao in cartoes) ?_linhaDoCartao(cartao, dia),
+      // Fechamento só do meu cartão: não tenho o que lançar no de outra
+      // pessoa antes de fechar.
+      for (final cartao in cartoes)
+        if (cartao.pessoaId == null) ?_linhaDoCartao(cartao, dia),
       ?_resumoDoMes(boletos, cobrancas, dia),
     ]..sort((a, b) => a.prioridade.compareTo(b.prioridade));
     if (linhas.isEmpty) continue;
     final itens = {for (final linha in linhas) ?linha.item};
     final restantes = linhas.length - _linhasPorAviso;
+    // O despertador: o que vence hoje ou já venceu e continua em aberto toca
+    // de novo de tantas em tantas horas, até a hora limite.
+    final urgentes = [
+      for (final linha in linhas)
+        if (linha.prioridade <= 1 && linha.item != null) linha,
+    ];
+    if (config.repetirACadaHoras > 0 &&
+        i < ConfigAvisos.diasComRepeticao &&
+        urgentes.isNotEmpty) {
+      final itensUrgentes = {for (final linha in urgentes) ?linha.item};
+      final limite = DateTime(
+        dia.year,
+        dia.month,
+        dia.day,
+        ConfigAvisos.horaLimiteDaRepeticao,
+      );
+      for (var k = 1; k < _repeticoesPorDia; k++) {
+        final repeticao = quando.add(
+          Duration(hours: config.repetirACadaHoras * k),
+        );
+        if (repeticao.isAfter(limite)) break;
+        if (!repeticao.isAfter(agora)) continue;
+        avisos.add(
+          Aviso(
+            id: _primeiroIdDeRepeticao + i * _repeticoesPorDia + k,
+            quando: repeticao,
+            titulo: urgentes.length == 1
+                ? 'Avia! Ainda em aberto'
+                : 'Avia! ${urgentes.length} ainda em aberto',
+            corpo: [
+              for (final linha in urgentes.take(_linhasPorAviso)) linha.texto,
+              if (urgentes.length > _linhasPorAviso)
+                'E mais ${urgentes.length - _linhasPorAviso}.',
+            ].join('\n'),
+            acao: itensUrgentes.length == 1 ? itensUrgentes.single : null,
+            pix:
+                itensUrgentes.length == 1 &&
+                boletosPix.contains(itensUrgentes.single),
+          ),
+        );
+      }
+    }
+    if (principalJaPassou) continue;
     avisos.add(
       Aviso(
         id: i,
@@ -265,5 +358,74 @@ List<Aviso> planejarAvisos({
       ),
     );
   }
-  return avisos;
+  avisos.addAll(_avisosAdiados(boletos, cobrancas, agora, adiados));
+  return avisos..sort((a, b) => a.quando.compareTo(b.quando));
+}
+
+/// Um aviso por item que a pessoa adiou. Quem já foi pago ou recebido sai: o
+/// adiamento guarda só a hora, e o item é quem diz se ainda há o que lembrar.
+List<Aviso> _avisosAdiados(
+  List<BoletoDetalhado> boletos,
+  List<CobrancaDetalhada> cobrancas,
+  DateTime agora,
+  Map<String, DateTime> adiados,
+) {
+  if (adiados.isEmpty) return const [];
+  final abertos = <String, ({String texto, bool pix})>{
+    for (final item in boletos)
+      if (item.boleto.pagoEm == null)
+        'boleto:${item.boleto.id}': (
+          texto: item.boleto.descricao,
+          pix: item.ehPix,
+        ),
+    for (final item in cobrancas)
+      if (item.saldo > 0)
+        'cobranca:${item.cobranca.id}': (
+          texto: '${item.pessoa.nome} · ${item.titulo}',
+          pix: false,
+        ),
+  };
+  return [
+    for (final MapEntry(key: chave, value: quando) in adiados.entries)
+      if (quando.isAfter(agora) && abertos.containsKey(chave))
+        Aviso(
+          id: idDoAdiamento(chave),
+          quando: quando,
+          titulo: 'Avia! Lembrete adiado',
+          corpo: 'Você adiou este lembrete: ${abertos[chave]!.texto}.',
+          acao: chave,
+          pix: abertos[chave]!.pix,
+        ),
+  ];
+}
+
+/// Opções de por quanto tempo adiar um lembrete: o que a pessoa vê ao tocar em
+/// "Adiar" no aviso. Opção que já passou não aparece (às 22h não há "hoje à
+/// noite"), e "amanhã" usa a hora de aviso escolhida nos ajustes.
+List<(String, DateTime)> opcoesDeAdiamento(
+  DateTime agora,
+  ConfigAvisos config,
+) {
+  final noite = DateTime(agora.year, agora.month, agora.day, 20);
+  final amanha = somarDias(somenteDia(agora), 1);
+  String hora(int h, int m) =>
+      '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
+  return [
+    ('Daqui a 1 hora', agora.add(const Duration(hours: 1))),
+    ('Daqui a 3 horas', agora.add(const Duration(hours: 3))),
+    // Só oferece a noite quando ela é depois de "daqui a 3 horas": senão
+    // seriam duas opções quase iguais.
+    if (noite.isAfter(agora.add(const Duration(hours: 3))))
+      ('Hoje às 20:00', noite),
+    (
+      'Amanhã às ${hora(config.hora, config.minuto)}',
+      DateTime(
+        amanha.year,
+        amanha.month,
+        amanha.day,
+        config.hora,
+        config.minuto,
+      ),
+    ),
+  ];
 }

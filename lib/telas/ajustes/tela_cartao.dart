@@ -1,3 +1,4 @@
+import '../cobrancas/acoes_da_compra.dart';
 import '../comum/valores.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
+import '../../dominio/comprometido.dart';
 import '../../dominio/estratificacao.dart';
 import '../../dominio/mensagens.dart';
+import '../../dominio/modelos.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
@@ -37,9 +40,12 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
     final cobrancas = (ref.watch(cobrancasProvider).value ?? const [])
         .where((c) => c.compra.cartaoId == cartao.id)
         .toList();
-    final eu = (ref.watch(pessoasProvider).value ?? const <Pessoa>[])
-        .where((p) => p.ehEu)
+    final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+    // No cartão de outra pessoa, o que sobra da parcela é dela, não meu.
+    final dono = pessoas
+        .where((p) => p.id == (cartao.pessoaId ?? -1))
         .firstOrNull;
+    final eu = dono ?? pessoas.where((p) => p.ehEu).firstOrNull;
     final faturas = estratificarFaturas(
       parcelas: parcelas,
       cobrancas: cobrancas,
@@ -50,6 +56,36 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
         .where((f) => f.competencia == (_competencia ?? _padrao(faturas, hoje)))
         .firstOrNull;
     final tema = Theme.of(context);
+    final pagas = <String>{
+      for (final item
+          in ref.watch(boletosProvider).value ?? const <BoletoDetalhado>[])
+        if (item.boleto.cartaoId == cartao.id &&
+            item.boleto.pagoEm != null &&
+            item.boleto.competencia != null)
+          item.boleto.competencia!,
+    };
+    final emAberto = <String>{
+      for (final item
+          in ref.watch(boletosProvider).value ?? const <BoletoDetalhado>[])
+        if (item.boleto.cartaoId == cartao.id &&
+            item.boleto.pagoEm == null &&
+            item.boleto.competencia != null)
+          item.boleto.competencia!,
+    };
+    final limite = cartao.limite == null
+        ? null
+        : limiteDoCartao(
+            limite: cartao.limite!,
+            parcelas: parcelas,
+            atual: competenciaDe(hoje),
+            competenciasPagas: pagas,
+            competenciasEmAberto: emAberto,
+          );
+    final futuro = comprometidoNoCartao(
+      parcelas: parcelas,
+      atual: competenciaDe(hoje),
+      cobrancas: cobrancas,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -78,17 +114,71 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
               title: Text(
                 'Fecha dia ${cartao.fechamento}, vence dia ${cartao.vencimento}',
               ),
-              subtitle: const Text(
-                'Compras de outras pessoas entram aqui com as parcelas.',
-              ),
+              subtitle: cartao.pessoaId == null
+                  ? null
+                  : Text(
+                      'Cartão de ${dono?.nome ?? 'outra pessoa'} · '
+                      'fora das suas contas',
+                    ),
             ),
+            if (limite != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      limite.estourou
+                          ? 'Passou do limite em '
+                                '${mostrarCentavos(-limite.disponivel)}'
+                          : 'Disponível: ${mostrarCentavos(limite.disponivel)}',
+                      style: tema.textTheme.titleMedium?.copyWith(
+                        color: limite.estourou
+                            ? tema.colorScheme.error
+                            : tema.colorScheme.onSurface,
+                      ),
+                    ),
+                    LinearProgressIndicator(
+                      value: limite.proporcao.clamp(0, 1).toDouble(),
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    Text(
+                      '${mostrarCentavos(limite.usado)} usados de '
+                      '${mostrarCentavos(limite.limite)}, contando as '
+                      'parcelas dos próximos meses',
+                      style: tema.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            // Quanto as parcelas já lançadas vão pesar nas próximas faturas:
+            // a fatura do mês não mostra o que já está gasto mais à frente.
+            if (!futuro.vazio)
+              ListTile(
+                leading: const Icon(Icons.event_repeat),
+                title: Text(
+                  'Já comprometido nas próximas faturas: '
+                  '${mostrarCentavos(futuro.total)} em ${futuro.meses} '
+                  '${futuro.meses == 1 ? 'mês' : 'meses'}',
+                ),
+                subtitle: futuro.minhaParte == futuro.total
+                    ? null
+                    : Text(
+                        cartao.pessoaId == null
+                            ? 'Sua parte: ${mostrarCentavos(futuro.minhaParte)}'
+                            : 'Parte do dono: '
+                                  '${mostrarCentavos(futuro.minhaParte)}',
+                      ),
+              ),
             if (faturas.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'Nenhuma compra neste cartão. Toque em "Lançar compra" para '
-                  'registrar o que você ou outra pessoa passou, com o número '
-                  'de parcelas.',
+                  'Nenhuma compra neste cartão. Toque em "Lançar compra" '
+                  'para registrar o que passou nele: a compra pode ser toda '
+                  'sua, parcelada, assinatura ou dividida com outras pessoas.',
                   textAlign: TextAlign.center,
                 ),
               )
@@ -116,7 +206,13 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                           style: tema.textTheme.headlineMedium,
                         ),
                         for (final parte in atual.partes)
-                          _LinhaDaParte(parte: parte, total: atual.total),
+                          _LinhaDaParte(
+                            parte: parte,
+                            total: atual.total,
+                            rotuloProprio: cartao.pessoaId == null
+                                ? 'Eu'
+                                : dono?.nome ?? 'Dono do cartão',
+                          ),
                       ],
                     ),
                   ),
@@ -133,7 +229,9 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                       shape: const Border(),
                       title: Text(
                         parte.minha
-                            ? 'Minhas compras'
+                            ? cartao.pessoaId == null
+                                  ? 'Minhas compras'
+                                  : 'Compras de ${dono?.nome ?? 'quem é o dono'}'
                             : parte.pessoa?.nome ?? 'Pessoa',
                       ),
                       subtitle: Text('${parte.itens.length} compra(s)'),
@@ -152,6 +250,8 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                                         '${item.compra.qtdParcelas}x' : ''}',
                             ),
                             trailing: Text(mostrarCentavos(item.valor)),
+                            onTap: () =>
+                                abrirAcoesDaCompra(context, ref, item.compra),
                           ),
                       ],
                     ),
@@ -213,10 +313,15 @@ class _Meses extends StatelessWidget {
 }
 
 class _LinhaDaParte extends StatelessWidget {
-  const _LinhaDaParte({required this.parte, required this.total});
+  const _LinhaDaParte({
+    required this.parte,
+    required this.total,
+    required this.rotuloProprio,
+  });
 
   final PartePorPessoa parte;
   final int total;
+  final String rotuloProprio;
 
   @override
   Widget build(BuildContext context) {
@@ -227,7 +332,9 @@ class _LinhaDaParte extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: Text(parte.minha ? 'Eu' : parte.pessoa?.nome ?? 'Pessoa'),
+              child: Text(
+                parte.minha ? rotuloProprio : parte.pessoa?.nome ?? 'Pessoa',
+              ),
             ),
             Text(
               '${mostrarCentavos(parte.total)} · '

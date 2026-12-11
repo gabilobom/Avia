@@ -4,9 +4,23 @@ import '../../core/dinheiro.dart';
 
 const tecladoDeValor = TextInputType.numberWithOptions(decimal: true);
 
+const tecladoDeValorComSinal = TextInputType.numberWithOptions(
+  decimal: true,
+  signed: true,
+);
+
 final formatoDeValor = <TextInputFormatter>[FormatoDeValor()];
 
+/// Para o saldo de uma conta, que pode estar negativo (cheque especial).
+final formatoDeValorComSinal = <TextInputFormatter>[
+  FormatoDeValor(aceitaNegativo: true),
+];
+
 class FormatoDeValor extends TextInputFormatter {
+  FormatoDeValor({this.aceitaNegativo = false});
+
+  final bool aceitaNegativo;
+
   static const _maximoDeDigitos = 10;
   static final _digito = RegExp(r'^[0-9]$');
 
@@ -67,9 +81,10 @@ class FormatoDeValor extends TextInputFormatter {
     }
     final ateOCursor = _limpar(antes + inserido.replaceAll('.', ','));
     final limpo = _limpar(antes + inserido.replaceAll('.', ',') + depois);
-    final formatado = _formatar(limpo);
+    final negativo = aceitaNegativo && n.contains('-');
+    final formatado = (negativo ? '-' : '') + _formatar(limpo);
     final quantos = ateOCursor.split('').where(_conta).length;
-    var posicao = 0;
+    var posicao = negativo ? 1 : 0;
     var vistos = 0;
     while (posicao < formatado.length && vistos < quantos) {
       if (_conta(formatado[posicao])) vistos++;

@@ -23,9 +23,13 @@ class ItemBoleto extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final boleto = item.boleto;
     final paga = boleto.pagoEm != null;
-    final valor = boleto.valorCentavos;
+    // Paga com multa, juros ou desconto, vale o que saiu: é o número que
+    // Finanças e o saldo da conta usam.
+    final valor = boleto.valorPago ?? boleto.valorCentavos;
     final detalhes = [
       valor == null ? 'Sem valor' : mostrarCentavos(valor),
+      if (boleto.valorPago != null && boleto.valorCentavos != null)
+        'conta de ${mostrarCentavos(boleto.valorCentavos!)}',
       'vence ${formatarData(boleto.vencimento)}',
       ?item.responsavel?.nome,
     ].join(' · ');
@@ -33,13 +37,13 @@ class ItemBoleto extends ConsumerWidget {
     Future<void> alternarPagamento() async {
       final repositorio = ref.read(repositorioProvider);
       final mensageiro = ScaffoldMessenger.of(context);
-      final anterior = boleto.pagoEm;
       final novo = paga ? null : ref.read(hojeProvider);
       await repositorio.definirPagamento(boleto.id, novo);
       avisarComDesfazer(
         mensageiro,
         paga ? 'Voltou para pendente' : 'Marcado como pago',
-        () => repositorio.definirPagamento(boleto.id, anterior),
+        // Restaura o boleto como estava: pago com multa volta com a multa.
+        () => repositorio.restaurarPagamento(boleto),
       );
     }
 

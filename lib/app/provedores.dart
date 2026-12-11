@@ -195,6 +195,14 @@ final reservasProvider = StreamProvider<List<ReservaComSaldo>>(
   (ref) => ref.watch(repositorioProvider).observarReservas(),
 );
 
+final movimentosDeReservaProvider = StreamProvider<List<MovimentoDeReserva>>(
+  (ref) => ref.watch(repositorioProvider).observarMovimentosDeReserva(),
+);
+
+final transferenciasProvider = StreamProvider<List<TransferenciaDeConta>>(
+  (ref) => ref.watch(repositorioProvider).observarTransferencias(),
+);
+
 final pagamentosDeGrupoProvider = StreamProvider<List<PagamentoComPartes>>(
   (ref) => ref.watch(repositorioProvider).observarPagamentosDeGrupo(),
 );
@@ -253,6 +261,15 @@ final cobrancasProvider = StreamProvider<List<CobrancaDetalhada>>(
 final canalCompartilhadoProvider = Provider<CanalCompartilhado>(
   (ref) => CanalCompartilhadoFirestore(),
 );
+
+/// Parcelas que eu cobrei e que a pessoa já avisou que pagou.
+final parcelasAvisadasProvider = StreamProvider<List<ParcelaCompartilhada>>((
+  ref,
+) {
+  final id = ref.watch(sessaoProvider.select((s) => s.value?.usuario.id));
+  if (id == null || id.trim().isEmpty) return Stream.value(const []);
+  return ref.watch(canalCompartilhadoProvider).avisadas(id);
+});
 
 final parcelasRecebidasProvider = StreamProvider<List<ParcelaCompartilhada>>((
   ref,

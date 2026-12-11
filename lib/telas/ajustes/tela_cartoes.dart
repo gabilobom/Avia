@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../comum/campo_conta.dart';
+import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../pessoas/meios_da_pessoa.dart';
@@ -79,11 +82,19 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
   late int? _fechamento = widget.cartao?.fechamento;
   late int? _vencimento = widget.cartao?.vencimento;
   late int? _cor = widget.cartao?.cor;
+  late int? _contaId = widget.cartao?.contaId;
+  late final _limite = TextEditingController(
+    text: switch (widget.cartao?.limite) {
+      final int centavos => centavosParaCampo(centavos),
+      null => '',
+    },
+  );
   late int? _pessoaId = widget.cartao?.pessoaId ?? widget.pessoaId;
 
   @override
   void dispose() {
     _nome.dispose();
+    _limite.dispose();
     super.dispose();
   }
 
@@ -94,7 +105,9 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
         nome: Value(_nome.text.trim()),
         fechamento: Value(_fechamento!),
         vencimento: Value(_vencimento!),
+        limite: Value(lerCentavos(_limite.text)),
         cor: Value(_cor),
+        contaId: Value(_pessoaId == null ? _contaId : null),
         pessoaId: Value(_pessoaId),
       ),
       id: widget.cartao?.id,
@@ -107,8 +120,8 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
     final repositorio = ref.read(repositorioProvider);
     if (!await confirmarExclusao(
       context,
-      'As faturas em aberto deste cartão saem de Contas. As compras e as '
-      'faturas pagas ficam.',
+      'As faturas em aberto deste cartão saem de Movimentos. As compras '
+      'ficam, sem cartão, e as faturas pagas também ficam.',
     )) {
       return;
     }
@@ -160,15 +173,40 @@ class _FormularioCartaoState extends ConsumerState<FormularioCartao> {
           _vencimento,
           (d) => setState(() => _vencimento = d),
         ),
+        TextFormField(
+          controller: _limite,
+          keyboardType: tecladoDeValor,
+          inputFormatters: formatoDeValor,
+          decoration: const InputDecoration(
+            labelText: 'Limite do cartão (opcional)',
+            prefixText: 'R\$ ',
+            helperText: 'Para ver quanto ainda dá para gastar',
+          ),
+          validator: (texto) =>
+              texto!.trim().isNotEmpty && (lerCentavos(texto) ?? 0) <= 0
+              ? 'Valor inválido'
+              : null,
+        ),
         SeletorDeDono(
           pessoaId: _pessoaId,
           aoMudar: (id) => setState(() => _pessoaId = id),
         ),
+        if (_pessoaId == null)
+          CampoConta(
+            id: _contaId,
+            rotulo: 'A fatura é debitada de',
+            ajuda: 'A fatura do mês já vem com esta conta',
+            aoMudar: (id) => setState(() => _contaId = id),
+          ),
         SeletorDeCor(cor: _cor, aoMudar: (cor) => setState(() => _cor = cor)),
-        const Text(
-          'Todo mês a fatura aparece em Contas com a soma das compras '
-          'lançadas neste cartão. Se a fatura vier diferente, abra a conta e '
-          'digite o valor certo.',
+        Text(
+          _pessoaId == null
+              ? 'A fatura aparece em Contas nos meses em que há compra '
+                    'lançada, com a soma das parcelas. Se a fatura vier '
+                    'diferente, abra a conta e digite o valor certo.'
+              : 'Cartão de outra pessoa: as compras entram aqui para você '
+                    'acompanhar e cobrar, mas a fatura não vira conta sua a '
+                    'pagar.',
         ),
       ],
     );

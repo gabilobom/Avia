@@ -10,6 +10,7 @@ import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../../dominio/rateio.dart';
 import '../comum/campo_categoria.dart';
+import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
 import 'contador_de_cotas.dart';
@@ -44,6 +45,7 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
       .firstOrNull;
   int? _categoriaId;
   int? _pagadorId;
+  int? _contaId;
 
   bool get _euPaguei =>
       _pagadorId == null ||
@@ -106,6 +108,7 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
         categoriaId: _categoriaId,
         grupoId: widget.grupo.grupo.id,
         cartaoId: _euPaguei ? _cartaoId : null,
+        contaId: _cartaoId == null ? _contaId : null,
         partes: [
           for (final parte in _partes().entries)
             if (!eu.contains(parte.key) && parte.value > 0)
@@ -190,6 +193,12 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
               _vencimento = vencimentoNoCartao(cartao, _data) ?? _vencimento;
             }),
           ),
+          if (_cartaoId == null)
+            CampoConta(
+              id: _contaId,
+              aoMudar: (id) => setState(() => _contaId = id),
+              ajuda: 'Desconta do saldo dessa conta',
+            ),
           CampoCategoria(
             id: _categoriaId,
             aoMudar: (id) => setState(() => _categoriaId = id),

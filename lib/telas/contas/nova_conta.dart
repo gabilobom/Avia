@@ -12,6 +12,7 @@ import '../financas/reservas.dart';
 import '../grupos/formulario_gasto.dart';
 import '../grupos/formulario_grupo.dart';
 import '../importar/tela_gmail.dart';
+import 'formulario_transferencia.dart';
 
 void abrirNovaConta(BuildContext context) {
   showModalBottomSheet<void>(
@@ -92,79 +93,125 @@ class _Adicionar extends ConsumerWidget {
       abrirTela(origem, TelaReserva(id: id));
     }
 
+    // Só o ícone e um nome curto; a explicação aparece ao segurar o dedo.
     Widget opcao(
       IconData icone,
       String titulo,
       String detalhe,
       VoidCallback aoTocar,
-    ) => ListTile(
-      leading: Icon(icone),
-      title: Text(titulo),
-      subtitle: Text(detalhe),
-      onTap: aoTocar,
+    ) => Tooltip(
+      message: detalhe,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onPrimaryContainer,
+                child: Icon(icone, size: 26),
+              ),
+              Text(
+                titulo,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
 
     return SafeArea(
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
               child: Text(
                 'Adicionar',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            opcao(
-              Icons.receipt,
-              'Conta a pagar',
-              'Boleto, Pix ou conta que se repete',
-              () => fecharEAbrir(const FormularioBoleto()),
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisExtent: 120,
+              ),
+              children: [
+                opcao(
+                  Icons.receipt,
+                  'Conta a pagar',
+                  'Boleto, Pix ou conta que se repete',
+                  () => fecharEAbrir(const FormularioBoleto()),
+                ),
+                opcao(
+                  Icons.qr_code_scanner,
+                  'Ler código',
+                  'Abre a câmera e já preenche a conta',
+                  lerCodigo,
+                ),
+                opcao(
+                  Icons.shopping_bag,
+                  'Compra no cartão',
+                  'Sua, parcelada, assinatura ou dividida para cobrar',
+                  () => fecharEAbrir(const FormularioCompra()),
+                ),
+                opcao(
+                  Icons.savings,
+                  'Entrada',
+                  'Dinheiro que entra: salário, extra, reembolso',
+                  () => fecharEAbrir(const FormularioEntrada()),
+                ),
+                opcao(
+                  Icons.luggage,
+                  'Gasto de grupo',
+                  'Viagem ou rateio entre várias pessoas',
+                  gastoDeGrupo,
+                ),
+                opcao(
+                  Icons.account_balance,
+                  'Reserva',
+                  'Reserva de emergência e investimentos',
+                  guardar,
+                ),
+                if ((ref.watch(contasBancariasProvider).value ?? const [])
+                        .where((c) => c.pessoaId == null)
+                        .length >
+                    1)
+                  opcao(
+                    Icons.swap_horiz,
+                    'Transferência',
+                    'Moveu dinheiro de uma conta sua para outra',
+                    () => fecharEAbrir(const FormularioTransferencia()),
+                  ),
+                opcao(
+                  Icons.credit_card,
+                  'Cartão',
+                  'Cadastre o cartão e a fatura entra todo mês',
+                  () => fecharEAbrir(const TelaCartoes()),
+                ),
+                opcao(
+                  Icons.mail,
+                  'Buscar no Gmail',
+                  'Boletos e Pix que chegaram por e-mail',
+                  () => fecharEAbrir(const TelaGmail()),
+                ),
+              ],
             ),
-            opcao(
-              Icons.qr_code_scanner,
-              'Ler código de barras',
-              'Abre a câmera e já preenche a conta',
-              lerCodigo,
-            ),
-            opcao(
-              Icons.groups,
-              'Cobrar alguém',
-              'Compra no cartão: à vista, parcelada ou dividida',
-              () => fecharEAbrir(const FormularioCompra()),
-            ),
-            opcao(
-              Icons.savings,
-              'Entrada ou salário',
-              'Dinheiro que entra: salário, extra, reembolso',
-              () => fecharEAbrir(const FormularioEntrada()),
-            ),
-            opcao(
-              Icons.luggage,
-              'Gasto de grupo',
-              'Viagem ou rateio entre várias pessoas',
-              gastoDeGrupo,
-            ),
-            opcao(
-              Icons.account_balance,
-              'Guardar na reserva',
-              'Reserva de emergência e investimentos',
-              guardar,
-            ),
-            opcao(
-              Icons.credit_card,
-              'Cartão de crédito',
-              'Cadastre o cartão e a fatura entra todo mês',
-              () => fecharEAbrir(const TelaCartoes()),
-            ),
-            opcao(
-              Icons.mail,
-              'Buscar no Gmail',
-              'Boletos e Pix que chegaram por e-mail',
-              () => fecharEAbrir(const TelaGmail()),
-            ),
-            const SizedBox(height: 8),
           ],
         ),
       ),

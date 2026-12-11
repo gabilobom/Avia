@@ -6,6 +6,7 @@ import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 
 class FormularioEntrada extends ConsumerStatefulWidget {
@@ -35,6 +36,7 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
       ? null
       : widget.entrada!.recebidoEm != null;
   late Frequencia _frequencia = widget.entrada?.frequencia ?? Frequencia.mensal;
+  late int? _contaId = widget.entrada?.contaId;
 
   @override
   void dispose() {
@@ -97,6 +99,7 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
       valor: valor,
       data: _data!,
       tipo: _tipo,
+      contaId: Value(_contaId),
       recebidoEm: _recebida == null && entrada != null
           ? const Value.absent()
           : Value(
@@ -202,6 +205,12 @@ class _FormularioEntradaState extends ConsumerState<FormularioEntrada> {
           rotulo: 'Data',
           data: _data,
           aoMudar: (data) => setState(() => _data = data),
+        ),
+        CampoConta(
+          id: _contaId,
+          rotulo: 'Cai em qual conta',
+          ajuda: 'Soma no saldo dessa conta quando a entrada é recebida',
+          aoMudar: (id) => setState(() => _contaId = id),
         ),
         if (copiaDeSerie)
           const Text('Esta entrada faz parte de uma repetição.')

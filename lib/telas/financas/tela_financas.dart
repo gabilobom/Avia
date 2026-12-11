@@ -10,6 +10,7 @@ import '../../app/financas.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
+import '../../dominio/contas.dart';
 import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
 import '../ajustes/tela_categorias.dart';
@@ -128,6 +129,8 @@ class TelaFinancas extends ConsumerWidget {
         const SeletorDeMes(),
         _FiltroDePessoa(dados: dados, mes: mes),
         _Resumo(financas: f, mes: mes),
+        // Logo abaixo da sobra: limite estourado é o que pede decisão agora.
+        DestaqueDoOrcamento(orcamentosEstourados(dados, mes)),
         cartao(
           'Entradas e saídas',
           GraficoEntradasSaidas(
@@ -161,7 +164,7 @@ class TelaFinancas extends ConsumerWidget {
           ),
         ),
         cartao(
-          'Saldo ao longo dos meses',
+          'Sobra ao longo dos meses',
           GraficoLinha(
             pontos: [
               for (final (i, m) in historico.indexed)
@@ -214,20 +217,36 @@ class TelaFinancas extends ConsumerWidget {
             shape: const Border(),
             leading: const Icon(Icons.table_rows),
             title: Text('Detalhes do mês', style: textos.titleLarge),
-            subtitle: const Text('Saldo, cartão e boletos em números'),
+            subtitle: const Text('Sobra, cartão e boletos em números'),
             childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
             children: [
-              _Quadro('Contas do mês', [
+              _Quadro('Sobra do mês', [
                 ('Entradas', f.entradas),
-                ('A receber do cartão', f.reembolsavel),
                 ('Meus boletos', -f.meusBoletos),
-                ('Fatura do cartão', -f.fatura),
-                ('Saldo', f.saldoPrevisto),
+                ('Minha parte do cartão', -f.minhaParteNoCartao),
+                if (f.minhaParteNosRateios != 0)
+                  ('Minha parte dos rateios', -f.minhaParteNosRateios),
+                ('Sobra', f.saldoPrevisto),
+                // Retirada de reserva não é entrada: ela só desfaz o que
+                // tinha sido guardado, então não entra na sobra livre.
+                if (f.guardado > 0) ...[
+                  ('Guardado em reservas', -f.guardado),
+                  ('Sobra livre', f.sobraLivre),
+                ] else if (f.guardado < 0)
+                  ('Retirado de reservas', -f.guardado),
+              ]),
+              _Quadro('Já aconteceu', [
+                ('Entradas recebidas', f.entradasRecebidas),
+                ('Recebido de cobranças', f.recebidoNoMes),
+                ('Boletos pagos', -f.boletosPagos),
+                ('Faturas pagas', -f.faturaPaga),
+                ('Saldo realizado', f.saldoRealizado),
               ]),
               _Quadro('Cartão', [
                 ('Total da fatura', f.fatura),
                 ('Minha parte', f.minhaParteNoCartao),
-                ('Será reembolsado', f.reembolsavel),
+                if (f.faturaPaga != 0) ('Já paga', f.faturaPaga),
+                ('Será reembolsado', f.reembolsavelDoCartao),
                 ('Falta receber deste mês', f.aReceber),
                 ('Recebido neste mês', f.recebidoNoMes),
               ]),
@@ -236,6 +255,12 @@ class TelaFinancas extends ConsumerWidget {
                 ('Meus, pendentes', f.boletosPendentes),
                 ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
               ]),
+              if (f.comprasSemCartao != 0)
+                _Quadro('Compras e rateios sem cartão', [
+                  ('Total', f.comprasSemCartao),
+                  ('Será reembolsado', f.reembolsavelSemCartao),
+                  ('Minha parte', f.minhaParteNosRateios),
+                ]),
             ],
           ),
         ),
@@ -311,6 +336,14 @@ class _Resumo extends StatelessWidget {
         ],
       ),
     );
+    final blocos = <(String, int, IconData)>[
+      ('Entradas', financas.entradas, Icons.south_west),
+      ('Boletos', financas.meusBoletos, Icons.receipt_long),
+      ('Cartão', financas.minhaParteNoCartao, Icons.credit_card),
+      if (financas.minhaParteNosRateios != 0)
+        ('Rateios', financas.minhaParteNosRateios, Icons.groups),
+      if (financas.guardado > 0) ('Guardado', financas.guardado, Icons.savings),
+    ];
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 6),
       child: Padding(
@@ -319,7 +352,7 @@ class _Resumo extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Text('Saldo previsto', style: tema.textTheme.labelLarge),
+            Text('Sobra prevista', style: tema.textTheme.labelLarge),
             Text(
               mostrarCentavos(financas.saldoPrevisto),
               style: tema.textTheme.headlineMedium?.copyWith(
@@ -327,18 +360,29 @@ class _Resumo extends StatelessWidget {
               ),
             ),
             Text(
-              'Como deve fechar ${nomeDoMes(mes)}',
+              financas.guardado > 0
+                  ? 'O que sobra das entradas de ${nomeDoMes(mes)} depois do '
+                        'que sai do seu dinheiro, pago ou não. Livre depois '
+                        'das reservas: '
+                        '${mostrarCentavos(financas.sobraLivre)}'
+                  : 'O que sobra das entradas de ${nomeDoMes(mes)} depois do '
+                        'que sai do seu dinheiro, pago ou não',
               style: tema.textTheme.bodySmall,
             ),
             const Divider(height: 8),
-            Row(
-              spacing: 12,
-              children: [
-                item('Entradas', financas.entradas, Icons.south_west),
-                item('Boletos', financas.meusBoletos, Icons.receipt_long),
-                item('Cartão', financas.minhaParteNoCartao, Icons.credit_card),
-              ],
-            ),
+            // Até três por linha. Numa linha só, cinco valores ficam com 56
+            // pixels cada num aparelho estreito e o `FittedBox` encolhe o
+            // número até não dar para ler.
+            for (final linha in _emLinhasDeTres(blocos))
+              Row(
+                spacing: 12,
+                children: [
+                  for (final (rotulo, valor, icone) in linha)
+                    item(rotulo, valor, icone),
+                  for (var vazio = linha.length; vazio < 3; vazio++)
+                    const Expanded(child: SizedBox.shrink()),
+                ],
+              ),
           ],
         ),
       ),
@@ -409,9 +453,10 @@ class _FiltroDePessoa extends ConsumerWidget {
           if (item.pessoa.id == pessoa.id && noMes(item.cobranca.vencimento))
             item,
     ];
-    int somaDosBoletos(bool Function(Boleto) filtro) => boletos
-        .where(filtro)
-        .fold(0, (soma, b) => soma + (b.valorCentavos ?? 0));
+    // Boleto pago vale o que saiu, como em `Financas.boletosPagos`: senão o
+    // mesmo boleto apareceria com dois valores na mesma tela.
+    int somaDosBoletos(bool Function(Boleto) filtro) =>
+        boletos.where(filtro).fold(0, (soma, b) => soma + valorQueSaiu(b));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -471,7 +516,7 @@ class _Fechamento extends ConsumerWidget {
         if (competenciaDe(item.boleto.vencimento) == competencia) item.boleto,
     ];
     int soma(bool Function(Boleto) filtro) =>
-        doMes.where(filtro).fold(0, (s, b) => s + (b.valorCentavos ?? 0));
+        doMes.where(filtro).fold(0, (s, b) => s + valorQueSaiu(b));
     final atrasadas = doMes.where(
       (b) => b.pagoEm == null && b.vencimento.isBefore(hoje),
     );
@@ -487,3 +532,10 @@ class _Fechamento extends ConsumerWidget {
     ]);
   }
 }
+
+List<List<(String, int, IconData)>> _emLinhasDeTres(
+  List<(String, int, IconData)> itens,
+) => [
+  for (var i = 0; i < itens.length; i += 3)
+    itens.sublist(i, i + 3 > itens.length ? itens.length : i + 3),
+];

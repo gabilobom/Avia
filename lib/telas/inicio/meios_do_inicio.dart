@@ -1,15 +1,19 @@
 import '../comum/valores.dart';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
+import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/bancos.dart';
+import '../../dominio/contas.dart';
 import '../../dominio/modelos.dart';
 import '../ajustes/tela_cartao.dart';
 import '../ajustes/tela_cartoes.dart';
+import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../pessoas/formulario_conta_bancaria.dart';
@@ -127,6 +131,17 @@ class MeiosDoInicio extends ConsumerWidget {
     ];
     final boletos =
         ref.watch(boletosProvider).value ?? const <BoletoDetalhado>[];
+    final entradas = ref.watch(entradasProvider).value ?? const <Entrada>[];
+    final parcelas =
+        ref.watch(parcelasProvider).value ?? const <ParcelaDaCompra>[];
+    final recebimentos =
+        ref.watch(recebimentosProvider).value ?? const <Recebimento>[];
+    final transferencias =
+        ref.watch(transferenciasProvider).value ??
+        const <TransferenciaDeConta>[];
+    final guardado =
+        ref.watch(movimentosDeReservaProvider).value ??
+        const <MovimentoDeReserva>[];
     final competencia = competenciaDe(mes);
     String dono(int? id) =>
         pessoas.where((p) => p.id == (id ?? eu)).firstOrNull?.nome ?? '';
@@ -167,7 +182,21 @@ class MeiosDoInicio extends ConsumerWidget {
         else
           _Faixa([
             for (final conta in contas)
-              _ContaNaFaixa(conta: conta, dono: dono(conta.pessoaId)),
+              _ContaNaFaixa(
+                conta: conta,
+                dono: dono(conta.pessoaId),
+                saldo: conta.pessoaId == null
+                    ? saldoDaConta(
+                        conta: conta,
+                        entradas: entradas,
+                        boletos: boletos,
+                        parcelas: parcelas,
+                        recebimentos: recebimentos,
+                        transferencias: transferencias,
+                        reservas: guardado,
+                      )
+                    : null,
+              ),
           ]),
       ],
     );
@@ -367,14 +396,75 @@ class _CartaoNaFaixa extends StatelessWidget {
   }
 }
 
-class _ContaNaFaixa extends StatelessWidget {
-  const _ContaNaFaixa({required this.conta, required this.dono});
+/// Pergunta o saldo que o banco mostra e acerta o ponto de partida da conta
+/// para o app mostrar o mesmo número.
+Future<void> _ajustarSaldo(
+  BuildContext context,
+  WidgetRef ref,
+  SaldoDaConta saldo,
+) async {
+  final repositorio = ref.read(repositorioProvider);
+  var texto = '';
+  final confirmado = await showDialog<bool>(
+    context: context,
+    builder: (dialogo) => AlertDialog(
+      title: const Text('Ajustar saldo'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text(
+            saldo.informado
+                ? 'O app calcula ${mostrarCentavos(saldo.saldo)}. Quanto o '
+                      'banco mostra hoje?'
+                : 'Quanto o banco mostra hoje?',
+          ),
+          TextField(
+            autofocus: true,
+            keyboardType: tecladoDeValorComSinal,
+            inputFormatters: formatoDeValorComSinal,
+            decoration: const InputDecoration(prefixText: 'R\$ '),
+            onChanged: (valor) => texto = valor,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogo, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialogo, true),
+          child: const Text('Ajustar'),
+        ),
+      ],
+    ),
+  );
+  if (confirmado != true) return;
+  final informado = lerCentavosComSinal(texto);
+  if (informado == null) return;
+  await repositorio.salvarContaBancaria(
+    ContasBancariasCompanion(
+      saldoInicial: Value(saldoInicialParaAjuste(saldo, informado)),
+    ),
+    id: saldo.conta.id,
+  );
+}
+
+class _ContaNaFaixa extends ConsumerWidget {
+  const _ContaNaFaixa({
+    required this.conta,
+    required this.dono,
+    required this.saldo,
+  });
 
   final ContaBancaria conta;
   final String dono;
+  final SaldoDaConta? saldo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final banco = tipoDeBanco(conta.banco);
     return _Fundo(
       cor: corDe(conta.cor) ?? Color(banco.cor),
@@ -394,28 +484,44 @@ class _ContaNaFaixa extends StatelessWidget {
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
+              // Só conta minha tem saldo calculado, então só ela se ajusta.
+              if (saldo case final atual?)
+                IconButton(
+                  tooltip: 'Ajustar saldo',
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  iconSize: 18,
+                  onPressed: () => _ajustarSaldo(context, ref, atual),
+                  icon: const Icon(Icons.tune),
+                ),
             ],
           ),
           if (dono.isNotEmpty) Text(dono, maxLines: 1),
           const Spacer(),
+          if (saldo?.informado ?? false)
+            Text(
+              mostrarCentavos(saldo!.saldo),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            ),
           Text(
-            '${nomeDoTipoDeConta(conta.tipo)}'
-            '${conta.empresa ? ' · Empresa' : ''}',
+            [
+              nomeDoTipoDeConta(conta.tipo),
+              if (conta.empresa) 'Empresa',
+              banco.nome,
+            ].join(' · '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
-          Text(banco.nome, maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (conta.documento case final cnpj?)
-            Text('CNPJ $cnpj', maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (conta.agencia != null || conta.numero != null)
-            Text(
-              [
-                if (conta.agencia case final a?) 'ag. $a',
-                if (conta.numero case final n?) 'cc $n',
-              ].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Text(
+            [
+              if (conta.agencia case final a?) 'ag. $a',
+              if (conta.numero case final n?) 'cc $n',
+              if (conta.documento case final cnpj?) 'CNPJ $cnpj',
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ],
       ),
     );

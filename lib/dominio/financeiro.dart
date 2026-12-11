@@ -127,9 +127,8 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
   for (final item in dados.boletos) {
     final boleto = item.boleto;
     if (!noMes(boleto.vencimento) || boleto.cartaoId != null) continue;
-    // Boleto de outra pessoa só pesa no meu saldo depois de pago: o que saiu
-    // do meu bolso tem que ser descontado, de quem for.
-    if (boleto.quemArca == QuemArca.familia && boleto.pagoEm == null) {
+    // Só pesa no meu saldo o que eu marquei como "sai do meu dinheiro".
+    if (boleto.quemArca == QuemArca.familia) {
       financas.boletosDaFamilia += boleto.valorCentavos ?? 0;
       continue;
     }
@@ -183,8 +182,10 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
     if (cartao == null) continue;
     if (boleto.competencia != competencia) continue;
     if (!meusCartoes.contains(cartao)) {
-      // Fatura de cartão de outra pessoa que eu paguei: saiu do meu bolso.
-      if (boleto.pagoEm != null) financas.boletosPagos += valorQueSaiu(boleto);
+      // Fatura de cartão de outra pessoa conta só se eu marquei que paguei.
+      if (boleto.pagoEm != null && boleto.quemArca == QuemArca.eu) {
+        financas.boletosPagos += valorQueSaiu(boleto);
+      }
       continue;
     }
     if (boleto.pagoEm != null) {

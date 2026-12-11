@@ -1,5 +1,5 @@
 import '../core/datas.dart';
-import '../dados/banco.dart' show Entrada;
+import '../dados/banco.dart' show Entrada, QuemArca;
 import '../servicos/parcelas_compartilhadas.dart';
 import 'modelos.dart';
 import 'periodo.dart';
@@ -63,7 +63,9 @@ Resumo montarResumo({
       )) {
         resumo.boletosSemValor++;
       }
-    } else {
+    } else if (item.boleto.quemArca == QuemArca.eu) {
+      // Só o que sai do meu dinheiro entra nos totais; o resto continua na
+      // lista de pendências.
       resumo.totalBoletos += valor;
       if (noPeriodo(
         item.boleto.vencimento,

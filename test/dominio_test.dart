@@ -19,12 +19,34 @@ BoletoDetalhado boleto({
     valorCentavos: valor,
     vencimento: vencimento,
     linhaDigitavel: linha,
-    quemArca: QuemArca.familia,
+    quemArca: QuemArca.eu,
     pagoEm: pagoEm,
   ),
 );
 
 void main() {
+  test('A pagar conta só o que sai do meu dinheiro', () {
+    final daFamilia = BoletoDetalhado(
+      boleto: Boleto(
+        id: 2,
+        valorDigitado: false,
+        descricao: 'Enel',
+        valorCentavos: 5000,
+        vencimento: DateTime(2026, 12, 20),
+        quemArca: QuemArca.familia,
+      ),
+    );
+    final meu = boleto(vencimento: DateTime(2026, 12, 20), valor: 2000);
+    final resumo = montarResumo(
+      hoje: DateTime(2026, 12, 11),
+      cobrancas: const [],
+      boletos: [daFamilia, meu],
+      mes: DateTime(2026, 12),
+    );
+    expect(resumo.totalDoMes, 2000);
+    expect(resumo.totalBoletos, 2000);
+  });
+
   final hoje = DateTime(2026, 11, 30);
 
   test('lê valores em reais como centavos', () {

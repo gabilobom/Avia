@@ -2,14 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
-import '../../dados/banco.dart';
 import '../../dominio/mensagens.dart';
 import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
+import '../contas/item_entrada.dart';
 import '../comum/componentes.dart';
 import '../comum/valores.dart';
-import '../financas/formulario_entrada.dart';
 import 'resumo_do_inicio.dart';
 
 /// Moldura das telas que abrem ao tocar num total do Início: o mesmo número
@@ -96,14 +95,20 @@ class TelaAReceberDoMes extends ConsumerWidget {
         final resumo = dados.resumo;
         final cobrancas = resumo.cobrancasAReceber;
         final entradas = resumo.entradasAReceber;
+        final recebidas = [...resumo.entradasRecebidas];
+        final cobradas = resumo.cobrancasRecebidas;
         return _Detalhe(
           titulo: 'A receber no mês',
           mes: mes,
           total: mostrarCentavos(resumo.aReceberNoMes),
-          explicacao:
-              'O que você ainda espera receber em ${nomeDoMes(mes)}: '
-              'cobranças em aberto mais salário e outras entradas que não '
-              'caíram na conta.',
+          explicacao: [
+            'O que você ainda espera receber em ${nomeDoMes(mes)}: '
+                'cobranças em aberto mais salário e outras entradas que '
+                'não caíram na conta.',
+            if (resumo.recebidoNoMes > 0)
+              '${mostrarCentavos(resumo.recebidoNoMes)} já caíram na conta '
+                  'neste mês e por isso saíram deste total.',
+          ].join(' '),
           itens: [
             if (cobrancas.isEmpty && entradas.isEmpty)
               const _Nada('Nada a receber neste mês.'),
@@ -121,35 +126,23 @@ class TelaAReceberDoMes extends ConsumerWidget {
                 'Salário e entradas',
                 nota: mostrarCentavos(resumo.entradasNoMes),
               ),
-              for (final entrada in entradas) _ItemEntrada(entrada),
+              for (final entrada in entradas) ItemEntrada(entrada),
+            ],
+            if (recebidas.isNotEmpty || cobradas.isNotEmpty) ...[
+              TituloDeSecao(
+                'Já recebido neste mês',
+                nota:
+                    'Fora do total acima · '
+                    '${mostrarCentavos(resumo.recebidoNoMes)}',
+              ),
+              for (final item in cobradas) ItemCobranca(item),
+              for (final entrada in recebidas) ItemEntrada(entrada),
             ],
           ],
         );
       },
     );
   }
-}
-
-class _ItemEntrada extends ConsumerWidget {
-  const _ItemEntrada(this.entrada);
-
-  final Entrada entrada;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => CartaoDeLancamento(
-    vencimento: entrada.data,
-    hoje: ref.watch(hojeProvider),
-    quitado: false,
-    icone: Icons.south_west,
-    titulo: entrada.descricao,
-    valor: mostrarCentavos(entrada.valor),
-    detalhes: [
-      entrada.tipo.rotulo,
-      if (entrada.repetir || entrada.serieId != null) 'todo mês',
-    ].join(' · '),
-    acoes: const [],
-    aoTocar: () => abrirTela(context, FormularioEntrada(entrada: entrada)),
-  );
 }
 
 /// Os boletos e parcelas que formam o "A pagar no mês".

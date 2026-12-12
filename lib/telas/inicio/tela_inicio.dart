@@ -75,51 +75,68 @@ class TelaInicio extends ConsumerWidget {
           final doMes = ehMesAtual
               ? const <Widget>[]
               : _doMes(dados.boletos, dados.cobrancas, mes);
-          final semNada = ehMesAtual ? resumo.semPendencias : doMes.isEmpty;
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 96),
+          // O mês e a pessoa ficam fora das páginas: valem para as duas.
+          return Column(
             children: [
               const SeletorDeMes(),
               const FiltroDePessoasDoInicio(),
-              _Totais(resumo, saldo: saldo),
-              const LembreteDeBackup(),
-              if (ehMesAtual) const AlertasDoPainel(),
-              if (!ehMesAtual) ...[
-                TituloDeSecao('Contas de ${nomeDoMes(mes)}'),
-                if (doMes.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text('Nada neste mês.', textAlign: TextAlign.center),
+              Expanded(
+                child: _Paginas(
+                  meios: ListView(
+                    padding: const EdgeInsets.only(bottom: 96),
+                    children: [MeiosDoInicio(mes: mes)],
                   ),
-                ...doMes,
-              ] else ...[
-                if (resumo.semPendencias)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Text(
-                      'Nada para resolver nos próximos dias.',
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
-                ..._secao(context, 'Vencidas', resumo.vencidas),
-                ..._secao(context, 'Vencem hoje', resumo.hoje),
-                ..._secao(
-                  context,
-                  'Próximos $diasProximos dias',
-                  resumo.proximas,
-                ),
-                if (resumo.semCodigo.isNotEmpty) ...[
-                  TituloDeSecao('Falta o código'),
-                  for (final item in resumo.semCodigo) ItemBoleto(item),
-                ],
-              ],
-              MeiosRecolhidos(mes: mes, inicialmenteAberto: semNada),
-              const SizedBox(height: 24),
-              Center(
-                child: Text(
-                  'Avia! v$versaoDoApp',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  painel: ListView(
+                    padding: const EdgeInsets.only(bottom: 96),
+                    children: [
+                      _Totais(resumo, saldo: saldo),
+                      const LembreteDeBackup(),
+                      if (ehMesAtual) const AlertasDoPainel(),
+                      if (!ehMesAtual) ...[
+                        TituloDeSecao('Contas de ${nomeDoMes(mes)}'),
+                        if (doMes.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Nada neste mês.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ...doMes,
+                      ] else ...[
+                        if (resumo.semPendencias)
+                          const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'Nada para resolver nos próximos dias.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ..._secao(context, 'Vencidas', resumo.vencidas),
+                        ..._secao(context, 'Vencem hoje', resumo.hoje),
+                        ..._secao(
+                          context,
+                          'Próximos $diasProximos dias',
+                          resumo.proximas,
+                        ),
+                        if (resumo.semCodigo.isNotEmpty) ...[
+                          TituloDeSecao('Falta o código'),
+                          for (final item in resumo.semCodigo) ItemBoleto(item),
+                        ],
+                      ],
+                      const SizedBox(height: 24),
+                      Center(
+                        child: Text(
+                          'Avia! v$versaoDoApp',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -160,6 +177,87 @@ class TelaInicio extends ConsumerWidget {
         ];
 }
 
+/// O Início em duas páginas que se trocam deslizando: o painel do mês e os
+/// cartões e contas. Antes os meios ficavam num bloco recolhido no fim da
+/// lista, que era preciso rolar até o fim para achar.
+class _Paginas extends StatefulWidget {
+  const _Paginas({required this.painel, required this.meios});
+
+  final Widget painel;
+  final Widget meios;
+
+  @override
+  State<_Paginas> createState() => _PaginasState();
+}
+
+class _PaginasState extends State<_Paginas> {
+  // Sempre abre no painel: os cartões e contas ficam a um deslize.
+  final _controle = PageController();
+  int _pagina = 0;
+
+  @override
+  void dispose() {
+    _controle.dispose();
+    super.dispose();
+  }
+
+  void _ir(int pagina) => _controle.animateToPage(
+    pagina,
+    duration: const Duration(milliseconds: 250),
+    curve: Curves.easeOut,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    const nomes = ['Painel do mês', 'Cartões e contas'];
+    return Column(
+      children: [
+        Expanded(
+          child: PageView(
+            controller: _controle,
+            onPageChanged: (pagina) => setState(() => _pagina = pagina),
+            children: [widget.painel, widget.meios],
+          ),
+        ),
+        // As bolinhas dizem que há outra página: sem elas o deslizar fica
+        // escondido. Tocar também muda, para quem não descobre o gesto.
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < nomes.length; i++)
+                Semantics(
+                  button: true,
+                  selected: _pagina == i,
+                  label: nomes[i],
+                  child: InkResponse(
+                    onTap: () => _ir(i),
+                    radius: 16,
+                    child: Padding(
+                      padding: const EdgeInsets.all(6),
+                      child: Container(
+                        width: _pagina == i ? 20 : 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: _pagina == i
+                              ? cores.primary
+                              : cores.onSurfaceVariant.withValues(alpha: 0.3),
+                          borderRadius: BorderRadius.circular(raioBarra),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _Totais extends StatelessWidget {
   const _Totais(this.resumo, {this.saldo});
 
@@ -181,6 +279,15 @@ class _Totais extends StatelessWidget {
         ? '+${mostrarCentavos(saldo)}'
         : '-${mostrarCentavos(-saldo)}';
     final negativo = (saldo ?? 0) < 0;
+    // O acumulado recebido fica à vista: senão o total parece encolher
+    // sozinho à medida que ela dá baixa no que já entrou.
+    final notas = [
+      if (resumo.entradasNoMes > 0)
+        'Inclui ${mostrarCentavos(resumo.entradasNoMes)} de salário e entradas',
+      if (resumo.recebidoNoMes > 0)
+        '${mostrarCentavos(resumo.recebidoNoMes)} já recebidos',
+    ];
+    final notaAReceber = notas.isEmpty ? null : notas.join(' · ');
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -195,10 +302,7 @@ class _Totais extends StatelessWidget {
             aoToque: () => abrirTela(context, const TelaAReceberDoMes()),
             rotulo: 'A receber no mês',
             valor: mostrarCentavos(resumo.aReceberNoMes),
-            nota: resumo.entradasNoMes == 0
-                ? null
-                : 'Inclui ${mostrarCentavos(resumo.entradasNoMes)} '
-                      'de salário e entradas',
+            nota: notaAReceber,
             fundo: cores.tertiary,
             cor: cores.onTertiary,
           ),
@@ -358,6 +462,11 @@ class _Total extends StatelessWidget {
               Expanded(
                 child: Text(
                   rotulo,
+                  // Numa linha só: o IntrinsicHeight mede supondo a largura
+                  // mais apertada, e um rótulo que ali quebra em duas linhas
+                  // reserva altura que a tela nunca usa.
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textos.bodyMedium?.copyWith(color: cor),
                 ),
               ),
@@ -369,6 +478,11 @@ class _Total extends StatelessWidget {
             fit: BoxFit.scaleDown,
             child: Text(
               valor,
+              // O FittedBox encolhe o número para caber numa linha, mas na
+              // medida intrínseca ele devolve o tamanho cheio: sem isto o
+              // valor "quebra" só na conta da altura e sobra um vão embaixo.
+              maxLines: 1,
+              softWrap: false,
               style: textos.headlineMedium?.copyWith(color: cor),
             ),
           ),

@@ -20,10 +20,25 @@ import '../comum/cores.dart';
 import '../pessoas/formulario_conta_bancaria.dart';
 
 class PessoaDoInicio extends Notifier<int?> {
-  @override
-  int? build() => null;
+  /// O que ela escolheu à mão. Guardado aqui porque a lista de pessoas
+  /// mudar não pode jogar o filtro de volta para mim.
+  bool _escolheu = false;
+  int? _escolha;
 
-  void escolher(int? id) => state = id;
+  /// O Início abre no que é meu: é o recorte do dia a dia, e "Todos" fica
+  /// a um toque, no primeiro chip.
+  @override
+  int? build() {
+    final pessoas = ref.watch(pessoasProvider).value;
+    if (_escolheu) return _escolha;
+    return _idDoEu(pessoas ?? const []);
+  }
+
+  void escolher(int? id) {
+    _escolheu = true;
+    _escolha = id;
+    state = id;
+  }
 }
 
 final pessoaDoInicioProvider = NotifierProvider<PessoaDoInicio, int?>(
@@ -104,60 +119,6 @@ class FiltroDePessoasDoInicio extends ConsumerWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// Cartões e contas são consulta, não ação: no Início eles ficam recolhidos
-/// numa linha só, para as contas a vencer não começarem abaixo da dobra.
-class MeiosRecolhidos extends ConsumerWidget {
-  const MeiosRecolhidos({
-    super.key,
-    required this.mes,
-    this.inicialmenteAberto = false,
-  });
-
-  final DateTime mes;
-
-  /// Sem nada a vencer não há o que esconder: aí os cartões e contas já
-  /// abrem, porque são a única coisa útil na tela.
-  final bool inicialmenteAberto;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
-    final escolhida = ref.watch(pessoaDoInicioProvider);
-    final eu = _idDoEu(pessoas);
-    int quantos(Iterable<int?> donos) => escolhida == null
-        ? donos.length
-        : donos.where((dono) => _ehDe(dono, escolhida, eu)).length;
-    final cartoes = quantos([
-      for (final c in ref.watch(cartoesProvider).value ?? const []) c.pessoaId,
-    ]);
-    final contas = quantos([
-      for (final c in ref.watch(contasBancariasProvider).value ?? const [])
-        c.pessoaId,
-    ]);
-    String conta(int quantos, String um, String varios) => switch (quantos) {
-      0 => 'nenhum $um',
-      1 => '1 $um',
-      final n => '$n $varios',
-    };
-    return Card(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: ValueKey(inicialmenteAberto),
-        initiallyExpanded: inicialmenteAberto,
-        shape: const Border(),
-        leading: const Icon(Icons.account_balance_wallet),
-        title: const Text('Cartões e contas'),
-        subtitle: Text(
-          '${conta(cartoes, 'cartão', 'cartões')} · '
-          '${conta(contas, 'conta', 'contas')}',
-        ),
-        children: [MeiosDoInicio(mes: mes)],
       ),
     );
   }

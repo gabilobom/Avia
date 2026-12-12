@@ -24,6 +24,13 @@ class Resumo {
   final cobrancasAReceber = <CobrancaDetalhada>[];
   final entradasAReceber = <Entrada>[];
 
+  /// O que já caiu na conta neste mês. "A receber" conta só o que falta, e
+  /// sem isto o mês parece encolher à medida que ela dá baixa: o acumulado
+  /// recebido é o que diz que o dinheiro não sumiu, só mudou de estado.
+  int recebidoNoMes = 0;
+  final cobrancasRecebidas = <CobrancaDetalhada>[];
+  final entradasRecebidas = <Entrada>[];
+
   /// O que forma o total "A pagar no mês": os boletos que saem do meu
   /// dinheiro e as parcelas que outra pessoa compartilhou comigo. Os sem
   /// valor ficam de fora do total, por isso vão numa lista à parte.
@@ -100,6 +107,18 @@ Resumo montarResumo({
   }
 
   for (final item in cobrancas) {
+    // O que já entrou conta mesmo na cobrança quitada, que o restante do
+    // laço ignora, e também no recebimento parcial de uma ainda em aberto.
+    if (item.recebido > 0 &&
+        noPeriodo(
+          item.cobranca.vencimento,
+          quitado: item.saldo == 0,
+          mes: escolhido,
+          hoje: hoje,
+        )) {
+      resumo.recebidoNoMes += item.recebido.clamp(0, item.cobranca.valor);
+      if (item.saldo == 0) resumo.cobrancasRecebidas.add(item);
+    }
     if (item.saldo == 0) continue;
     resumo.totalAReceber += item.saldo;
     if (noPeriodo(
@@ -135,9 +154,13 @@ Resumo montarResumo({
     final doMes =
         entrada.data.year == escolhido.year &&
         entrada.data.month == escolhido.month;
-    if (doMes && entrada.recebidoEm == null) {
+    if (!doMes) continue;
+    if (entrada.recebidoEm == null) {
       resumo.entradasNoMes += entrada.valor;
       resumo.entradasAReceber.add(entrada);
+    } else {
+      resumo.recebidoNoMes += entrada.valor;
+      resumo.entradasRecebidas.add(entrada);
     }
   }
   resumo.aReceberNoMes += resumo.entradasNoMes;

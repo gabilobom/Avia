@@ -23,14 +23,14 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
   final pessoaFiltro = ref.watch(pessoaDoInicioProvider);
   final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
   final cartoes = ref.watch(cartoesProvider).value ?? const <CartaoDeCredito>[];
-  final boletos = ref
-      .watch(boletosProvider)
-      .whenData(
-        (lista) => boletosDaPessoa(lista, cartoes, pessoas, pessoaFiltro),
-      );
-  final cobrancas = ref
-      .watch(cobrancasProvider)
-      .whenData((lista) => cobrancasDaPessoa(lista, pessoaFiltro));
+  final todosBoletos = ref.watch(boletosProvider);
+  final todasCobrancas = ref.watch(cobrancasProvider);
+  final boletos = todosBoletos.whenData(
+    (lista) => boletosDaPessoa(lista, cartoes, pessoas, pessoaFiltro),
+  );
+  final cobrancas = todasCobrancas.whenData(
+    (lista) => cobrancasDaPessoa(lista, pessoaFiltro),
+  );
   final entradas = ref.watch(entradasProvider).value ?? const <Entrada>[];
   final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
   final hoje = ref.watch(hojeProvider);
@@ -40,11 +40,14 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
     (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
       boletos: b,
       cobrancas: c,
+      // Vazio é o app inteiro sem nada, não o recorte do filtro: quem
+      // escolheu uma pessoa sem contas não está começando do zero, e a tela
+      // de boas-vindas no lugar da lista seria mentira.
       vazio:
-          pessoaFiltro == null &&
-          b.isEmpty &&
-          c.isEmpty &&
-          compartilhadas.isEmpty,
+          (todosBoletos.value ?? const []).isEmpty &&
+          (todasCobrancas.value ?? const []).isEmpty &&
+          compartilhadas.isEmpty &&
+          entradas.isEmpty,
       resumo: montarResumo(
         boletos: b,
         cobrancas: c,

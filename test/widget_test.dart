@@ -673,7 +673,13 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    // O Início abre em mim: o que é da Ana só aparece ao pedir.
     expect(find.text('Cartões'), findsOneWidget);
+    expect(find.text('Cartão do Eu'), findsOneWidget);
+    expect(find.text('Itaú da Ana'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Todos'));
+    await tester.pumpAndSettle();
     expect(find.text('Itaú da Ana'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ana'));
@@ -1034,6 +1040,63 @@ void main() {
     expect(find.text('Meus boletos'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
+
+    await fechar(tester);
+  });
+
+  testWidgets('desliza o início entre o painel e os cartões e contas', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Cartão do Eu',
+        fechamento: 1,
+        vencimento: 8,
+      ),
+    );
+    await Repositorio(
+      banco,
+    ).salvarEntrada(descricao: 'Salário', valor: 100000, data: DateTime.now());
+    await tester.pumpAndSettle();
+
+    expect(find.text('A receber no mês'), findsOneWidget);
+
+    await tester.drag(find.text('A receber no mês'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Cartão do Eu'), findsOneWidget);
+    expect(find.text('A receber no mês'), findsNothing);
+
+    await tester.drag(find.text('Cartão do Eu'), const Offset(500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('A receber no mês'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('entrada recebida sai do total e vira acumulado', (tester) async {
+    await abrir(tester);
+    await Repositorio(
+      banco,
+    ).salvarEntrada(descricao: 'Salário', valor: 500000, data: DateTime.now());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('A receber no mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Salário e entradas'), findsOneWidget);
+    expect(find.text('Já recebido neste mês'), findsNothing);
+
+    // Deslizar para a direita dá baixa, como nas outras listas.
+    await tester.drag(find.text('Salário'), const Offset(400, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Já recebido neste mês'), findsOneWidget);
+    expect(find.text('Salário e entradas'), findsNothing);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
+    // O número caiu, mas o que entrou continua à vista no cartão.
+    expect(find.textContaining('5.000,00 já recebidos'), findsOneWidget);
 
     await fechar(tester);
   });

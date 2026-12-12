@@ -17,11 +17,11 @@ import '../calendario/tela_calendario.dart';
 import '../cobrancas/acoes_da_compra.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../cobrancas/item_cobranca.dart';
+import 'item_entrada.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/seletor_de_mes.dart';
-import '../financas/formulario_entrada.dart';
 import 'formulario_transferencia.dart';
 
 enum FiltroDeContas {
@@ -82,7 +82,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
           if (_visivel(entrada.data, true) &&
               _pessoaId == null &&
               _categoriaId == null)
-            (entrada.data, _ItemEntrada(entrada)),
+            (entrada.data, ItemEntrada(entrada)),
         // Transferência não é entrada, mas é movimento do mês: fica aqui para
         // dar para conferir o extrato sem procurar em outra tela.
         for (final item in ref.watch(transferenciasProvider).value ?? const [])
@@ -408,55 +408,6 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class _ItemEntrada extends ConsumerWidget {
-  const _ItemEntrada(this.entrada);
-
-  final Entrada entrada;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final recebida = entrada.recebidoEm != null;
-    void alternar() => ref
-        .read(repositorioProvider)
-        .marcarEntradaRecebida(
-          entrada.id,
-          recebida ? null : ref.read(hojeProvider),
-        );
-    return CartaoDeLancamento(
-      vencimento: entrada.data,
-      hoje: ref.watch(hojeProvider),
-      quitado: recebida,
-      icone: Icons.south_west,
-      titulo: entrada.descricao,
-      valor: mostrarCentavos(entrada.valor),
-      riscarValor: false,
-      detalhes: [
-        entrada.tipo.rotulo,
-        if (entrada.repetir || entrada.serieId != null) 'todo mês',
-      ].join(' · '),
-      aoTocar: () => abrirTela(context, FormularioEntrada(entrada: entrada)),
-      aoDeslizar: alternar,
-      rotuloDoDeslize: 'Recebida',
-      acoes: [
-        if (recebida)
-          IconButton(
-            tooltip: 'Desmarcar recebimento',
-            onPressed: alternar,
-            icon: const Icon(Icons.check_circle),
-          )
-        else
-          Tooltip(
-            message: 'Marcar como recebida',
-            child: FilledButton(
-              onPressed: alternar,
-              child: const Text('Recebida'),
-            ),
-          ),
-      ],
     );
   }
 }

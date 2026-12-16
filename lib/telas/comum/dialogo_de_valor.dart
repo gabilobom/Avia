@@ -5,10 +5,17 @@ import 'campo_conta.dart';
 import 'campo_de_valor.dart';
 
 class ValorEConta {
-  const ValorEConta({required this.valor, required this.contaId});
+  const ValorEConta({
+    required this.valor,
+    required this.contaId,
+    this.marcado = false,
+  });
 
   final int? valor;
   final int? contaId;
+
+  /// Se a opção extra do diálogo foi marcada.
+  final bool marcado;
 }
 
 /// Pergunta um valor e em qual conta ele entra ou sai. É o mesmo diálogo do
@@ -22,6 +29,7 @@ Future<ValorEConta?> pedirValorEConta(
   String botao = 'Registrar',
   bool comConta = true,
   int? valorInicial,
+  String? opcao,
 }) async {
   // O controlador fica fora do `builder`: se nascesse dentro, cada troca de
   // conta recriaria o campo e apagaria o que a pessoa já digitou.
@@ -29,6 +37,7 @@ Future<ValorEConta?> pedirValorEConta(
     text: valorInicial == null ? '' : centavosParaCampo(valorInicial),
   );
   var contaId = contaInicial;
+  var marcado = false;
   final confirmado = await showDialog<bool>(
     context: context,
     builder: (dialogo) => StatefulBuilder(
@@ -54,6 +63,13 @@ Future<ValorEConta?> pedirValorEConta(
                   rotulo: rotuloDaConta,
                   aoMudar: (id) => mudar(() => contaId = id),
                 ),
+              if (opcao != null)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(opcao),
+                  value: marcado,
+                  onChanged: (valor) => mudar(() => marcado = valor ?? false),
+                ),
             ],
           ),
         ),
@@ -74,5 +90,9 @@ Future<ValorEConta?> pedirValorEConta(
   // controlador depois de descartado.
   final texto = campo.text;
   if (confirmado != true) return null;
-  return ValorEConta(valor: lerCentavos(texto), contaId: contaId);
+  return ValorEConta(
+    valor: lerCentavos(texto),
+    contaId: contaId,
+    marcado: marcado,
+  );
 }

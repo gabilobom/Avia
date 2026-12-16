@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/indices.dart';
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
 import '../../core/datas.dart';
@@ -17,7 +18,9 @@ import '../ajustes/tela_cartoes.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../financas/reservas.dart';
 import '../investimentos/formulario_investimento.dart';
+import '../investimentos/grafico_de_evolucao.dart';
 import '../investimentos/tela_investimento.dart';
 import '../pessoas/formulario_conta_bancaria.dart';
 import '../../dominio/investimentos.dart';
@@ -165,15 +168,14 @@ class MeiosDoInicio extends ConsumerWidget {
         ref.watch(movimentosDeInvestimentoProvider).value ??
         const <MovimentoDeInvestimento>[];
     final posicoes = [
-      for (final i
-          in ref.watch(investimentosProvider).value ?? const <Investimento>[])
-        if (escolhida == null || _ehDe(i.pessoaId, escolhida, eu))
-          posicaoDoInvestimento(
-            i,
-            movimentosDeInvestimento,
-            ref.watch(hojeProvider),
-          ),
+      for (final p in ref.watch(posicoesProvider))
+        if (escolhida == null || _ehDe(p.investimento.pessoaId, escolhida, eu))
+          p,
     ];
+    // Reserva não tem dono: é sempre minha.
+    final reservas = escolhida == null || escolhida == eu
+        ? ref.watch(reservasProvider).value ?? const <ReservaComSaldo>[]
+        : const <ReservaComSaldo>[];
     final competencia = competenciaDe(mes);
     String dono(int? id) =>
         pessoas.where((p) => p.id == (id ?? eu)).firstOrNull?.nome ?? '';
@@ -232,20 +234,22 @@ class MeiosDoInicio extends ConsumerWidget {
               ),
           ]),
         _Cabecalho(
-          'Investimentos',
-          'Novo investimento',
+          'Investimentos e cofrinhos',
+          'Novo',
           () => abrirTela(context, FormularioInvestimento(pessoaId: donoNovo)),
         ),
-        if (posicoes.isEmpty)
-          const _Nenhum('Nenhum investimento ainda.')
+        if (posicoes.isEmpty && reservas.isEmpty)
+          const _Nenhum('Nenhum investimento ou cofrinho ainda.')
         else ...[
-          _ResumoDosInvestimentos(posicoes),
+          if (posicoes.isNotEmpty)
+            _ResumoDosInvestimentos(posicoes, pessoaId: escolhida, eu: eu),
           _Faixa([
             for (final posicao in posicoes)
               _InvestimentoNaFaixa(
                 posicao: posicao,
                 dono: dono(posicao.investimento.pessoaId),
               ),
+            for (final reserva in reservas) _ReservaNaFaixa(reserva),
           ]),
         ],
       ],
@@ -254,21 +258,45 @@ class MeiosDoInicio extends ConsumerWidget {
 }
 
 class _ResumoDosInvestimentos extends StatelessWidget {
-  const _ResumoDosInvestimentos(this.posicoes);
+  const _ResumoDosInvestimentos(
+    this.posicoes, {
+    required this.pessoaId,
+    required this.eu,
+  });
 
   final List<PosicaoDoInvestimento> posicoes;
+  final int? pessoaId;
+  final int? eu;
 
   @override
   Widget build(BuildContext context) {
     final aplicado = posicoes.fold(0, (soma, p) => soma + p.aplicado);
     final atual = posicoes.fold(0, (soma, p) => soma + p.atual);
-    final ganho = atual - aplicado;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Text(
-        'Aplicado ${mostrarCentavos(aplicado)} · vale ${mostrarCentavos(atual)}'
-        ' · ${ganho >= 0 ? 'rendeu' : 'perdeu'} ${mostrarCentavos(ganho.abs())}',
-        style: Theme.of(context).textTheme.bodySmall,
+    final ganho = posicoes.fold(0, (soma, p) => soma + p.ganho);
+    return InkWell(
+      onTap: () => abrirTela(context, TelaEvolucao(pessoaId: pessoaId, eu: eu)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Aplicado ${mostrarCentavos(aplicado)} · vale '
+                '${mostrarCentavos(atual)} · '
+                '${ganho >= 0 ? 'rendeu' : 'perdeu'} '
+                '${mostrarCentavos(ganho.abs())}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              'Evolução',
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+            const Icon(Icons.chevron_right, size: 18),
+          ],
+        ),
       ),
     );
   }
@@ -285,6 +313,7 @@ class _InvestimentoNaFaixa extends StatelessWidget {
     final investimento = posicao.investimento;
     final vence = posicao.diasParaVencer;
     final prazo = switch (posicao.resgate) {
+      _ when posicao.encerrado => 'Resgatado',
       Resgate.diario => 'Liquidez diária',
       Resgate.vencido => 'Venceu: pode resgatar',
       Resgate.naCarencia =>
@@ -301,7 +330,7 @@ class _InvestimentoNaFaixa extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.trending_up, size: 20),
+              Icon(iconeDoInvestimento(investimento.tipo), size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -327,15 +356,73 @@ class _InvestimentoNaFaixa extends StatelessWidget {
             mostrarCentavos(posicao.atual),
             style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
           ),
-          if (investimento.valorAtual != null && rentabilidade != null)
+          if (posicao.temRendimento && rentabilidade != null)
             Text(
               '${posicao.ganho >= 0 ? 'Rendeu' : 'Perdeu'} '
               '${mostrarCentavos(posicao.ganho.abs())} '
-              '(${porcentagem(rentabilidade)})',
+              '(${porcentagem(rentabilidade)})'
+              '${posicao.estimado ? ' · estimado' : ''}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           Text(prazo, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+    );
+  }
+}
+
+/// A reserva de Finanças, guardada junto dos investimentos. Não rende no app:
+/// só mostra o saldo e quanto falta para a meta.
+class _ReservaNaFaixa extends StatelessWidget {
+  const _ReservaNaFaixa(this.item);
+
+  final ReservaComSaldo item;
+
+  @override
+  Widget build(BuildContext context) {
+    final meta = item.reserva.meta;
+    return _Fundo(
+      cor: const Color(0xFF1F6F5C),
+      onTap: () => abrirTela(context, TelaReserva(id: item.reserva.id)),
+      filho: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.savings, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  item.reserva.nome,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          const Text('Reserva'),
+          const Spacer(),
+          Text(
+            mostrarCentavos(item.saldo),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          if (meta != null && meta > 0) ...[
+            Text(
+              'Meta de ${mostrarCentavos(meta)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            LinearProgressIndicator(
+              value: (item.saldo / meta).clamp(0, 1),
+              minHeight: 6,
+              color: Colors.white,
+              backgroundColor: Colors.white24,
+              borderRadius: BorderRadius.circular(raioBarra),
+            ),
+          ],
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import '../core/datas.dart';
 import '../core/dinheiro.dart';
 import '../dados/banco.dart';
+import 'investimentos.dart';
 import 'recorrencia.dart';
 import 'mensagens.dart';
 import 'modelos.dart';
@@ -216,6 +217,33 @@ _Linha? _linhaDoCartao(CartaoDeCredito cartao, DateTime dia) {
   return null;
 }
 
+/// Dias antes do vencimento de um investimento em que o aviso toca: dá tempo
+/// de decidir se renova, resgata ou troca de aplicação.
+const diasAvisoDeInvestimento = [7, 1, 0];
+
+/// Vencimento e fim da carência de um investimento meu que ainda tem dinheiro
+/// aplicado. Depois da data não insiste: não há conta atrasada aqui.
+_Linha? _linhaDoInvestimento(Investimento investimento, DateTime dia) {
+  final nome = investimento.nome;
+  if (investimento.vencimento case final vence?) {
+    final faltam = _diasEntre(dia, vence);
+    if (faltam == 0) return _Linha(3, 'Avia! $nome vence hoje.');
+    if (diasAvisoDeInvestimento.contains(faltam)) {
+      return _Linha(
+        3,
+        'Avia! $nome vence ${faltam == 1 ? 'amanhã' : 'em $faltam dias'}.',
+      );
+    }
+  }
+  if (investimento.carenciaAte case final libera?
+      when !investimento.liquidezDiaria &&
+          _diasEntre(dia, libera) == 0 &&
+          investimento.vencimento != libera) {
+    return _Linha(3, 'Avia! $nome já pode ser resgatado.');
+  }
+  return null;
+}
+
 _Linha? _linhaDaEntrada(Entrada entrada, DateTime dia) {
   if (entrada.tipo != TipoDeEntrada.salario || entrada.data != dia) return null;
   return _Linha(4, 'Pai d\'égua! Hoje cai: ${entrada.descricao}.');
@@ -265,11 +293,25 @@ List<Aviso> planejarAvisos({
   required ConfigAvisos config,
   List<Entrada> entradas = const [],
   List<CartaoDeCredito> cartoes = const [],
+  List<Investimento> investimentos = const [],
+  List<MovimentoDeInvestimento> movimentosDeInvestimento = const [],
   Map<String, DateTime> adiados = const {},
 }) {
   if (!config.ativos) return const [];
   final hoje = somenteDia(agora);
   final avisos = <Aviso>[];
+  // Só o que é meu e ainda tem dinheiro aplicado: resgatado não vence.
+  final comDinheiro = [
+    for (final investimento in investimentos)
+      if (investimento.pessoaId == null &&
+          posicaoDoInvestimento(
+                investimento,
+                movimentosDeInvestimento,
+                hoje,
+              ).atual >
+              0)
+        investimento,
+  ];
   final boletosPix = {
     for (final item in boletos)
       if (item.ehPix) 'boleto:${item.boleto.id}',
@@ -294,6 +336,8 @@ List<Aviso> planejarAvisos({
       // pessoa antes de fechar.
       for (final cartao in cartoes)
         if (cartao.pessoaId == null) ?_linhaDoCartao(cartao, dia),
+      for (final investimento in comDinheiro)
+        ?_linhaDoInvestimento(investimento, dia),
       ?_resumoDoMes(boletos, cobrancas, dia),
     ]..sort((a, b) => a.prioridade.compareTo(b.prioridade));
     if (linhas.isEmpty) continue;

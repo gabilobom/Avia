@@ -147,6 +147,9 @@ final planoDeAvisosProvider = Provider<List<Aviso>?>((ref) {
     cobrancas: cobrancas,
     entradas: entradas,
     cartoes: cartoes,
+    investimentos: ref.watch(investimentosProvider).value ?? const [],
+    movimentosDeInvestimento:
+        ref.watch(movimentosDeInvestimentoProvider).value ?? const [],
     config: config,
     agora: ref.watch(agoraProvider)(),
     adiados: adiados,

@@ -1777,6 +1777,11 @@ class Repositorio {
           ]))
           .watch();
 
+  Stream<List<ValorDeInvestimento>> observarValoresDeInvestimento() =>
+      (banco.select(
+        banco.valoresDeInvestimento,
+      )..orderBy([(v) => OrderingTerm.asc(v.data)])).watch();
+
   /// Cria o investimento. O primeiro aporte entra junto, para o valor
   /// aplicado nunca ficar sem origem; [contaId] é a conta de onde saiu.
   Future<int> salvarInvestimento(
@@ -1808,27 +1813,89 @@ class Repositorio {
         banco.investimentos,
       )..where((i) => i.id.equals(id))).write(dados);
     }
+    // Todo valor informado vira um ponto da evolução; informar de novo no
+    // mesmo dia troca o ponto em vez de empilhar.
+    final valor = dados.valorAtual.present ? dados.valorAtual.value : null;
+    final dia = dados.atualizadoEm.present ? dados.atualizadoEm.value : null;
+    if (valor != null && dia != null) {
+      await _marcarValor(investimentoId, dia, valor);
+    }
     return investimentoId;
   });
 
-  /// Aporte (valor positivo) ou resgate (negativo). O resgate não passa do
-  /// que está aplicado.
+  /// Guarda o ponto da evolução daquele dia, trocando o que já houver.
+  Future<void> _marcarValor(int investimentoId, DateTime dia, int valor) async {
+    await (banco.delete(banco.valoresDeInvestimento)..where(
+          (v) =>
+              v.investimentoId.equals(investimentoId) &
+              v.data.equals(dataParaTexto(dia)),
+        ))
+        .go();
+    await banco
+        .into(banco.valoresDeInvestimento)
+        .insert(
+          ValoresDeInvestimentoCompanion.insert(
+            id: Value(novoId()),
+            investimentoId: investimentoId,
+            data: dia,
+            valor: valor,
+          ),
+        );
+  }
+
+  /// O valor informado já conta tudo até o dia dele. Um movimento lançado (ou
+  /// apagado) nesse mesmo dia precisa entrar no valor, senão o resgate
+  /// pareceria lucro e o aporte, prejuízo.
+  Future<void> _ajustarValorDoDia(
+    int investimentoId,
+    DateTime dia,
+    int diferenca,
+  ) async {
+    final investimento = await (banco.select(
+      banco.investimentos,
+    )..where((i) => i.id.equals(investimentoId))).getSingleOrNull();
+    final valor = investimento?.valorAtual;
+    if (valor == null || investimento?.atualizadoEm != dia) return;
+    await _definirValor(
+      investimentoId,
+      dia,
+      valor + diferenca < 0 ? 0 : valor + diferenca,
+    );
+  }
+
+  Future<void> _definirValor(
+    int investimentoId,
+    DateTime dia,
+    int valor,
+  ) async {
+    await (banco.update(
+      banco.investimentos,
+    )..where((i) => i.id.equals(investimentoId))).write(
+      InvestimentosCompanion(
+        valorAtual: Value(valor),
+        atualizadoEm: Value(dia),
+      ),
+    );
+    await _marcarValor(investimentoId, dia, valor);
+  }
+
+  /// Aporte (valor positivo) ou resgate (negativo). O resgate pode passar do
+  /// aplicado, porque leva o rendimento junto. Com [tudo], não sobra nada
+  /// nele, mesmo que o valor líquido seja menor do que o estimado.
   Future<void> movimentarInvestimento({
     required int investimentoId,
     required int valor,
     required DateTime data,
     int? contaId,
+    bool tudo = false,
   }) => banco.transaction(() async {
     if (valor == 0) throw const AlteracaoNaoPermitida('Informe um valor.');
     if (valor < 0) {
-      final aplicado = await (banco.select(
+      final movimentos = await (banco.select(
         banco.movimentosDeInvestimento,
       )..where((m) => m.investimentoId.equals(investimentoId))).get();
-      final total = aplicado.fold<int>(0, (soma, m) => soma + m.valor);
-      if (-valor > total) {
-        throw const AlteracaoNaoPermitida(
-          'O resgate é maior do que está aplicado.',
-        );
+      if (!movimentos.any((m) => m.valor > 0)) {
+        throw const AlteracaoNaoPermitida('Não há nada aplicado.');
       }
     }
     await banco
@@ -1842,11 +1909,28 @@ class Repositorio {
             contaId: Value(contaId),
           ),
         );
+    if (tudo && valor < 0) {
+      await _definirValor(investimentoId, data, 0);
+    } else {
+      await _ajustarValorDoDia(investimentoId, data, valor);
+    }
   });
 
-  Future<void> excluirMovimentoDeInvestimento(int id) => (banco.delete(
-    banco.movimentosDeInvestimento,
-  )..where((m) => m.id.equals(id))).go();
+  Future<void> excluirMovimentoDeInvestimento(int id) =>
+      banco.transaction(() async {
+        final movimento = await (banco.select(
+          banco.movimentosDeInvestimento,
+        )..where((m) => m.id.equals(id))).getSingleOrNull();
+        if (movimento == null) return;
+        await (banco.delete(
+          banco.movimentosDeInvestimento,
+        )..where((m) => m.id.equals(id))).go();
+        await _ajustarValorDoDia(
+          movimento.investimentoId,
+          movimento.data,
+          -movimento.valor,
+        );
+      });
 
   Future<void> excluirInvestimento(int id) =>
       (banco.delete(banco.investimentos)..where((i) => i.id.equals(id))).go();

@@ -300,7 +300,7 @@ Daqui em diante, apenas correções.
 - Finanças: pizza por categoria, entradas e saídas em 6 meses, saldo previsto ao longo dos meses (gráficos próprios, sem biblioteca externa).
 - Notificação com um único item mostra "Marcar como pago" ou "Recebido". O botão abre o app, marca e oferece desfazer.
 - Busca em Contas por nome, pessoa ou valor, em todos os meses. Calendário do mês com os dias de vencimento.
-- Reservas e investimentos: saldo por movimentos (guardar e retirar) e meta opcional. Ficam fora do saldo previsto.
+- Reservas: saldo por movimentos (guardar e retirar) e meta opcional. Ficam fora do saldo previsto.
 - Orçamento mensal por categoria, com alerta no Painel a partir de 80%.
 - Cartão: dia de fechamento e vencimento em Ajustes; os formulários sugerem a data da fatura.
 - Painel lista quem está devendo com atraso, com botão para cobrar.
@@ -672,14 +672,33 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
 - Banco na versão 19: `investimentos` e `movimentos_de_investimento` (ambas em
   `tabelasSincronizadas` e no backup). Tipo, indexador e tributação são enums
   em `tabelas.dart`; a taxa guarda centésimos de ponto percentual (110% = 11000).
-- Valor aplicado = soma dos movimentos (aporte positivo, resgate negativo; o
-  resgate não passa do aplicado). Valor atual é o que a pessoa informa do
-  extrato; vazio vale o aplicado, sem inventar rendimento.
+- Valor aplicado = soma dos movimentos (aporte positivo, resgate negativo). O
+  resgate pode passar do aplicado, porque leva o rendimento; "Resgatei tudo"
+  zera o valor. Valor atual é o último informado do extrato mais os movimentos
+  depois dele; movimento no mesmo dia do valor informado ajusta esse valor.
 - `dominio/investimentos.dart`: ganho, rentabilidade, IR regressivo estimado
   (CDB e Tesouro; LCI, LCA e poupança isentos; fundo e ações sem estimativa),
   projeção no vencimento só para prefixado, e situação do resgate (diário,
-  carência, liberado, vencido). Os índices (CDI, IPCA) não entram na conta.
+  carência, liberado, vencido). Depois de um resgate parcial o IR não é
+  estimado: parte do ganho já foi tributada.
 - Aporte e resgate com conta mexem no saldo dela (`saldoDaConta`), como a
   reserva. Investimento não entra em "A pagar" nem em "Sobra".
+- Cofrinho (a caixinha do banco digital) é um tipo de investimento, com o IR
+  do CDB e liquidez diária já ligada. As reservas de Finanças, que não rendem,
+  aparecem na mesma seção "Investimentos e cofrinhos" do Início e de "Meus
+  cartões e contas", mas não entram na soma nem no gráfico.
 - Fora do Início de "Eu": investimento de outra pessoa não movimenta saldo.
-- Ainda não há aviso de vencimento ou fim de carência.
+- Avisos: investimento meu com dinheiro aplicado avisa 7 dias, 1 dia e no dia do vencimento, e no fim da carência (`_linhaDoInvestimento`). Resgatado por inteiro e de outra pessoa não avisam.
+- Evolução: banco na versão 20, com `valores_de_investimento` (um ponto por
+  investimento por dia, criado toda vez que o valor atual é informado; entra na
+  sincronização e no backup). `evolucaoDosInvestimentos` parte do último valor
+  informado e soma o que entrou e saiu depois, para aporte não parecer
+  rendimento. O gráfico (`GraficoDeEvolucao`) aparece na tela do investimento e,
+  somando todos, em "Evolução" no resumo do Início.
+- Índices: `dominio/indices.dart` calcula o rendimento e `servicos/indices.dart`
+  busca CDI (12), Selic (11) e IPCA (433) na API pública do Banco Central (SGS).
+  `indicesProvider` só consulta a série que algum investimento usa, uma vez por
+  dia, e guarda em `SharedPreferences` (fora do backup e da nuvem). Sem internet
+  vale o que já foi baixado; sem índice nenhum, nada rende.
+- IPCA de mês ainda não publicado conta como zero até sair. O rendimento para no
+  vencimento. É sempre bruto e aparece marcado como estimativa.

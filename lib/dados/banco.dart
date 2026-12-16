@@ -41,6 +41,7 @@ part 'banco.g.dart';
     ContasBancarias,
     Investimentos,
     MovimentosDeInvestimento,
+    ValoresDeInvestimento,
     FilaDeEnvio,
   ],
 )
@@ -59,7 +60,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -179,6 +180,7 @@ class Banco extends _$Banco {
         await m.createTable(investimentos);
         await m.createTable(movimentosDeInvestimento);
       }
+      if (de < 20) await m.createTable(valoresDeInvestimento);
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

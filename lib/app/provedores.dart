@@ -231,6 +231,10 @@ final movimentosDeInvestimentoProvider =
           ref.watch(repositorioProvider).observarMovimentosDeInvestimento(),
     );
 
+final valoresDeInvestimentoProvider = StreamProvider<List<ValorDeInvestimento>>(
+  (ref) => ref.watch(repositorioProvider).observarValoresDeInvestimento(),
+);
+
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(repositorioProvider).observarCategorias(),
 );

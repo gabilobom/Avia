@@ -13,7 +13,8 @@ bool _ausentePermitida(int versao, String nome) =>
     (versao < 8 && nome == 'cartoesDeCredito') ||
     (versao < 13 && nome == 'contasBancarias') ||
     (versao < 16 && nome == 'transferencias') ||
-    (versao < 19 && _novasNaVersao19.contains(nome));
+    (versao < 19 && _novasNaVersao19.contains(nome)) ||
+    (versao < 20 && nome == 'valoresDeInvestimento');
 
 const _novasNaVersao19 = {'investimentos', 'movimentosDeInvestimento'};
 
@@ -58,7 +59,10 @@ class ConteudoDoBackup {
     required this.transferencias,
     required this.investimentos,
     required this.movimentosDeInvestimento,
+    required this.valoresDeInvestimento,
   });
+
+  final List<ValorDeInvestimento> valoresDeInvestimento;
 
   final List<Investimento> investimentos;
   final List<MovimentoDeInvestimento> movimentosDeInvestimento;
@@ -117,6 +121,7 @@ Future<String> gerarBackup(Banco banco, DateTime agora) => banco.transaction(
       'contasBancarias': await linhas(banco.contasBancarias),
       'investimentos': await linhas(banco.investimentos),
       'movimentosDeInvestimento': await linhas(banco.movimentosDeInvestimento),
+      'valoresDeInvestimento': await linhas(banco.valoresDeInvestimento),
       'grupos': await linhas(banco.grupos),
       'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
       'reservas': await linhas(banco.reservas),
@@ -189,6 +194,10 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
           ...linha,
         }),
       ),
+      valoresDeInvestimento: ler(
+        'valoresDeInvestimento',
+        ValorDeInvestimento.fromJson,
+      ),
       movimentosDeInvestimento: ler(
         'movimentosDeInvestimento',
         MovimentoDeInvestimento.fromJson,
@@ -253,6 +262,7 @@ void _conferir(ConteudoDoBackup c) {
       ) &&
       c.entradas.every((x) => x.valor > 0) &&
       c.movimentosDeInvestimento.every((x) => x.valor != 0) &&
+      c.valoresDeInvestimento.every((x) => x.valor >= 0) &&
       c.membros.every((x) => x.cotas > 0) &&
       c.categorias.every((x) => (x.limiteMensal ?? 1) > 0) &&
       c.movimentos.every((x) => x.valor != 0) &&
@@ -282,6 +292,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.entradas,
         banco.recebimentos,
         banco.transferencias,
+        banco.valoresDeInvestimento,
         banco.movimentosDeInvestimento,
         banco.investimentos,
         banco.cobrancas,
@@ -319,6 +330,7 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
             banco.movimentosDeInvestimento,
             c.movimentosDeInvestimento,
           )
+          ..insertAll(banco.valoresDeInvestimento, c.valoresDeInvestimento)
           ..insertAll(banco.chavesPix, c.chaves)
           ..insertAll(banco.entradas, c.entradas)
           ..insertAll(banco.anexos, c.anexos)

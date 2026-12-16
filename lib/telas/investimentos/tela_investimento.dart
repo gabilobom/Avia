@@ -2,15 +2,18 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/indices.dart';
 import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../dados/banco.dart';
 import '../../dados/repositorio.dart';
+import '../../dominio/indices.dart';
 import '../../dominio/investimentos.dart';
 import '../comum/componentes.dart';
 import '../comum/dialogo_de_valor.dart';
 import '../comum/valores.dart';
 import 'formulario_investimento.dart';
+import 'grafico_de_evolucao.dart';
 
 String porcentagem(double fracao) {
   final texto = (fracao * 100).toStringAsFixed(2).replaceAll('.', ',');
@@ -27,9 +30,10 @@ class TelaInvestimento extends ConsumerWidget {
   Future<void> _mover(
     BuildContext context,
     WidgetRef ref,
-    Investimento investimento, {
+    PosicaoDoInvestimento posicao, {
     required bool aporte,
   }) async {
+    final investimento = posicao.investimento;
     final mensageiro = ScaffoldMessenger.of(context);
     final resposta = await pedirValorEConta(
       context,
@@ -38,9 +42,21 @@ class TelaInvestimento extends ConsumerWidget {
       contaInicial: null,
       botao: aporte ? 'Aplicar' : 'Resgatar',
       comConta: investimento.pessoaId == null,
+      opcao: aporte ? null : 'Resgatei tudo',
     );
     final valor = resposta?.valor;
     if (resposta == null || valor == null || valor <= 0) return;
+    if (!aporte && !resposta.marcado && valor > posicao.atual) {
+      mensageiro.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'É mais do que ele vale hoje. Atualize quanto vale ou marque '
+            '"Resgatei tudo".',
+          ),
+        ),
+      );
+      return;
+    }
     try {
       await ref
           .read(repositorioProvider)
@@ -49,6 +65,7 @@ class TelaInvestimento extends ConsumerWidget {
             valor: aporte ? valor : -valor,
             data: ref.read(hojeProvider),
             contaId: resposta.contaId,
+            tudo: resposta.marcado,
           );
     } on AlteracaoNaoPermitida catch (erro) {
       mensageiro.showSnackBar(SnackBar(content: Text(erro.motivo)));
@@ -96,10 +113,21 @@ class TelaInvestimento extends ConsumerWidget {
       for (final m in todos)
         if (m.investimentoId == id) m,
     ];
+    final indices = ref.watch(indicesProvider).value ?? const {};
+    final serie = serieDoIndexador(investimento.indexador);
+    final taxas = indices[serie];
     final posicao = posicaoDoInvestimento(
       investimento,
       movimentos,
       ref.watch(hojeProvider),
+      indices: indices,
+    );
+    final evolucao = evolucaoDosInvestimentos(
+      investimentos: [investimento],
+      movimentos: movimentos,
+      valores: ref.watch(valoresDeInvestimentoProvider).value ?? const [],
+      hoje: posicao.hoje,
+      indices: indices,
     );
     final tema = Theme.of(context);
     final ganho = posicao.ganho;
@@ -159,7 +187,14 @@ class TelaInvestimento extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Vale hoje', style: tema.textTheme.labelLarge),
+                    Text(
+                      posicao.encerrado
+                          ? 'Resgatado'
+                          : posicao.estimado
+                          ? 'Vale hoje (estimativa)'
+                          : 'Vale hoje',
+                      style: tema.textTheme.labelLarge,
+                    ),
                     Text(
                       mostrarCentavos(posicao.atual),
                       style: tema.textTheme.headlineMedium?.copyWith(
@@ -168,7 +203,7 @@ class TelaInvestimento extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      investimento.valorAtual == null
+                      !posicao.temRendimento && !posicao.encerrado
                           ? 'Ainda sem o valor do extrato: mostra só o que '
                                 'foi aplicado.'
                           : '${ganho >= 0 ? 'Rendeu' : 'Perdeu'} '
@@ -180,9 +215,19 @@ class TelaInvestimento extends ConsumerWidget {
                     ),
                     if (investimento.atualizadoEm case final data?)
                       Text(
-                        'Valor de ${formatarData(data)}',
+                        'Você informou o valor em ${formatarData(data)}',
                         style: tema.textTheme.bodySmall,
                       ),
+                    if (posicao.estimado && !posicao.encerrado)
+                      Text(switch ((serie, taxas?.ultimoDia)) {
+                        (SerieDoBc.ipca, final DateTime mes) =>
+                          'Calculado com o IPCA publicado até '
+                              '${mes.month.toString().padLeft(2, '0')}/${mes.year}.',
+                        (_, final DateTime dia) =>
+                          'Calculado com o ${serie!.rotulo} do Banco Central '
+                              'até ${formatarData(dia)}.',
+                        _ => 'Calculado pela taxa contratada.',
+                      }, style: tema.textTheme.bodySmall),
                   ],
                 ),
               ),
@@ -194,7 +239,7 @@ class TelaInvestimento extends ConsumerWidget {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: () =>
-                        _mover(context, ref, investimento, aporte: true),
+                        _mover(context, ref, posicao, aporte: true),
                     icon: const Icon(Icons.add),
                     label: const Text('Aplicar'),
                   ),
@@ -202,7 +247,7 @@ class TelaInvestimento extends ConsumerWidget {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () =>
-                        _mover(context, ref, investimento, aporte: false),
+                        _mover(context, ref, posicao, aporte: false),
                     icon: const Icon(Icons.south_west),
                     label: const Text('Resgatar'),
                   ),
@@ -216,12 +261,31 @@ class TelaInvestimento extends ConsumerWidget {
               label: const Text('Atualizar quanto vale'),
             ),
             const SizedBox(height: 16),
+            Text('Evolução', style: tema.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (evolucao.length < 2)
+              Text(
+                'Atualize quanto vale de tempos em tempos para ver a '
+                'evolução aqui.',
+                style: tema.textTheme.bodySmall,
+              )
+            else
+              GraficoDeEvolucao(pontos: evolucao),
+            const SizedBox(height: 16),
             Text('Detalhes', style: tema.textTheme.titleMedium),
             linha('Tipo', investimento.tipo.rotulo),
             if (investimento.instituicao case final banco?)
               linha('Onde está', banco),
             linha('Rendimento', rotuloDaTaxa(investimento)),
+            if (serie != null && serie != SerieDoBc.ipca)
+              if (taxas?.anual case final anual?)
+                linha(
+                  '${serie.rotulo} em ${formatarData(taxas!.ultimoDia!)}',
+                  '${(anual * 100).toStringAsFixed(2).replaceAll('.', ',')}% ao ano',
+                ),
             linha('Aplicado', mostrarCentavos(posicao.aplicado)),
+            if (posicao.resgatado > 0)
+              linha('Já resgatado', mostrarCentavos(posicao.resgatado)),
             linha('Desde', formatarData(investimento.aplicadoEm)),
             if (investimento.vencimento case final data?)
               linha(
@@ -231,7 +295,7 @@ class TelaInvestimento extends ConsumerWidget {
             linha('Resgate', resgate),
             if (posicao.projecaoNoVencimento case final projecao?)
               linha('No vencimento (estimativa)', mostrarCentavos(projecao)),
-            if (posicao.irEstimado case final ir?) ...[
+            if (posicao.irEstimado case final ir? when !posicao.encerrado) ...[
               const Divider(),
               linha(
                 investimento.tipo.tributacao == Tributacao.isenta
@@ -310,3 +374,6 @@ class TelaInvestimento extends ConsumerWidget {
     );
   }
 }
+
+IconData iconeDoInvestimento(TipoDeInvestimento tipo) =>
+    tipo == TipoDeInvestimento.cofrinho ? Icons.savings : Icons.trending_up;

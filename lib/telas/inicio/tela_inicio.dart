@@ -56,15 +56,16 @@ class TelaInicio extends ConsumerWidget {
           valor: dados,
           construir: (dados) {
             if (dados.vazio) {
-              return Column(
+              return ListView(
                 children: [
                   const FiltroDePessoasDoInicio(),
                   MeiosDoInicio(mes: mes),
-                  const Expanded(child: Vazio('Nenhuma conta cadastrada.')),
+                  const Vazio('Nenhuma conta cadastrada.'),
                   Padding(
                     padding: const EdgeInsets.only(bottom: 16),
                     child: Text(
                       'Avia! v$versaoDoApp',
+                      textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -214,7 +215,7 @@ class _PaginasState extends State<_Paginas> {
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
-    const nomes = ['Painel do mês', 'Cartões e contas'];
+    const nomes = ['Painel do mês', 'Cartões, contas e investimentos'];
     return Column(
       children: [
         Expanded(

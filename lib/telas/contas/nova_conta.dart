@@ -187,7 +187,7 @@ class _Adicionar extends ConsumerWidget {
                 opcao(
                   Icons.account_balance,
                   'Reserva',
-                  'Reserva de emergência e investimentos',
+                  'Dinheiro guardado, com meta, sem rendimento',
                   guardar,
                 ),
                 if ((ref.watch(contasBancariasProvider).value ?? const [])
@@ -203,7 +203,7 @@ class _Adicionar extends ConsumerWidget {
                 opcao(
                   Icons.trending_up,
                   'Investimento',
-                  'CDB, Tesouro, LCI e outros: quanto rende e quando sai',
+                  'CDB, Tesouro, cofrinho e outros: quanto rende e quando sai',
                   () => fecharEAbrir(const FormularioInvestimento()),
                 ),
                 opcao(

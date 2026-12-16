@@ -29,6 +29,10 @@ Novas superfícies, ainda não auditadas no aparelho:
 - Anexos e comprovantes ficam no banco sem criptografia e vão para o backup.
 - E-mails podem trazer boletos falsos: a tela mostra o remetente, mas não valida o beneficiário.
 
+## Índices do Banco Central
+
+O app consulta `api.bcb.gov.br` por HTTPS, sem login, quando há investimento em CDI, Selic ou IPCA. Vão só o código da série e o período, que começa sempre em 1º de janeiro para não revelar a data da aplicação. Nenhum valor ou dado pessoal é enviado.
+
 ## Resumo
 
 O app **não tem endpoints próprios**: não há servidor, API nem chamadas de rede no código, e o APK **não pede permissão de internet**. A única saída é abrir um link `wa.me` no WhatsApp ou no navegador. Os riscos atuais estão no armazenamento, na integridade dos dados e na chave de assinatura.

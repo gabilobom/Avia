@@ -68,7 +68,7 @@ class TelaAjustes extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.account_balance),
-              title: const Text('Contas bancárias'),
+              title: const Text('Contas e investimentos'),
               subtitle: Text(
                 switch (ref.watch(contasBancariasProvider).value?.length ?? 0) {
                   0 => 'Cadastre as suas e as de outras pessoas',

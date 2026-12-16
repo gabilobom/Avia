@@ -3,6 +3,9 @@ import 'dart:typed_data';
 
 import 'package:avia/app/avia_app.dart';
 import 'package:avia/app/extras.dart';
+import 'package:avia/app/indices.dart';
+import 'package:avia/dominio/indices.dart';
+import 'package:avia/servicos/indices.dart';
 import 'package:avia/servicos/aparelho.dart';
 import 'package:avia/servicos/bloqueio.dart';
 import 'package:avia/servicos/compartilhados.dart';
@@ -11,6 +14,7 @@ import 'package:avia/servicos/widget_da_tela.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/app/rotina.dart';
 import 'package:avia/core/datas.dart';
+import 'package:avia/telas/pessoas/meios_da_pessoa.dart';
 import 'package:avia/telas/comum/valores.dart';
 import 'package:avia/dominio/avisos.dart';
 import 'package:avia/servicos/arquivos.dart';
@@ -214,6 +218,18 @@ class AparelhoFalso implements Aparelho {
   Future<void> abrirAjusteDeBateria() async => abriuBateria = true;
 }
 
+/// CDI de 0,05% em todo dia do período: teste de tela não usa a internet.
+class IndicesFalsos implements FonteDeIndices {
+  @override
+  Future<Map<DateTime, double>> buscar(
+    SerieDoBc serie,
+    DateTime de,
+    DateTime ate,
+  ) async => {
+    for (var dia = de; !dia.isAfter(ate); dia = somarDias(dia, 1)) dia: 0.05,
+  };
+}
+
 void main() {
   late Banco banco;
   late ContaFalsa conta;
@@ -260,6 +276,7 @@ void main() {
           bloqueioProvider.overrideWithValue(bloqueio),
           compartilhadosProvider.overrideWithValue(compartilhados),
           aparelhoProvider.overrideWithValue(aparelho),
+          fonteDeIndicesProvider.overrideWithValue(IndicesFalsos()),
           widgetDaTelaProvider.overrideWithValue(widgetFalso),
           bancoProvider.overrideWithValue(banco),
           abrirLinkProvider.overrideWithValue((link) async {
@@ -1114,15 +1131,111 @@ void main() {
     await tester.tap(find.text('Salvar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Investimentos'), findsOneWidget);
+    expect(find.text('Investimentos e cofrinhos'), findsOneWidget);
     expect(find.text('CDB Banco X'), findsOneWidget);
     expect(find.textContaining('110% do CDI'), findsOneWidget);
     expect(find.textContaining('(+10,00%)'), findsOneWidget);
 
+    await tester.tap(find.text('Evolução'));
+    await tester.pumpAndSettle();
+    expect(find.text('Evolução dos investimentos'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voltar'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('CDB Banco X'));
     await tester.pumpAndSettle();
     expect(find.text('Vale hoje'), findsOneWidget);
+    expect(find.text('Evolução'), findsOneWidget);
     expect(find.textContaining('Aplicação de'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('cofrinho e reserva aparecem junto dos cartões e contas', (
+    tester,
+  ) async {
+    await Repositorio(banco).salvarReserva(nome: 'Emergência', meta: 500000);
+    await abrir(tester);
+    expect(find.text('Emergência'), findsOneWidget);
+    expect(find.textContaining('Meta de'), findsOneWidget);
+
+    await abrirNova(tester, 'Investimento');
+    await tester.tap(find.text('CDB'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cofrinho').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(campo('Nome'), 'Viagem');
+    await tester.enterText(campo('Quanto do CDI (%)'), '100');
+    await tester.enterText(campo('Quanto aplicou'), '300');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Viagem'), findsOneWidget);
+    expect(find.textContaining('Cofrinho · 100% do CDI'), findsOneWidget);
+    expect(find.text('Liquidez diária'), findsOneWidget);
+
+    // A lista de cartões e contas mostra os dois também.
+    final navegador = tester.state<NavigatorState>(
+      find.byType(Navigator).first,
+    );
+    navegador.push(
+      MaterialPageRoute<void>(builder: (_) => const TelaMeusMeios()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Viagem'), findsOneWidget);
+    expect(find.text('Emergência'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('CDB rende sozinho pelo CDI e pode ser resgatado inteiro', (
+    tester,
+  ) async {
+    final hoje = somenteDia(DateTime.now());
+    await Repositorio(banco).salvarInvestimento(
+      InvestimentosCompanion(
+        nome: const Value('CDB Banco X'),
+        taxa: const Value(10000),
+        aplicadoEm: Value(somarDias(hoje, -100)),
+      ),
+      aporteInicial: 100000,
+    );
+    await abrir(tester);
+
+    // 1,0005 elevado a 100 dias.
+    expect(find.textContaining('(+5,13%) · estimado'), findsOneWidget);
+    await tester.ensureVisible(find.text('CDB Banco X'));
+    await tester.tap(find.text('CDB Banco X'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vale hoje (estimativa)'), findsOneWidget);
+    expect(find.textContaining('do Banco Central até'), findsOneWidget);
+
+    Future<void> resgatar({required bool tudo}) async {
+      await tester.tap(find.text('Resgatar'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextField),
+        ),
+        '1060',
+      );
+      if (tudo) await tester.tap(find.text('Resgatei tudo'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.text('Resgatar'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await resgatar(tudo: false);
+    expect(find.textContaining('mais do que ele vale hoje'), findsOneWidget);
+    await resgatar(tudo: true);
+    expect(find.text('Resgatado'), findsOneWidget);
+    expect(find.textContaining('(+6,00%)'), findsOneWidget);
 
     await fechar(tester);
   });

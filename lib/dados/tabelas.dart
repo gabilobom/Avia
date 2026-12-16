@@ -55,6 +55,9 @@ enum TipoDeInvestimento {
   lci('LCI', Tributacao.isenta),
   lca('LCA', Tributacao.isenta),
   poupanca('Poupança', Tributacao.isenta),
+
+  /// Caixinha ou cofrinho do banco digital: por baixo costuma ser um CDB.
+  cofrinho('Cofrinho', Tributacao.regressiva),
   fundo('Fundo', Tributacao.naoEstima),
   acoes('Ações e FIIs', Tributacao.naoEstima),
   outro('Outro', Tributacao.naoEstima);
@@ -111,6 +114,17 @@ class MovimentosDeInvestimento extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+}
+
+/// Cada vez que a pessoa informa quanto vale o investimento, fica um ponto:
+/// é com eles que se desenha a evolução. Um ponto por investimento por dia.
+@DataClassName('ValorDeInvestimento')
+class ValoresDeInvestimento extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get investimentoId =>
+      integer().references(Investimentos, #id, onDelete: KeyAction.cascade)();
+  TextColumn get data => text().map(const ConversorDia())();
+  IntColumn get valor => integer()();
 }
 
 class Reservas extends Table {

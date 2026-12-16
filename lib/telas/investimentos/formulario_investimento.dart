@@ -140,15 +140,23 @@ class _FormularioInvestimentoState
             for (final tipo in TipoDeInvestimento.values)
               DropdownMenuItem(value: tipo, child: Text(tipo.rotulo)),
           ],
-          onChanged: (tipo) => setState(() => _tipo = tipo ?? _tipo),
+          onChanged: (tipo) => setState(() {
+            // Cofrinho normalmente sai a qualquer hora.
+            if (novo && tipo == TipoDeInvestimento.cofrinho) {
+              _liquidezDiaria = true;
+            }
+            _tipo = tipo ?? _tipo;
+          }),
         ),
         TextFormField(
           controller: _nome,
           maxLength: 80,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Nome',
-            hintText: 'Ex.: CDB Banco X 110% CDI',
+            hintText: _tipo == TipoDeInvestimento.cofrinho
+                ? 'Ex.: Viagem, Reserva de emergência'
+                : 'Ex.: CDB Banco X 110% CDI',
           ),
           validator: (texto) => texto!.trim().isEmpty ? 'Informe o nome' : null,
         ),
@@ -254,7 +262,7 @@ class _FormularioInvestimentoState
           decoration: const InputDecoration(
             labelText: 'Quanto vale hoje (opcional)',
             prefixText: 'R\$ ',
-            helperText: 'Pelo extrato. Vazio = só o que foi aplicado',
+            helperText: 'Pelo extrato. Vazio = o app estima pela taxa',
           ),
           validator: (texto) =>
               texto!.trim().isNotEmpty && lerCentavos(texto) == null

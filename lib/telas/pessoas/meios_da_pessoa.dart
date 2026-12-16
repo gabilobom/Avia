@@ -1,12 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/indices.dart';
 import '../../app/provedores.dart';
 import '../../dominio/bancos.dart';
+import '../../dominio/investimentos.dart';
 import '../ajustes/tela_cartao.dart';
 import '../ajustes/tela_cartoes.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/valores.dart';
+import '../financas/reservas.dart';
+import '../investimentos/formulario_investimento.dart';
+import '../investimentos/tela_investimento.dart';
 import 'formulario_conta_bancaria.dart';
 
 class MeiosDaPessoa extends ConsumerWidget {
@@ -23,6 +29,14 @@ class MeiosDaPessoa extends ConsumerWidget {
     final contas = (ref.watch(contasBancariasProvider).value ?? const [])
         .where((c) => c.pessoaId == pessoaId)
         .toList();
+    final posicoes = [
+      for (final p in ref.watch(posicoesProvider))
+        if (p.investimento.pessoaId == pessoaId) p,
+    ];
+    // Reserva não tem dono: é sempre minha.
+    final reservas = pessoaId == null
+        ? ref.watch(reservasProvider).value ?? const []
+        : const [];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -70,6 +84,40 @@ class MeiosDaPessoa extends ConsumerWidget {
             trailing: const Icon(Icons.edit, size: 18),
             onTap: () =>
                 abrirTela(context, FormularioContaBancaria(conta: conta)),
+          ),
+        _Titulo(
+          'Investimentos e cofrinhos',
+          'Adicionar investimento',
+          Icons.trending_up,
+          () => abrirTela(context, FormularioInvestimento(pessoaId: pessoaId)),
+        ),
+        if (posicoes.isEmpty && reservas.isEmpty)
+          const _Nenhum('Nenhum investimento ou cofrinho.'),
+        for (final posicao in posicoes)
+          ListTile(
+            leading: Icon(iconeDoInvestimento(posicao.investimento.tipo)),
+            title: Text(posicao.investimento.nome),
+            subtitle: Text(
+              [
+                posicao.investimento.tipo.rotulo,
+                rotuloDaTaxa(posicao.investimento),
+                if (posicao.encerrado) 'Resgatado',
+              ].join(' · '),
+              style: tema.textTheme.bodySmall,
+            ),
+            trailing: Text(mostrarCentavos(posicao.atual)),
+            onTap: () => abrirTela(
+              context,
+              TelaInvestimento(id: posicao.investimento.id),
+            ),
+          ),
+        for (final item in reservas)
+          ListTile(
+            leading: const Icon(Icons.savings),
+            title: Text(item.reserva.nome),
+            subtitle: Text('Reserva', style: tema.textTheme.bodySmall),
+            trailing: Text(mostrarCentavos(item.saldo)),
+            onTap: () => abrirTela(context, TelaReserva(id: item.reserva.id)),
           ),
       ],
     );

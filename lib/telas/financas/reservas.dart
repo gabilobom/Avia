@@ -39,12 +39,7 @@ class CartaoDeReservas extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    'Reservas e investimentos',
-                    style: textos.titleLarge,
-                  ),
-                ),
+                Expanded(child: Text('Reservas', style: textos.titleLarge)),
                 Text(mostrarCentavos(total), style: textos.titleSmall),
               ],
             ),

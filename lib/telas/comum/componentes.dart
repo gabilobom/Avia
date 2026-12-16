@@ -207,7 +207,17 @@ class CartaoDeLancamento extends StatelessWidget {
     this.cor,
     this.aoDeslizar,
     this.rotuloDoDeslize = 'Pago',
+    this.aoSegurar,
+    this.selecionando = false,
+    this.selecionado = false,
   });
+
+  final VoidCallback? aoSegurar;
+
+  /// Há lançamentos sendo marcados: os botões e o deslize ficam parados e o
+  /// toque no cartão só marca ou desmarca.
+  final bool selecionando;
+  final bool selecionado;
 
   final VoidCallback? aoDeslizar;
   final String rotuloDoDeslize;
@@ -248,8 +258,10 @@ class CartaoDeLancamento extends StatelessWidget {
     final cartao = Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
+      color: selecionado ? tema.colorScheme.secondaryContainer : null,
       child: InkWell(
         onTap: aoTocar,
+        onLongPress: aoSegurar,
         child: Container(
           decoration: switch (cor) {
             final Color faixa => BoxDecoration(
@@ -272,13 +284,24 @@ class CartaoDeLancamento extends StatelessWidget {
                     ),
                     padding: const EdgeInsets.all(4),
                     decoration: BoxDecoration(
-                      color: tema.colorScheme.secondaryContainer,
+                      // No cartão marcado o quadrado inverte, para não sumir
+                      // no fundo.
+                      color: selecionado
+                          ? tema.colorScheme.primary
+                          : tema.colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(raioPequeno),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        if (icone case final icone?)
+                        if (selecionado)
+                          Icon(
+                            Icons.check,
+                            size: 22,
+                            color: tema.colorScheme.onPrimary,
+                            semanticLabel: 'Selecionada',
+                          )
+                        else if (icone case final icone?)
                           Icon(icone, size: 22)
                         else
                           Text(
@@ -287,7 +310,11 @@ class CartaoDeLancamento extends StatelessWidget {
                           ),
                         Text(
                           nomeDoMes(vencimento).substring(0, 3),
-                          style: tema.textTheme.labelMedium,
+                          style: tema.textTheme.labelMedium?.copyWith(
+                            color: selecionado
+                                ? tema.colorScheme.onPrimary
+                                : null,
+                          ),
                         ),
                       ],
                     ),
@@ -348,7 +375,9 @@ class CartaoDeLancamento extends StatelessWidget {
                         ],
                       ),
                     ),
-                    ...acoes,
+                    // Parados, o toque num botão cai no cartão e marca.
+                    for (final acao in acoes)
+                      IgnorePointer(ignoring: selecionando, child: acao),
                   ],
                 ),
             ],
@@ -375,6 +404,9 @@ class CartaoDeLancamento extends StatelessWidget {
         );
     return Dismissible(
       key: ValueKey('deslize $titulo $vencimento $detalhes'),
+      direction: selecionando
+          ? DismissDirection.none
+          : DismissDirection.horizontal,
       background: fundo(
         tema.colorScheme.secondaryContainer,
         quitado ? Icons.undo : Icons.check_circle,

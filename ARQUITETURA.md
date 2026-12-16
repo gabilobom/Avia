@@ -653,3 +653,33 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   desligado por padrão): do primeiro dia escolhido até pagar, em vez de só nos
   dias marcados. No modo "dias antes" isso já era assim, e vencida a conta já
   avisava todo dia.
+
+## Seleção para compartilhar
+
+- O menu Adicionar é uma grade de ícones com nome curto; a explicação aparece ao
+  segurar o dedo.
+- No Início, em Movimentos e na Busca, segurar o dedo numa conta ou cobrança
+  começa a seleção (`AreaDeSelecao`); os toques seguintes marcam outras e a
+  barra de baixo manda tudo numa mensagem só no WhatsApp. Se tudo for de uma
+  pessoa, abre direto a conversa dela. Depois do "Enviei", ficam marcadas como
+  enviadas.
+
+## Forma de pagamento e investimentos
+
+- O formulário de conta tem "Forma de pagamento" no topo: Boleto (padrão, com o
+  campo do código), Pix (chave ou copia e cola) ou Outro. O que não pertence à
+  forma escolhida não é salvo; conta que já tinha código e Pix mostra os dois.
+- Banco na versão 19: `investimentos` e `movimentos_de_investimento` (ambas em
+  `tabelasSincronizadas` e no backup). Tipo, indexador e tributação são enums
+  em `tabelas.dart`; a taxa guarda centésimos de ponto percentual (110% = 11000).
+- Valor aplicado = soma dos movimentos (aporte positivo, resgate negativo; o
+  resgate não passa do aplicado). Valor atual é o que a pessoa informa do
+  extrato; vazio vale o aplicado, sem inventar rendimento.
+- `dominio/investimentos.dart`: ganho, rentabilidade, IR regressivo estimado
+  (CDB e Tesouro; LCI, LCA e poupança isentos; fundo e ações sem estimativa),
+  projeção no vencimento só para prefixado, e situação do resgate (diário,
+  carência, liberado, vencido). Os índices (CDI, IPCA) não entram na conta.
+- Aporte e resgate com conta mexem no saldo dela (`saldoDaConta`), como a
+  reserva. Investimento não entra em "A pagar" nem em "Sobra".
+- Fora do Início de "Eu": investimento de outra pessoa não movimenta saldo.
+- Ainda não há aviso de vencimento ou fim de carência.

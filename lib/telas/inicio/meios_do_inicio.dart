@@ -17,7 +17,10 @@ import '../ajustes/tela_cartoes.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../investimentos/formulario_investimento.dart';
+import '../investimentos/tela_investimento.dart';
 import '../pessoas/formulario_conta_bancaria.dart';
+import '../../dominio/investimentos.dart';
 
 class PessoaDoInicio extends Notifier<int?> {
   /// O que ela escolheu à mão. Guardado aqui porque a lista de pessoas
@@ -158,6 +161,19 @@ class MeiosDoInicio extends ConsumerWidget {
     final guardado =
         ref.watch(movimentosDeReservaProvider).value ??
         const <MovimentoDeReserva>[];
+    final movimentosDeInvestimento =
+        ref.watch(movimentosDeInvestimentoProvider).value ??
+        const <MovimentoDeInvestimento>[];
+    final posicoes = [
+      for (final i
+          in ref.watch(investimentosProvider).value ?? const <Investimento>[])
+        if (escolhida == null || _ehDe(i.pessoaId, escolhida, eu))
+          posicaoDoInvestimento(
+            i,
+            movimentosDeInvestimento,
+            ref.watch(hojeProvider),
+          ),
+    ];
     final competencia = competenciaDe(mes);
     String dono(int? id) =>
         pessoas.where((p) => p.id == (id ?? eu)).firstOrNull?.nome ?? '';
@@ -210,11 +226,118 @@ class MeiosDoInicio extends ConsumerWidget {
                         recebimentos: recebimentos,
                         transferencias: transferencias,
                         reservas: guardado,
+                        investimentos: movimentosDeInvestimento,
                       )
                     : null,
               ),
           ]),
+        _Cabecalho(
+          'Investimentos',
+          'Novo investimento',
+          () => abrirTela(context, FormularioInvestimento(pessoaId: donoNovo)),
+        ),
+        if (posicoes.isEmpty)
+          const _Nenhum('Nenhum investimento ainda.')
+        else ...[
+          _ResumoDosInvestimentos(posicoes),
+          _Faixa([
+            for (final posicao in posicoes)
+              _InvestimentoNaFaixa(
+                posicao: posicao,
+                dono: dono(posicao.investimento.pessoaId),
+              ),
+          ]),
+        ],
       ],
+    );
+  }
+}
+
+class _ResumoDosInvestimentos extends StatelessWidget {
+  const _ResumoDosInvestimentos(this.posicoes);
+
+  final List<PosicaoDoInvestimento> posicoes;
+
+  @override
+  Widget build(BuildContext context) {
+    final aplicado = posicoes.fold(0, (soma, p) => soma + p.aplicado);
+    final atual = posicoes.fold(0, (soma, p) => soma + p.atual);
+    final ganho = atual - aplicado;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(
+        'Aplicado ${mostrarCentavos(aplicado)} · vale ${mostrarCentavos(atual)}'
+        ' · ${ganho >= 0 ? 'rendeu' : 'perdeu'} ${mostrarCentavos(ganho.abs())}',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    );
+  }
+}
+
+class _InvestimentoNaFaixa extends StatelessWidget {
+  const _InvestimentoNaFaixa({required this.posicao, required this.dono});
+
+  final PosicaoDoInvestimento posicao;
+  final String dono;
+
+  @override
+  Widget build(BuildContext context) {
+    final investimento = posicao.investimento;
+    final vence = posicao.diasParaVencer;
+    final prazo = switch (posicao.resgate) {
+      Resgate.diario => 'Liquidez diária',
+      Resgate.vencido => 'Venceu: pode resgatar',
+      Resgate.naCarencia =>
+        'Libera ${prazoPorExtenso(investimento.carenciaAte!.difference(posicao.hoje).inDays)}',
+      Resgate.liberado =>
+        vence == null ? 'Sem vencimento' : 'Vence ${prazoPorExtenso(vence)}',
+    };
+    final rentabilidade = posicao.rentabilidade;
+    return _Fundo(
+      cor: const Color(0xFF1F6F5C),
+      onTap: () => abrirTela(context, TelaInvestimento(id: investimento.id)),
+      filho: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.trending_up, size: 20),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  investimento.nome,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+          ),
+          Text(
+            [
+              investimento.tipo.rotulo,
+              rotuloDaTaxa(investimento),
+              if (dono.isNotEmpty) dono,
+            ].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const Spacer(),
+          Text(
+            mostrarCentavos(posicao.atual),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          if (investimento.valorAtual != null && rentabilidade != null)
+            Text(
+              '${posicao.ganho >= 0 ? 'Rendeu' : 'Perdeu'} '
+              '${mostrarCentavos(posicao.ganho.abs())} '
+              '(${porcentagem(rentabilidade)})',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          Text(prazo, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
     );
   }
 }

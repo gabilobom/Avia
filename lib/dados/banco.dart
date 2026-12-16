@@ -5,7 +5,15 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import 'tabelas.dart';
 
-export 'tabelas.dart' show Frequencia, QuemArca, TipoDeAnexo, TipoDeEntrada;
+export 'tabelas.dart'
+    show
+        Frequencia,
+        Indexador,
+        QuemArca,
+        TipoDeAnexo,
+        TipoDeEntrada,
+        TipoDeInvestimento,
+        Tributacao;
 
 part 'banco.g.dart';
 
@@ -31,6 +39,8 @@ part 'banco.g.dart';
     PartesDePagamento,
     CartoesDeCredito,
     ContasBancarias,
+    Investimentos,
+    MovimentosDeInvestimento,
     FilaDeEnvio,
   ],
 )
@@ -49,7 +59,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -165,6 +175,10 @@ class Banco extends _$Banco {
         }
       }
       if (de < 18) await m.addColumn(compras, compras.estornoDeId);
+      if (de < 19) {
+        await m.createTable(investimentos);
+        await m.createTable(movimentosDeInvestimento);
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

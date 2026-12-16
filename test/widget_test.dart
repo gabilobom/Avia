@@ -288,8 +288,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  /// Código de barras, Pix e repetição ficam recolhidos em "Mais detalhes"
-  /// nos formulários: a maior parte das contas é só nome, valor e data.
+  /// Repetição, conta e anexos ficam recolhidos em "Mais detalhes" nos
+  /// formulários: a maior parte das contas é só nome, valor e data.
   Future<void> abrirDetalhes(WidgetTester tester) async {
     await tester.ensureVisible(find.text('Mais detalhes'));
     await tester.tap(find.text('Mais detalhes'));
@@ -1101,6 +1101,52 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('cadastra um investimento, atualiza o valor e vê o rendimento', (
+    tester,
+  ) async {
+    await abrir(tester);
+
+    await abrirNova(tester, 'Investimento');
+    await tester.enterText(campo('Nome'), 'CDB Banco X');
+    await tester.enterText(campo('Quanto do CDI (%)'), '110');
+    await tester.enterText(campo('Quanto aplicou'), '1000');
+    await tester.enterText(campo('Quanto vale hoje (opcional)'), '1100');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Investimentos'), findsOneWidget);
+    expect(find.text('CDB Banco X'), findsOneWidget);
+    expect(find.textContaining('110% do CDI'), findsOneWidget);
+    expect(find.textContaining('(+10,00%)'), findsOneWidget);
+
+    await tester.tap(find.text('CDB Banco X'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vale hoje'), findsOneWidget);
+    expect(find.textContaining('Aplicação de'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('conta nova abre em Boleto e a forma troca o campo', (
+    tester,
+  ) async {
+    await abrir(tester);
+
+    await abrirNova(tester, 'Conta a pagar');
+    expect(find.text('Forma de pagamento'), findsOneWidget);
+    expect(campo('Código de barras ou linha digitável'), findsOneWidget);
+    expect(campo('Chave Pix ou Pix copia e cola'), findsNothing);
+
+    await tester.tap(find.text('Forma de pagamento'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pix').last);
+    await tester.pumpAndSettle();
+    expect(campo('Chave Pix ou Pix copia e cola'), findsOneWidget);
+    expect(campo('Código de barras ou linha digitável'), findsNothing);
+
+    await fechar(tester);
+  });
+
   testWidgets('preenche pelo código, envia e marca como repassada', (
     tester,
   ) async {
@@ -1293,6 +1339,98 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Pagas'));
     await tester.pumpAndSettle();
     expect(find.text('Mercado'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('segura uma conta, marca várias e envia no WhatsApp', (
+    tester,
+  ) async {
+    final links = <Uri>[];
+    await abrir(tester, links: links);
+    final repositorio = Repositorio(banco);
+    for (final nome in ['Água', 'Internet']) {
+      await repositorio.salvarBoleto(
+        BoletosCompanion.insert(
+          descricao: nome,
+          vencimento: DateTime(2030, 1, 10),
+          valorCentavos: const Value(5000),
+          quemArca: QuemArca.familia,
+        ),
+      );
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Movimentos'));
+    await tester.pumpAndSettle();
+    await tocarEm(tester, find.byTooltip('Buscar'));
+    await tester.enterText(find.byType(TextField), '50,00');
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('Água'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selecionada'), findsOneWidget);
+    await tester.tap(find.text('Internet'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selecionadas'), findsOneWidget);
+
+    await tester.tap(find.text('WhatsApp'));
+    await tester.pumpAndSettle();
+    final texto = links.single.queryParameters['text'];
+    expect(texto, contains('Água'));
+    expect(texto, contains('Internet'));
+    expect(texto, contains('Total:'));
+
+    await tester.tap(find.text('Enviei'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selecionadas'), findsNothing);
+    final boletos = await banco.select(banco.boletos).get();
+    expect(boletos.every((b) => b.enviadoEm != null), isTrue);
+
+    await fechar(tester);
+  });
+
+  testWidgets('seleciona no Início e em Movimentos, e o voltar desmarca', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Água',
+        vencimento: DateTime(2020, 1, 10),
+        quemArca: QuemArca.familia,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (final aba in ['Início', 'Movimentos']) {
+      await tester.tap(find.text(aba));
+      await tester.pumpAndSettle();
+      if (aba == 'Movimentos') {
+        await tester.tap(
+          find.byTooltip('Filtros').evaluate().isEmpty
+              ? find.text('Filtros')
+              : find.byTooltip('Filtros'),
+        );
+        await tester.pumpAndSettle();
+        await tocarEm(tester, find.text('Todos os meses'));
+        await tocarEm(tester, find.text('Pronto'));
+      }
+      await tester.longPress(find.text('Água'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 selecionada'), findsOneWidget, reason: aba);
+
+      // Com algo marcado, o botão "Pago" marca em vez de dar baixa.
+      await tester.tap(find.text('Pago'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('1 selecionada'), findsNothing, reason: aba);
+      expect((await banco.select(banco.boletos).get()).single.pagoEm, isNull);
+
+      await tester.longPress(find.text('Água'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('1 selecionada'), findsNothing, reason: aba);
+    }
 
     await fechar(tester);
   });

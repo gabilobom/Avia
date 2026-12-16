@@ -21,6 +21,7 @@ import 'item_entrada.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../comum/menu_da_conta.dart';
+import '../comum/selecao.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_transferencia.dart';
 
@@ -320,94 +321,101 @@ class _TelaContasState extends ConsumerState<TelaContas> {
           const MenuDaConta(),
         ],
       ),
-      body: _calendario
-          ? const CalendarioDoMes()
-          : Column(
-              children: [
-                if (!_todosOsMeses) const SeletorDeMes(),
-                SizedBox(
-                  height: 52,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        FilterChip(
-                          avatar: const Icon(Icons.tune, size: 18),
-                          label: Text(
-                            _extras == 0 ? 'Filtros' : 'Filtros ($_extras)',
-                          ),
-                          selected: _extras > 0,
-                          onSelected: (_) => _abrirFiltros(),
-                        ),
-                        for (final filtro in _filtrosRapidos)
-                          ChoiceChip(
-                            label: Text(filtro.rotulo),
-                            selected: _filtro == filtro,
-                            onSelected: (_) => setState(() => _filtro = filtro),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (_extras > 0)
+      body: AreaDeSelecao(
+        child: _calendario
+            ? const CalendarioDoMes()
+            : Column(
+                children: [
+                  if (!_todosOsMeses) const SeletorDeMes(),
                   SizedBox(
-                    height: 44,
+                    height: 52,
                     child: SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         spacing: 8,
                         children: [
-                          if (!_filtrosRapidos.contains(_filtro))
-                            InputChip(
-                              label: Text(_filtro.rotulo),
-                              onDeleted: () => setState(
-                                () => _filtro = FiltroDeContas.todas,
-                              ),
+                          FilterChip(
+                            avatar: const Icon(Icons.tune, size: 18),
+                            label: Text(
+                              _extras == 0 ? 'Filtros' : 'Filtros ($_extras)',
                             ),
-                          if (pessoa != null)
-                            InputChip(
-                              avatar: const Icon(Icons.person, size: 18),
-                              label: Text(pessoa.ehEu ? 'Eu' : pessoa.nome),
-                              onDeleted: () => setState(() => _pessoaId = null),
-                            ),
-                          if (categoria != null)
-                            InputChip(
-                              avatar: const Icon(Icons.label, size: 18),
-                              label: Text(categoria.nome),
-                              onDeleted: () =>
-                                  setState(() => _categoriaId = null),
-                            ),
-                          if (_todosOsMeses)
-                            InputChip(
-                              label: const Text('Todos os meses'),
-                              onDeleted: () =>
-                                  setState(() => _todosOsMeses = false),
+                            selected: _extras > 0,
+                            onSelected: (_) => _abrirFiltros(),
+                          ),
+                          for (final filtro in _filtrosRapidos)
+                            ChoiceChip(
+                              label: Text(filtro.rotulo),
+                              selected: _filtro == filtro,
+                              onSelected: (_) =>
+                                  setState(() => _filtro = filtro),
                             ),
                         ],
                       ),
                     ),
                   ),
-                Expanded(
-                  child: Carregado(
-                    valor: _filtro == FiltroDeContas.deOutrasPessoas
-                        ? compartilhadas
-                        : boletos.isLoading
-                        ? boletos
-                        : cobrancas,
-                    construir: (_) => itens.isEmpty
-                        ? Vazio(_filtro.vazio)
-                        : ListView.builder(
-                            padding: const EdgeInsets.only(top: 4, bottom: 96),
-                            itemCount: itens.length,
-                            itemBuilder: (_, i) => itens[i].$2,
-                          ),
+                  if (_extras > 0)
+                    SizedBox(
+                      height: 44,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          spacing: 8,
+                          children: [
+                            if (!_filtrosRapidos.contains(_filtro))
+                              InputChip(
+                                label: Text(_filtro.rotulo),
+                                onDeleted: () => setState(
+                                  () => _filtro = FiltroDeContas.todas,
+                                ),
+                              ),
+                            if (pessoa != null)
+                              InputChip(
+                                avatar: const Icon(Icons.person, size: 18),
+                                label: Text(pessoa.ehEu ? 'Eu' : pessoa.nome),
+                                onDeleted: () =>
+                                    setState(() => _pessoaId = null),
+                              ),
+                            if (categoria != null)
+                              InputChip(
+                                avatar: const Icon(Icons.label, size: 18),
+                                label: Text(categoria.nome),
+                                onDeleted: () =>
+                                    setState(() => _categoriaId = null),
+                              ),
+                            if (_todosOsMeses)
+                              InputChip(
+                                label: const Text('Todos os meses'),
+                                onDeleted: () =>
+                                    setState(() => _todosOsMeses = false),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  Expanded(
+                    child: Carregado(
+                      valor: _filtro == FiltroDeContas.deOutrasPessoas
+                          ? compartilhadas
+                          : boletos.isLoading
+                          ? boletos
+                          : cobrancas,
+                      construir: (_) => itens.isEmpty
+                          ? Vazio(_filtro.vazio)
+                          : ListView.builder(
+                              padding: const EdgeInsets.only(
+                                top: 4,
+                                bottom: 96,
+                              ),
+                              itemCount: itens.length,
+                              itemBuilder: (_, i) => itens[i].$2,
+                            ),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

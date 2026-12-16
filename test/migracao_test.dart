@@ -25,8 +25,9 @@ void main() {
     15,
     16,
     17,
+    18,
   ]) {
-    test('atualiza da versão $versao para a 18 sem perder dados', () async {
+    test('atualiza da versão $versao para a 19 sem perder dados', () async {
       final conexao = await verificador.schemaAt(versao);
       conexao.rawDatabase
         ..execute("INSERT INTO pessoas (nome, eh_eu) VALUES ('Eu', 1)")
@@ -40,7 +41,7 @@ void main() {
         );
 
       final banco = Banco(conexao.newConnection());
-      await verificador.migrateAndValidate(banco, 18);
+      await verificador.migrateAndValidate(banco, 19);
 
       final boleto = await banco.select(banco.boletos).getSingle();
       expect(boleto.descricao, 'Água');

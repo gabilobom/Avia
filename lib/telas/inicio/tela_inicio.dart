@@ -15,6 +15,7 @@ import '../busca/tela_busca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
 import '../comum/menu_da_conta.dart';
+import '../comum/selecao.dart';
 import 'alertas.dart';
 import 'detalhes_dos_totais.dart';
 import 'meios_do_inicio.dart';
@@ -50,99 +51,102 @@ class TelaInicio extends ConsumerWidget {
           const MenuDaConta(),
         ],
       ),
-      body: Carregado(
-        valor: dados,
-        construir: (dados) {
-          if (dados.vazio) {
+      body: AreaDeSelecao(
+        child: Carregado(
+          valor: dados,
+          construir: (dados) {
+            if (dados.vazio) {
+              return Column(
+                children: [
+                  const FiltroDePessoasDoInicio(),
+                  MeiosDoInicio(mes: mes),
+                  const Expanded(child: Vazio('Nenhuma conta cadastrada.')),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(
+                      'Avia! v$versaoDoApp',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            }
+            final resumo = dados.resumo;
+            final doMes = ehMesAtual
+                ? const <Widget>[]
+                : _doMes(dados.boletos, dados.cobrancas, mes);
+            // O mês e a pessoa ficam fora das páginas: valem para as duas.
             return Column(
               children: [
+                const SeletorDeMes(),
                 const FiltroDePessoasDoInicio(),
-                MeiosDoInicio(mes: mes),
-                const Expanded(child: Vazio('Nenhuma conta cadastrada.')),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    'Avia! v$versaoDoApp',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                Expanded(
+                  child: _Paginas(
+                    meios: ListView(
+                      padding: const EdgeInsets.only(bottom: 96),
+                      children: [MeiosDoInicio(mes: mes)],
+                    ),
+                    painel: ListView(
+                      padding: const EdgeInsets.only(bottom: 96),
+                      children: [
+                        _Totais(resumo, saldo: saldo),
+                        const LembreteDeBackup(),
+                        if (ehMesAtual) const AlertasDoPainel(),
+                        if (!ehMesAtual) ...[
+                          TituloDeSecao('Contas de ${nomeDoMes(mes)}'),
+                          if (doMes.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text(
+                                'Nada neste mês.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ...doMes,
+                        ] else ...[
+                          if (resumo.semPendencias)
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Text(
+                                'Nada para resolver nos próximos dias.',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ..._secao(context, 'Vencidas', resumo.vencidas),
+                          ..._secao(context, 'Vencem hoje', resumo.hoje),
+                          ..._secao(
+                            context,
+                            'Próximos $diasProximos dias',
+                            resumo.proximas,
+                          ),
+                          if (resumo.semCodigo.isNotEmpty) ...[
+                            TituloDeSecao('Falta o código'),
+                            for (final item in resumo.semCodigo)
+                              ItemBoleto(item),
+                          ],
+                        ],
+                        const SizedBox(height: 24),
+                        Center(
+                          child: Text(
+                            'Avia! v$versaoDoApp',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ],
             );
-          }
-          final resumo = dados.resumo;
-          final doMes = ehMesAtual
-              ? const <Widget>[]
-              : _doMes(dados.boletos, dados.cobrancas, mes);
-          // O mês e a pessoa ficam fora das páginas: valem para as duas.
-          return Column(
-            children: [
-              const SeletorDeMes(),
-              const FiltroDePessoasDoInicio(),
-              Expanded(
-                child: _Paginas(
-                  meios: ListView(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    children: [MeiosDoInicio(mes: mes)],
-                  ),
-                  painel: ListView(
-                    padding: const EdgeInsets.only(bottom: 96),
-                    children: [
-                      _Totais(resumo, saldo: saldo),
-                      const LembreteDeBackup(),
-                      if (ehMesAtual) const AlertasDoPainel(),
-                      if (!ehMesAtual) ...[
-                        TituloDeSecao('Contas de ${nomeDoMes(mes)}'),
-                        if (doMes.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'Nada neste mês.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ...doMes,
-                      ] else ...[
-                        if (resumo.semPendencias)
-                          const Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'Nada para resolver nos próximos dias.',
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        ..._secao(context, 'Vencidas', resumo.vencidas),
-                        ..._secao(context, 'Vencem hoje', resumo.hoje),
-                        ..._secao(
-                          context,
-                          'Próximos $diasProximos dias',
-                          resumo.proximas,
-                        ),
-                        if (resumo.semCodigo.isNotEmpty) ...[
-                          TituloDeSecao('Falta o código'),
-                          for (final item in resumo.semCodigo) ItemBoleto(item),
-                        ],
-                      ],
-                      const SizedBox(height: 24),
-                      Center(
-                        child: Text(
-                          'Avia! v$versaoDoApp',
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          );
-        },
+          },
+        ),
       ),
     );
   }

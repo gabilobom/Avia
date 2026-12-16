@@ -12,7 +12,10 @@ bool _ausentePermitida(int versao, String nome) =>
     (versao < 6 && _novasNaVersao6.contains(nome)) ||
     (versao < 8 && nome == 'cartoesDeCredito') ||
     (versao < 13 && nome == 'contasBancarias') ||
-    (versao < 16 && nome == 'transferencias');
+    (versao < 16 && nome == 'transferencias') ||
+    (versao < 19 && _novasNaVersao19.contains(nome));
+
+const _novasNaVersao19 = {'investimentos', 'movimentosDeInvestimento'};
 
 const _novasNaVersao6 = {
   'reservas',
@@ -53,7 +56,12 @@ class ConteudoDoBackup {
     required this.cartoes,
     required this.contas,
     required this.transferencias,
+    required this.investimentos,
+    required this.movimentosDeInvestimento,
   });
+
+  final List<Investimento> investimentos;
+  final List<MovimentoDeInvestimento> movimentosDeInvestimento;
 
   final List<CartaoDeCredito> cartoes;
   final List<ContaBancaria> contas;
@@ -82,44 +90,47 @@ class ConteudoDoBackup {
   final List<ChavePix> chaves;
 }
 
-Future<String> gerarBackup(Banco banco, DateTime agora) =>
-    banco.transaction(() async {
-      Future<List<Map<String, dynamic>>> linhas<T extends Table, D>(
-        TableInfo<T, D> tabela,
-      ) async => [
-        for (final linha in await banco.select(tabela).get())
-          (linha as DataClass).toJson(),
-      ];
+Future<String> gerarBackup(Banco banco, DateTime agora) => banco.transaction(
+  () async {
+    Future<List<Map<String, dynamic>>> linhas<T extends Table, D>(
+      TableInfo<T, D> tabela,
+    ) async => [
+      for (final linha in await banco.select(tabela).get())
+        (linha as DataClass).toJson(),
+    ];
 
-      return jsonEncode({
-        'app': _identificacao,
-        'versao': banco.schemaVersion,
-        'criadoEm': agora.toIso8601String(),
-        'pessoas': await linhas(banco.pessoas),
-        'recorrencias': await linhas(banco.recorrencias),
-        'boletos': await linhas(banco.boletos),
-        'compras': await linhas(banco.compras),
-        'parcelas': await linhas(banco.parcelas),
-        'cobrancas': await linhas(banco.cobrancas),
-        'recebimentos': await linhas(banco.recebimentos),
-        'transferencias': await linhas(banco.transferencias),
-        'chavesPix': await linhas(banco.chavesPix),
-        'categorias': await linhas(banco.categorias),
-        'cartoesDeCredito': await linhas(banco.cartoesDeCredito),
-        'contasBancarias': await linhas(banco.contasBancarias),
-        'grupos': await linhas(banco.grupos),
-        'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
-        'reservas': await linhas(banco.reservas),
-        'movimentosDeReserva': await linhas(banco.movimentosDeReserva),
-        'pagamentosDeGrupo': await linhas(banco.pagamentosDeGrupo),
-        'partesDePagamento': await linhas(banco.partesDePagamento),
-        'entradas': await linhas(banco.entradas),
-        'anexos': [
-          for (final anexo in await banco.select(banco.anexos).get())
-            {...anexo.toJson(), 'dados': base64Encode(anexo.dados)},
-        ],
-      });
+    return jsonEncode({
+      'app': _identificacao,
+      'versao': banco.schemaVersion,
+      'criadoEm': agora.toIso8601String(),
+      'pessoas': await linhas(banco.pessoas),
+      'recorrencias': await linhas(banco.recorrencias),
+      'boletos': await linhas(banco.boletos),
+      'compras': await linhas(banco.compras),
+      'parcelas': await linhas(banco.parcelas),
+      'cobrancas': await linhas(banco.cobrancas),
+      'recebimentos': await linhas(banco.recebimentos),
+      'transferencias': await linhas(banco.transferencias),
+      'chavesPix': await linhas(banco.chavesPix),
+      'categorias': await linhas(banco.categorias),
+      'cartoesDeCredito': await linhas(banco.cartoesDeCredito),
+      'contasBancarias': await linhas(banco.contasBancarias),
+      'investimentos': await linhas(banco.investimentos),
+      'movimentosDeInvestimento': await linhas(banco.movimentosDeInvestimento),
+      'grupos': await linhas(banco.grupos),
+      'membrosDoGrupo': await linhas(banco.membrosDoGrupo),
+      'reservas': await linhas(banco.reservas),
+      'movimentosDeReserva': await linhas(banco.movimentosDeReserva),
+      'pagamentosDeGrupo': await linhas(banco.pagamentosDeGrupo),
+      'partesDePagamento': await linhas(banco.partesDePagamento),
+      'entradas': await linhas(banco.entradas),
+      'anexos': [
+        for (final anexo in await banco.select(banco.anexos).get())
+          {...anexo.toJson(), 'dados': base64Encode(anexo.dados)},
+      ],
     });
+  },
+);
 
 ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
   final ConteudoDoBackup conteudo;
@@ -169,6 +180,19 @@ ConteudoDoBackup lerBackup(String texto, {required int versaoAtual}) {
       cobrancas: ler('cobrancas', Cobranca.fromJson),
       recebimentos: ler('recebimentos', Recebimento.fromJson),
       transferencias: ler('transferencias', TransferenciaDeConta.fromJson),
+      investimentos: ler(
+        'investimentos',
+        (linha) => Investimento.fromJson({
+          'tipo': 'cdb',
+          'indexador': 'cdi',
+          'liquidezDiaria': false,
+          ...linha,
+        }),
+      ),
+      movimentosDeInvestimento: ler(
+        'movimentosDeInvestimento',
+        MovimentoDeInvestimento.fromJson,
+      ),
       chaves: ler('chavesPix', ChavePix.fromJson),
       categorias: ler('categorias', Categoria.fromJson),
       grupos: ler('grupos', Grupo.fromJson),
@@ -228,6 +252,7 @@ void _conferir(ConteudoDoBackup c) {
                 x.deContaId != x.paraContaId),
       ) &&
       c.entradas.every((x) => x.valor > 0) &&
+      c.movimentosDeInvestimento.every((x) => x.valor != 0) &&
       c.membros.every((x) => x.cotas > 0) &&
       c.categorias.every((x) => (x.limiteMensal ?? 1) > 0) &&
       c.movimentos.every((x) => x.valor != 0) &&
@@ -257,6 +282,8 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
         banco.entradas,
         banco.recebimentos,
         banco.transferencias,
+        banco.movimentosDeInvestimento,
+        banco.investimentos,
         banco.cobrancas,
         banco.parcelas,
         banco.compras,
@@ -287,6 +314,11 @@ Future<void> restaurarBackup(Banco banco, ConteudoDoBackup c) async {
           ..insertAll(banco.cobrancas, c.cobrancas)
           ..insertAll(banco.recebimentos, c.recebimentos)
           ..insertAll(banco.transferencias, c.transferencias)
+          ..insertAll(banco.investimentos, c.investimentos)
+          ..insertAll(
+            banco.movimentosDeInvestimento,
+            c.movimentosDeInvestimento,
+          )
           ..insertAll(banco.chavesPix, c.chaves)
           ..insertAll(banco.entradas, c.entradas)
           ..insertAll(banco.anexos, c.anexos)

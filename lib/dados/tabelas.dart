@@ -27,6 +27,92 @@ enum TipoDeEntrada {
   final String rotulo;
 }
 
+/// Como o rendimento é contratado. O percentual vai em [Investimentos.taxa].
+enum Indexador {
+  cdi('% do CDI'),
+  prefixado('% ao ano'),
+  ipca('% ao ano + IPCA'),
+  selic('% da Selic'),
+  variavel('Rendimento variável');
+
+  const Indexador(this.rotulo);
+  final String rotulo;
+}
+
+/// Tributação de renda fixa para pessoa física: decide se vale estimar o IR.
+enum Tributacao {
+  regressiva('IR regressivo'),
+  isenta('Isento de IR'),
+  naoEstima('Sem estimativa');
+
+  const Tributacao(this.rotulo);
+  final String rotulo;
+}
+
+enum TipoDeInvestimento {
+  cdb('CDB', Tributacao.regressiva),
+  tesouro('Tesouro Direto', Tributacao.regressiva),
+  lci('LCI', Tributacao.isenta),
+  lca('LCA', Tributacao.isenta),
+  poupanca('Poupança', Tributacao.isenta),
+  fundo('Fundo', Tributacao.naoEstima),
+  acoes('Ações e FIIs', Tributacao.naoEstima),
+  outro('Outro', Tributacao.naoEstima);
+
+  const TipoDeInvestimento(this.rotulo, this.tributacao);
+  final String rotulo;
+  final Tributacao tributacao;
+}
+
+@DataClassName('Investimento')
+class Investimentos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nome => text().withLength(min: 1, max: 80)();
+  TextColumn get tipo =>
+      textEnum<TipoDeInvestimento>().withDefault(const Constant('cdb'))();
+  TextColumn get instituicao => text().nullable()();
+  TextColumn get indexador =>
+      textEnum<Indexador>().withDefault(const Constant('cdi'))();
+
+  /// Centésimos de ponto percentual: 110% do CDI é 11000.
+  IntColumn get taxa => integer().nullable()();
+  TextColumn get aplicadoEm => text().map(const ConversorDia())();
+
+  /// Quando o dinheiro volta de vez. Vazio nos que não têm prazo.
+  TextColumn get vencimento => text().map(const ConversorDia()).nullable()();
+
+  /// Antes dessa data não dá para resgatar (carência).
+  TextColumn get carenciaAte => text().map(const ConversorDia()).nullable()();
+  BoolColumn get liquidezDiaria =>
+      boolean().withDefault(const Constant(false))();
+
+  /// Quanto vale hoje, como informado. Vazio = ainda o que foi aplicado.
+  IntColumn get valorAtual => integer().nullable()();
+  TextColumn get atualizadoEm => text().map(const ConversorDia()).nullable()();
+  TextColumn get observacao => text().withLength(max: 200).nullable()();
+  IntColumn get pessoaId => integer().nullable().references(
+    Pessoas,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
+@DataClassName('MovimentoDeInvestimento')
+class MovimentosDeInvestimento extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get investimentoId =>
+      integer().references(Investimentos, #id, onDelete: KeyAction.cascade)();
+
+  /// Positivo é aporte; negativo é resgate.
+  IntColumn get valor => integer()();
+  TextColumn get data => text().map(const ConversorDia())();
+  IntColumn get contaId => integer().nullable().references(
+    ContasBancarias,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
 class Reservas extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nome => text().withLength(min: 1, max: 80)();

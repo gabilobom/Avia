@@ -21,6 +21,8 @@ const tabelasSincronizadas = [
   'cobrancas',
   'recebimentos',
   'transferencias',
+  'investimentos',
+  'movimentos_de_investimento',
   'entradas',
   'reservas',
   'movimentos_de_reserva',

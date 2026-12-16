@@ -9,6 +9,7 @@ import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/selecao.dart';
 import 'envio_boleto.dart';
 import 'formulario_boleto.dart';
 import 'pagar_agora.dart';
@@ -64,7 +65,14 @@ class ItemBoleto extends ConsumerWidget {
               .firstOrNull
               ?.cor;
 
+    final selecao = Selecao.de(context);
+    final selecionando = selecao?.ativa ?? false;
+    void marcar() => selecao!.alternarBoleto(boleto.id);
+
     return CartaoDeLancamento(
+      aoSegurar: selecao == null ? null : marcar,
+      selecionando: selecionando,
+      selecionado: selecao?.boletos.contains(boleto.id) ?? false,
       vencimento: boleto.vencimento,
       cor: corDe(cor),
       aoDeslizar: alternarPagamento,
@@ -74,7 +82,9 @@ class ItemBoleto extends ConsumerWidget {
       valor: valor == null ? 'Sem valor' : mostrarCentavos(valor),
       detalhes: detalhes,
       situacao: etiquetaDoBoleto(item),
-      aoTocar: () => abrirTela(context, FormularioBoleto(item: item)),
+      aoTocar: selecionando
+          ? marcar
+          : () => abrirTela(context, FormularioBoleto(item: item)),
       acoes: [
         if (podePagarAgora(item))
           IconButton(

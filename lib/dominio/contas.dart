@@ -53,6 +53,7 @@ SaldoDaConta saldoDaConta({
   List<Recebimento> recebimentos = const [],
   List<TransferenciaDeConta> transferencias = const [],
   List<MovimentoDeReserva> reservas = const [],
+  List<MovimentoDeInvestimento> investimentos = const [],
 }) {
   var entrou = 0;
   var saiu = 0;
@@ -89,6 +90,16 @@ SaldoDaConta saldoDaConta({
   }
   // Guardar na reserva tira da conta; retirar devolve.
   for (final movimento in reservas) {
+    if (movimento.contaId != conta.id) continue;
+    if (movimento.valor > 0) {
+      saiu += movimento.valor;
+    } else {
+      entrou += -movimento.valor;
+    }
+    movimentos++;
+  }
+  // Aplicar tira da conta; resgatar devolve.
+  for (final movimento in investimentos) {
     if (movimento.contaId != conta.id) continue;
     if (movimento.valor > 0) {
       saiu += movimento.valor;

@@ -221,6 +221,16 @@ final contasBancariasProvider = StreamProvider<List<ContaBancaria>>(
   (ref) => ref.watch(repositorioProvider).observarContasBancarias(),
 );
 
+final investimentosProvider = StreamProvider<List<Investimento>>(
+  (ref) => ref.watch(repositorioProvider).observarInvestimentos(),
+);
+
+final movimentosDeInvestimentoProvider =
+    StreamProvider<List<MovimentoDeInvestimento>>(
+      (ref) =>
+          ref.watch(repositorioProvider).observarMovimentosDeInvestimento(),
+    );
+
 final categoriasProvider = StreamProvider<List<Categoria>>(
   (ref) => ref.watch(repositorioProvider).observarCategorias(),
 );

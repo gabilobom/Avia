@@ -12,6 +12,7 @@ import '../financas/reservas.dart';
 import '../grupos/formulario_gasto.dart';
 import '../grupos/formulario_grupo.dart';
 import '../importar/tela_gmail.dart';
+import '../investimentos/formulario_investimento.dart';
 import 'formulario_transferencia.dart';
 
 void abrirNovaConta(BuildContext context) {
@@ -93,24 +94,42 @@ class _Adicionar extends ConsumerWidget {
       abrirTela(origem, TelaReserva(id: id));
     }
 
-    // Cada opção com a explicação à vista: em grade de ícones, a diferença
-    // entre "Conta a pagar" e "Compra no cartão" só aparecia ao segurar o
-    // dedo, e no celular quase ninguém descobre isso.
+    // Só o ícone e um nome curto; a explicação aparece ao segurar o dedo.
     Widget opcao(
       IconData icone,
       String titulo,
       String detalhe,
       VoidCallback aoTocar,
-    ) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: CircleAvatar(
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
-        child: Icon(icone),
+    ) => Tooltip(
+      message: detalhe,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: aoTocar,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 8,
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onPrimaryContainer,
+                child: Icon(icone, size: 26),
+              ),
+              Text(
+                titulo,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+            ],
+          ),
+        ),
       ),
-      title: Text(titulo, style: Theme.of(context).textTheme.titleMedium),
-      subtitle: Text(detalhe),
-      onTap: aoTocar,
     );
 
     return SafeArea(
@@ -126,8 +145,14 @@ class _Adicionar extends ConsumerWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+            GridView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                // Cresce com a letra do celular: o nome ocupa até 2 linhas.
+                mainAxisExtent: 80 + MediaQuery.textScalerOf(context).scale(40),
+              ),
               children: [
                 opcao(
                   Icons.receipt,
@@ -175,6 +200,12 @@ class _Adicionar extends ConsumerWidget {
                     'Moveu dinheiro de uma conta sua para outra',
                     () => fecharEAbrir(const FormularioTransferencia()),
                   ),
+                opcao(
+                  Icons.trending_up,
+                  'Investimento',
+                  'CDB, Tesouro, LCI e outros: quanto rende e quando sai',
+                  () => fecharEAbrir(const FormularioInvestimento()),
+                ),
                 opcao(
                   Icons.credit_card,
                   'Cartão',

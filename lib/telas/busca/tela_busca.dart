@@ -1,3 +1,4 @@
+import '../comum/selecao.dart';
 import '../comum/valores.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,168 +146,170 @@ class _TelaBuscaState extends ConsumerState<TelaBusca> {
         ),
       ),
       body: SafeArea(
-        child: termo.isEmpty
-            ? const Vazio(
-                'Procure por nome da conta, pessoa, grupo, categoria, '
-                'cartão, conta bancária, transferência, reserva, chave Pix '
-                'ou valor.',
-              )
-            : nada
-            ? const Vazio('Nada encontrado.')
-            : ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  if (boletos.isNotEmpty) ...[
-                    titulo('Contas', boletos.length),
-                    for (final item in boletos.take(_limitePorSecao))
-                      ItemBoleto(item),
+        child: AreaDeSelecao(
+          child: termo.isEmpty
+              ? const Vazio(
+                  'Procure por nome da conta, pessoa, grupo, categoria, '
+                  'cartão, conta bancária, transferência, reserva, chave Pix '
+                  'ou valor.',
+                )
+              : nada
+              ? const Vazio('Nada encontrado.')
+              : ListView(
+                  padding: const EdgeInsets.only(bottom: 24),
+                  children: [
+                    if (boletos.isNotEmpty) ...[
+                      titulo('Contas', boletos.length),
+                      for (final item in boletos.take(_limitePorSecao))
+                        ItemBoleto(item),
+                    ],
+                    if (cobrancas.isNotEmpty) ...[
+                      titulo('Cobranças', cobrancas.length),
+                      for (final item in cobrancas.take(_limitePorSecao))
+                        ItemCobranca(item),
+                    ],
+                    if (entradas.isNotEmpty) ...[
+                      titulo('Entradas', entradas.length),
+                      for (final entrada in entradas.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.savings),
+                          title: Text(entrada.descricao),
+                          subtitle: Text(
+                            '${entrada.tipo.rotulo} · '
+                            '${formatarData(entrada.data)}',
+                          ),
+                          trailing: Text(mostrarCentavos(entrada.valor)),
+                          onTap: () => abrirTela(
+                            context,
+                            FormularioEntrada(entrada: entrada),
+                          ),
+                        ),
+                    ],
+                    if (pessoas.isNotEmpty) ...[
+                      titulo('Pessoas', pessoas.length),
+                      for (final pessoa in pessoas.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.person),
+                          title: Text(pessoa.nome),
+                          subtitle: pessoa.telefone == null
+                              ? null
+                              : Text(pessoa.telefone!),
+                          onTap: () =>
+                              abrirTela(context, TelaExtrato(pessoa: pessoa)),
+                        ),
+                    ],
+                    if (grupos.isNotEmpty) ...[
+                      titulo('Grupos', grupos.length),
+                      for (final item in grupos.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.luggage),
+                          title: Text(item.grupo.nome),
+                          subtitle: Text(
+                            item.membros.map((m) => m.pessoa.nome).join(', '),
+                          ),
+                          onTap: () => abrirTela(
+                            context,
+                            TelaGrupo(grupoId: item.grupo.id),
+                          ),
+                        ),
+                    ],
+                    if (categorias.isNotEmpty) ...[
+                      titulo('Categorias', categorias.length),
+                      for (final categoria in categorias.take(_limitePorSecao))
+                        ListTile(
+                          leading: CircleAvatar(
+                            radius: 10,
+                            backgroundColor: corDe(categoria.cor),
+                          ),
+                          title: Text(categoria.nome),
+                          onTap: () => abrirTela(
+                            context,
+                            FormularioCategoria(categoria: categoria),
+                          ),
+                        ),
+                    ],
+                    if (cartoes.isNotEmpty) ...[
+                      titulo('Cartões', cartoes.length),
+                      for (final cartao in cartoes.take(_limitePorSecao))
+                        ListTile(
+                          leading: Icon(
+                            Icons.credit_card,
+                            color: corDe(cartao.cor),
+                          ),
+                          title: Text(cartao.nome),
+                          subtitle: Text(
+                            'Fecha dia ${cartao.fechamento}, vence dia '
+                            '${cartao.vencimento}',
+                          ),
+                          onTap: () =>
+                              abrirTela(context, TelaCartao(cartao: cartao)),
+                        ),
+                    ],
+                    if (contas.isNotEmpty) ...[
+                      titulo('Contas bancárias', contas.length),
+                      for (final conta in contas.take(_limitePorSecao))
+                        ListTile(
+                          leading: Icon(
+                            Icons.account_balance,
+                            color:
+                                corDe(conta.cor) ??
+                                Color(tipoDeBanco(conta.banco).cor),
+                          ),
+                          title: Text(conta.nome),
+                          subtitle: Text(
+                            '${nomeDoTipoDeConta(conta.tipo)} · '
+                            '${tipoDeBanco(conta.banco).nome}',
+                          ),
+                          onTap: () => abrirTela(
+                            context,
+                            FormularioContaBancaria(conta: conta),
+                          ),
+                        ),
+                    ],
+                    if (transferencias.isNotEmpty) ...[
+                      titulo('Transferências', transferencias.length),
+                      for (final item in transferencias.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.swap_horiz),
+                          title: Text(item.observacao ?? 'Transferência'),
+                          subtitle: Text(
+                            '${nomeDaConta(item.deContaId)} → '
+                            '${nomeDaConta(item.paraContaId)} · '
+                            '${formatarData(item.data)}',
+                          ),
+                          trailing: Text(mostrarCentavos(item.valor)),
+                          onTap: () => abrirTela(
+                            context,
+                            FormularioTransferencia(transferencia: item),
+                          ),
+                        ),
+                    ],
+                    if (reservas.isNotEmpty) ...[
+                      titulo('Reservas', reservas.length),
+                      for (final item in reservas.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.savings),
+                          title: Text(item.reserva.nome),
+                          trailing: Text(mostrarCentavos(item.saldo)),
+                          onTap: () => abrirTela(
+                            context,
+                            TelaReserva(id: item.reserva.id),
+                          ),
+                        ),
+                    ],
+                    if (chaves.isNotEmpty) ...[
+                      titulo('Chaves Pix', chaves.length),
+                      for (final chave in chaves.take(_limitePorSecao))
+                        ListTile(
+                          leading: const Icon(Icons.pix),
+                          title: Text(chave.apelido),
+                          subtitle: Text(chave.chave),
+                          onTap: () => abrirTela(context, const TelaChaves()),
+                        ),
+                    ],
                   ],
-                  if (cobrancas.isNotEmpty) ...[
-                    titulo('Cobranças', cobrancas.length),
-                    for (final item in cobrancas.take(_limitePorSecao))
-                      ItemCobranca(item),
-                  ],
-                  if (entradas.isNotEmpty) ...[
-                    titulo('Entradas', entradas.length),
-                    for (final entrada in entradas.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.savings),
-                        title: Text(entrada.descricao),
-                        subtitle: Text(
-                          '${entrada.tipo.rotulo} · '
-                          '${formatarData(entrada.data)}',
-                        ),
-                        trailing: Text(mostrarCentavos(entrada.valor)),
-                        onTap: () => abrirTela(
-                          context,
-                          FormularioEntrada(entrada: entrada),
-                        ),
-                      ),
-                  ],
-                  if (pessoas.isNotEmpty) ...[
-                    titulo('Pessoas', pessoas.length),
-                    for (final pessoa in pessoas.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.person),
-                        title: Text(pessoa.nome),
-                        subtitle: pessoa.telefone == null
-                            ? null
-                            : Text(pessoa.telefone!),
-                        onTap: () =>
-                            abrirTela(context, TelaExtrato(pessoa: pessoa)),
-                      ),
-                  ],
-                  if (grupos.isNotEmpty) ...[
-                    titulo('Grupos', grupos.length),
-                    for (final item in grupos.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.luggage),
-                        title: Text(item.grupo.nome),
-                        subtitle: Text(
-                          item.membros.map((m) => m.pessoa.nome).join(', '),
-                        ),
-                        onTap: () => abrirTela(
-                          context,
-                          TelaGrupo(grupoId: item.grupo.id),
-                        ),
-                      ),
-                  ],
-                  if (categorias.isNotEmpty) ...[
-                    titulo('Categorias', categorias.length),
-                    for (final categoria in categorias.take(_limitePorSecao))
-                      ListTile(
-                        leading: CircleAvatar(
-                          radius: 10,
-                          backgroundColor: corDe(categoria.cor),
-                        ),
-                        title: Text(categoria.nome),
-                        onTap: () => abrirTela(
-                          context,
-                          FormularioCategoria(categoria: categoria),
-                        ),
-                      ),
-                  ],
-                  if (cartoes.isNotEmpty) ...[
-                    titulo('Cartões', cartoes.length),
-                    for (final cartao in cartoes.take(_limitePorSecao))
-                      ListTile(
-                        leading: Icon(
-                          Icons.credit_card,
-                          color: corDe(cartao.cor),
-                        ),
-                        title: Text(cartao.nome),
-                        subtitle: Text(
-                          'Fecha dia ${cartao.fechamento}, vence dia '
-                          '${cartao.vencimento}',
-                        ),
-                        onTap: () =>
-                            abrirTela(context, TelaCartao(cartao: cartao)),
-                      ),
-                  ],
-                  if (contas.isNotEmpty) ...[
-                    titulo('Contas bancárias', contas.length),
-                    for (final conta in contas.take(_limitePorSecao))
-                      ListTile(
-                        leading: Icon(
-                          Icons.account_balance,
-                          color:
-                              corDe(conta.cor) ??
-                              Color(tipoDeBanco(conta.banco).cor),
-                        ),
-                        title: Text(conta.nome),
-                        subtitle: Text(
-                          '${nomeDoTipoDeConta(conta.tipo)} · '
-                          '${tipoDeBanco(conta.banco).nome}',
-                        ),
-                        onTap: () => abrirTela(
-                          context,
-                          FormularioContaBancaria(conta: conta),
-                        ),
-                      ),
-                  ],
-                  if (transferencias.isNotEmpty) ...[
-                    titulo('Transferências', transferencias.length),
-                    for (final item in transferencias.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.swap_horiz),
-                        title: Text(item.observacao ?? 'Transferência'),
-                        subtitle: Text(
-                          '${nomeDaConta(item.deContaId)} → '
-                          '${nomeDaConta(item.paraContaId)} · '
-                          '${formatarData(item.data)}',
-                        ),
-                        trailing: Text(mostrarCentavos(item.valor)),
-                        onTap: () => abrirTela(
-                          context,
-                          FormularioTransferencia(transferencia: item),
-                        ),
-                      ),
-                  ],
-                  if (reservas.isNotEmpty) ...[
-                    titulo('Reservas', reservas.length),
-                    for (final item in reservas.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.savings),
-                        title: Text(item.reserva.nome),
-                        trailing: Text(mostrarCentavos(item.saldo)),
-                        onTap: () => abrirTela(
-                          context,
-                          TelaReserva(id: item.reserva.id),
-                        ),
-                      ),
-                  ],
-                  if (chaves.isNotEmpty) ...[
-                    titulo('Chaves Pix', chaves.length),
-                    for (final chave in chaves.take(_limitePorSecao))
-                      ListTile(
-                        leading: const Icon(Icons.pix),
-                        title: Text(chave.apelido),
-                        subtitle: Text(chave.chave),
-                        onTap: () => abrirTela(context, const TelaChaves()),
-                      ),
-                  ],
-                ],
-              ),
+                ),
+        ),
       ),
     );
   }

@@ -1766,6 +1766,91 @@ class Repositorio {
   Future<void> excluirTransferencia(int id) =>
       (banco.delete(banco.transferencias)..where((t) => t.id.equals(id))).go();
 
+  Stream<List<Investimento>> observarInvestimentos() => (banco.select(
+    banco.investimentos,
+  )..orderBy([(i) => OrderingTerm.asc(i.nome)])).watch();
+
+  Stream<List<MovimentoDeInvestimento>> observarMovimentosDeInvestimento() =>
+      (banco.select(banco.movimentosDeInvestimento)..orderBy([
+            (m) => OrderingTerm.desc(m.data),
+            (m) => OrderingTerm.desc(m.id),
+          ]))
+          .watch();
+
+  /// Cria o investimento. O primeiro aporte entra junto, para o valor
+  /// aplicado nunca ficar sem origem; [contaId] é a conta de onde saiu.
+  Future<int> salvarInvestimento(
+    InvestimentosCompanion dados, {
+    int? id,
+    int? aporteInicial,
+    int? contaId,
+  }) => banco.transaction(() async {
+    final investimentoId = id ?? novoId();
+    if (id == null) {
+      await banco
+          .into(banco.investimentos)
+          .insert(dados.copyWith(id: Value(investimentoId)));
+      if (aporteInicial != null && aporteInicial > 0) {
+        await banco
+            .into(banco.movimentosDeInvestimento)
+            .insert(
+              MovimentosDeInvestimentoCompanion.insert(
+                id: Value(novoId()),
+                investimentoId: investimentoId,
+                valor: aporteInicial,
+                data: dados.aplicadoEm.value,
+                contaId: Value(contaId),
+              ),
+            );
+      }
+    } else {
+      await (banco.update(
+        banco.investimentos,
+      )..where((i) => i.id.equals(id))).write(dados);
+    }
+    return investimentoId;
+  });
+
+  /// Aporte (valor positivo) ou resgate (negativo). O resgate não passa do
+  /// que está aplicado.
+  Future<void> movimentarInvestimento({
+    required int investimentoId,
+    required int valor,
+    required DateTime data,
+    int? contaId,
+  }) => banco.transaction(() async {
+    if (valor == 0) throw const AlteracaoNaoPermitida('Informe um valor.');
+    if (valor < 0) {
+      final aplicado = await (banco.select(
+        banco.movimentosDeInvestimento,
+      )..where((m) => m.investimentoId.equals(investimentoId))).get();
+      final total = aplicado.fold<int>(0, (soma, m) => soma + m.valor);
+      if (-valor > total) {
+        throw const AlteracaoNaoPermitida(
+          'O resgate é maior do que está aplicado.',
+        );
+      }
+    }
+    await banco
+        .into(banco.movimentosDeInvestimento)
+        .insert(
+          MovimentosDeInvestimentoCompanion.insert(
+            id: Value(novoId()),
+            investimentoId: investimentoId,
+            valor: valor,
+            data: data,
+            contaId: Value(contaId),
+          ),
+        );
+  });
+
+  Future<void> excluirMovimentoDeInvestimento(int id) => (banco.delete(
+    banco.movimentosDeInvestimento,
+  )..where((m) => m.id.equals(id))).go();
+
+  Future<void> excluirInvestimento(int id) =>
+      (banco.delete(banco.investimentos)..where((i) => i.id.equals(id))).go();
+
   Future<void> excluirEntrada(int id) =>
       (banco.delete(banco.entradas)..where((e) => e.id.equals(id))).go();
 

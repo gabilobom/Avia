@@ -9,6 +9,7 @@ import '../../dominio/situacao.dart';
 import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/selecao.dart';
 import 'envio_cobranca.dart';
 import 'formulario_cobranca.dart';
 
@@ -75,7 +76,14 @@ class ItemCobranca extends ConsumerWidget {
         .firstOrNull
         ?.cor;
 
+    final selecao = Selecao.de(context);
+    final selecionando = selecao?.ativa ?? false;
+    void marcar() => selecao!.alternarCobranca(cobranca.id);
+
     return CartaoDeLancamento(
+      aoSegurar: selecao == null ? null : marcar,
+      selecionando: selecionando,
+      selecionado: selecao?.cobrancas.contains(cobranca.id) ?? false,
       vencimento: cobranca.vencimento,
       cor: corDe(cor),
       aoDeslizar: alternarRecebimento,
@@ -91,7 +99,9 @@ class ItemCobranca extends ConsumerWidget {
               'de ${mostrarCentavos(cobranca.valor)}',
       ].join(' · '),
       situacao: avisada ? 'Avisou que pagou' : etiquetaDaCobranca(item),
-      aoTocar: () => abrirTela(context, FormularioCobranca(item: item)),
+      aoTocar: selecionando
+          ? marcar
+          : () => abrirTela(context, FormularioCobranca(item: item)),
       acoes: [
         if (!recebida)
           IconButton(

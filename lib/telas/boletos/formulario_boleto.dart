@@ -23,6 +23,18 @@ import 'pagar_agora.dart';
 
 enum _Exclusao { somente, eProximos, todos }
 
+/// Como a conta é paga. Boleto vem primeiro porque é o caso mais comum e o
+/// código já preenche valor e vencimento.
+enum _Forma {
+  boleto('Boleto', Icons.receipt_long),
+  pix('Pix', Icons.pix),
+  outro('Outro (dinheiro, débito, transferência)', Icons.payments);
+
+  const _Forma(this.rotulo, this.icone);
+  final String rotulo;
+  final IconData icone;
+}
+
 class BoletoInicial {
   const BoletoInicial({
     required this.codigo,
@@ -137,6 +149,23 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   bool? _repetirEscolhido;
   Frequencia? _frequenciaEscolhida;
 
+  /// Calculados no primeiro build, quando os campos já têm o que veio da
+  /// conta aberta ou do que foi lido.
+  late final bool _temCodigoEPix =
+      _codigo.text.trim().isNotEmpty && _pix.text.trim().isNotEmpty;
+  late _Forma _forma = _codigo.text.trim().isNotEmpty
+      ? _Forma.boleto
+      : _pix.text.trim().isNotEmpty
+      ? _Forma.pix
+      : _boleto == null
+      ? _Forma.boleto
+      : _Forma.outro;
+
+  /// Conta com código e Pix guardados mostra os dois: esconder um deles
+  /// apagaria o que a pessoa já tinha.
+  bool get _mostraCodigo => _forma == _Forma.boleto;
+  bool get _mostraPix => _forma == _Forma.pix || _temCodigoEPix;
+
   Frequencia get _frequencia =>
       _frequenciaEscolhida ?? _recorrencia?.frequencia ?? Frequencia.mensal;
 
@@ -212,7 +241,9 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   }
 
   Future<bool> _confirmarCodigo() async {
-    if (_codigo.text.trim().isEmpty || _lido != null) return true;
+    if (!_mostraCodigo || _codigo.text.trim().isEmpty || _lido != null) {
+      return true;
+    }
     final salvar = await showDialog<bool>(
       context: context,
       builder: (dialogo) => AlertDialog(
@@ -237,13 +268,15 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   }
 
   Future<void> _salvar() {
-    final digitos = apenasDigitos(_codigo.text);
-    final lido = _lido;
+    final digitos = _mostraCodigo ? apenasDigitos(_codigo.text) : '';
+    final lido = _mostraCodigo ? _lido : null;
     final ehBarras = digitos.length == tamanhoCodigoBarras;
     final barras = lido?.codigoBarras ?? (ehBarras ? digitos : null);
     final linha =
         lido?.linhaDigitavel ?? (digitos.isEmpty || ehBarras ? null : digitos);
-    final pix = _pix.text.trim().isEmpty ? null : _pix.text.trim();
+    final pix = !_mostraPix || _pix.text.trim().isEmpty
+        ? null
+        : _pix.text.trim();
     final mudouCodigo = (linha ?? barras ?? pix) != widget.item?.paraPagar;
     final valor = lerCentavos(_valor.text);
     final repositorio = ref.read(repositorioProvider);
@@ -345,12 +378,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
 
   /// Já tem algo nos detalhes: aí eles abrem junto com a tela, porque
   /// esconder o que a pessoa escreveu é pior que mostrar tudo.
-  bool get _temAvancado =>
-      _codigo.text.trim().isNotEmpty ||
-      _pix.text.trim().isNotEmpty ||
-      _repetir ||
-      _contaId != null ||
-      _repassado;
+  bool get _temAvancado => _repetir || _contaId != null || _repassado;
 
   Future<void> _copiarCodigo() async {
     final mensageiro = ScaffoldMessenger.of(context);
@@ -378,6 +406,107 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             icon: Icon(item.ehPix ? Icons.pix : Icons.payments),
             label: const Text('Pagar agora'),
           ),
+        DropdownButtonFormField<_Forma>(
+          key: ValueKey(_forma),
+          initialValue: _forma,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Forma de pagamento'),
+          items: [
+            for (final forma in _Forma.values)
+              DropdownMenuItem(
+                value: forma,
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(forma.icone, size: 20),
+                    Flexible(
+                      child: Text(
+                        forma.rotulo,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          onChanged: (forma) => setState(() => _forma = forma ?? _forma),
+        ),
+        if (_mostraCodigo)
+          TextFormField(
+            controller: _codigo,
+            keyboardType: TextInputType.number,
+            minLines: 1,
+            maxLines: 3,
+            onChanged: _aoMudarCodigo,
+            decoration: InputDecoration(
+              labelText: 'Código de barras ou linha digitável',
+              helperText: _lido == null
+                  ? 'Pode deixar em branco e preencher depois'
+                  : 'Código conferido. Revise valor e vencimento.',
+              helperMaxLines: 2,
+              prefixIcon: IconButton(
+                tooltip: 'Ler com a câmera',
+                onPressed: _lerComCamera,
+                icon: const Icon(Icons.photo_camera),
+              ),
+              suffixIcon: IconButton(
+                tooltip: 'Copiar código',
+                onPressed: _copiarCodigo,
+                icon: const Icon(Icons.copy),
+              ),
+            ),
+            validator: (texto) {
+              final digitos = apenasDigitos(texto!);
+              if (texto.trim().isEmpty || codigoTemTamanhoValido(digitos)) {
+                return null;
+              }
+              return 'Tem ${digitos.length} dígitos. Use 44, 47 ou 48.';
+            },
+          ),
+        if (_mostraCodigo)
+          if (_lido case final lido?)
+            OutlinedButton.icon(
+              onPressed: () => abrirTela(
+                context,
+                TelaCodigoDeBarras(codigoBarras: lido.codigoBarras),
+              ),
+              icon: const Icon(Icons.view_week),
+              label: const Text('Mostrar código de barras'),
+            ),
+        if (_mostraPix)
+          TextFormField(
+            controller: _pix,
+            minLines: 1,
+            maxLines: 3,
+            onChanged: _aoMudarPix,
+            decoration: InputDecoration(
+              labelText: 'Chave Pix ou Pix copia e cola',
+              helperText: 'O aviso do vencimento traz o botão Copiar Pix',
+              helperMaxLines: 2,
+              prefixIcon: const Icon(Icons.pix),
+              suffixIcon: IconButton(
+                tooltip: 'Copiar Pix',
+                onPressed: _copiarPix,
+                icon: const Icon(Icons.copy),
+              ),
+            ),
+            validator: (texto) => validarPixDePagamento(texto!),
+          ),
+        if (_mostraPix)
+          if (pessoas.where((p) => p.chavePix != null && !p.ehEu).toList()
+              case final comPix when comPix.isNotEmpty)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final pessoa in comPix)
+                  ActionChip(
+                    avatar: const Icon(Icons.pix, size: 18),
+                    label: Text('Pix de ${pessoa.nome}'),
+                    onPressed: () =>
+                        setState(() => _pix.text = pessoa.chavePix!),
+                  ),
+              ],
+            ),
         TextFormField(
           controller: _descricao,
           maxLength: 120,
@@ -471,81 +600,10 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             label: const Text('É no cartão: lançar como compra'),
           ),
       ],
-      // Código de barras, Pix, repetição e anexos ficam recolhidos: a maior
-      // parte das contas é só nome, valor e data.
+      // Repetição, conta e anexos ficam recolhidos: a maior parte das contas
+      // é só forma de pagamento, nome, valor e data.
       avancadosAbertos: _temAvancado,
       avancados: [
-        TextFormField(
-          controller: _codigo,
-          keyboardType: TextInputType.number,
-          minLines: 1,
-          maxLines: 3,
-          onChanged: _aoMudarCodigo,
-          decoration: InputDecoration(
-            labelText: 'Código de barras ou linha digitável',
-            helperText: _lido == null
-                ? 'Pode deixar em branco e preencher depois'
-                : 'Código conferido. Revise valor e vencimento.',
-            helperMaxLines: 2,
-            prefixIcon: IconButton(
-              tooltip: 'Ler com a câmera',
-              onPressed: _lerComCamera,
-              icon: const Icon(Icons.photo_camera),
-            ),
-            suffixIcon: IconButton(
-              tooltip: 'Copiar código',
-              onPressed: _copiarCodigo,
-              icon: const Icon(Icons.copy),
-            ),
-          ),
-          validator: (texto) {
-            final digitos = apenasDigitos(texto!);
-            if (texto.trim().isEmpty || codigoTemTamanhoValido(digitos)) {
-              return null;
-            }
-            return 'Tem ${digitos.length} dígitos. Use 44, 47 ou 48.';
-          },
-        ),
-        if (_lido case final lido?)
-          OutlinedButton.icon(
-            onPressed: () => abrirTela(
-              context,
-              TelaCodigoDeBarras(codigoBarras: lido.codigoBarras),
-            ),
-            icon: const Icon(Icons.view_week),
-            label: const Text('Mostrar código de barras'),
-          ),
-        TextFormField(
-          controller: _pix,
-          minLines: 1,
-          maxLines: 3,
-          onChanged: _aoMudarPix,
-          decoration: InputDecoration(
-            labelText: 'Chave Pix ou Pix copia e cola',
-            helperText: 'O aviso do vencimento traz o botão Copiar Pix',
-            helperMaxLines: 2,
-            prefixIcon: const Icon(Icons.pix),
-            suffixIcon: IconButton(
-              tooltip: 'Copiar Pix',
-              onPressed: _copiarPix,
-              icon: const Icon(Icons.copy),
-            ),
-          ),
-          validator: (texto) => validarPixDePagamento(texto!),
-        ),
-        if (pessoas.where((p) => p.chavePix != null && !p.ehEu).toList()
-            case final comPix when comPix.isNotEmpty)
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final pessoa in comPix)
-                ActionChip(
-                  avatar: const Icon(Icons.pix, size: 18),
-                  label: Text('Pix de ${pessoa.nome}'),
-                  onPressed: () => setState(() => _pix.text = pessoa.chavePix!),
-                ),
-            ],
-          ),
         if (_boleto?.cartaoId == null)
           DropdownButtonFormField<Frequencia?>(
             key: ValueKey((_repetir, _frequencia)),

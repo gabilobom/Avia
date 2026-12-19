@@ -5,6 +5,7 @@ import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/situacao.dart';
+import 'escolher_data.dart';
 import 'larguras.dart';
 
 class Carregado<T> extends StatelessWidget {
@@ -492,13 +493,12 @@ class CampoData extends StatelessWidget {
       validator: (valor) => valor == null ? 'Escolha a data' : null,
       builder: (campo) => InkWell(
         onTap: () async {
-          final escolhida = await showDatePicker(
-            context: context,
-            initialDate: data ?? DateTime.now(),
-            firstDate: DateTime(2020),
-            lastDate: DateTime(2100),
+          final escolhida = await escolherData(
+            context,
+            inicial: data,
+            primeira: DateTime(2020),
           );
-          if (escolhida != null) aoMudar(somenteDia(escolhida));
+          if (escolhida != null) aoMudar(escolhida);
         },
         child: InputDecorator(
           decoration: InputDecoration(

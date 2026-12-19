@@ -115,6 +115,9 @@ class _PrincipalState extends ConsumerState<Principal> {
   StreamSubscription<void>? _gastos;
   bool _gastoAberto = false;
   bool _enviandoAoDrive = false;
+  bool _publicando = false;
+  bool _publicarDeNovo = false;
+  bool _teveLancamentos = false;
   Timer? _relogioDaNuvem;
 
   @override
@@ -193,29 +196,50 @@ class _PrincipalState extends ConsumerState<Principal> {
             .catchError(_registrar),
       );
     }, fireImmediately: true);
-    ref.listenManual(cobrancasProvider, (_, atual) {
-      final lista = atual.value;
-      if (lista == null) return;
-      final usuario = ref.read(sessaoProvider).value?.usuario;
-      final email = usuario?.email;
-      if (usuario == null || email == null || email.trim().isEmpty) return;
-      final chaves = ref.read(chavesPixProvider).value ?? const [];
-      unawaited(
-        ref
+    ref.listenManual(cobrancasProvider, (_, _) => _publicarCompartilhadas());
+    ref.listenManual(boletosProvider, (_, _) => _publicarCompartilhadas());
+    _publicarCompartilhadas();
+  }
+
+  /// Manda a cada pessoa o que ela tem para pagar. Um envio por vez: se algo
+  /// muda no meio, vai outro logo depois com a lista nova.
+  Future<void> _publicarCompartilhadas() async {
+    _publicarDeNovo = true;
+    if (_publicando) return;
+    _publicando = true;
+    try {
+      while (_publicarDeNovo && mounted) {
+        _publicarDeNovo = false;
+        final cobrancas = ref.read(cobrancasProvider).value;
+        final boletos = ref.read(boletosProvider).value;
+        if (cobrancas == null || boletos == null) return;
+        // Aparelho novo, antes de baixar da nuvem: publicar a lista vazia
+        // apagaria o que os outros já receberam.
+        if (cobrancas.isNotEmpty || boletos.isNotEmpty) _teveLancamentos = true;
+        if (!_teveLancamentos) return;
+        final usuario = ref.read(sessaoProvider).value?.usuario;
+        final email = usuario?.email;
+        if (usuario == null || email == null || email.trim().isEmpty) return;
+        final chaves = ref.read(chavesPixProvider).value ?? const [];
+        await ref
             .read(canalCompartilhadoProvider)
             .publicar(
               credorId: usuario.id,
               credorNome: usuario.nome ?? email,
               credorEmail: email,
-              cobrancas: lista,
+              cobrancas: cobrancas,
+              boletos: boletos,
               credorPix: chaves
                   .where((c) => c.padrao)
                   .map((c) => c.chave)
                   .firstOrNull,
-            )
-            .catchError(_registrar),
-      );
-    }, fireImmediately: true);
+            );
+      }
+    } catch (erro) {
+      _registrar(erro);
+    } finally {
+      _publicando = false;
+    }
   }
 
   /// "+ Gasto" do widget. Tocar de novo com o formulário aberto não empilha

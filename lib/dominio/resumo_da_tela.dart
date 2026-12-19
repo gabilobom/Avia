@@ -10,7 +10,7 @@ import 'modelos.dart';
   List<ParcelaCompartilhada> compartilhadas = const [],
 }) {
   final abertos = boletos.where((b) => b.boleto.pagoEm == null);
-  final compartilhadasAbertas = compartilhadas.where((p) => p.saldo > 0);
+  final compartilhadasAbertas = compartilhadas.where((p) => !p.quitada);
   final hojeVence = abertos.where((b) => b.boleto.vencimento == hoje).toList();
   final compartilhadasHoje = compartilhadasAbertas
       .where((p) => p.vencimento == hoje)
@@ -24,7 +24,10 @@ import 'modelos.dart';
         b.boleto.vencimento.month == hoje.month,
   );
   final compartilhadasMes = compartilhadasAbertas.where(
-    (p) => p.vencimento.year == hoje.year && p.vencimento.month == hoje.month,
+    (p) =>
+        !p.dinheiroDoCredor &&
+        p.vencimento.year == hoje.year &&
+        p.vencimento.month == hoje.month,
   );
   final totalHoje =
       hojeVence.fold<int>(0, (s, b) => s + (b.boleto.valorCentavos ?? 0)) +

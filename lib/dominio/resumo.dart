@@ -9,7 +9,11 @@ class Pendencias {
   final boletos = <BoletoDetalhado>[];
   final cobrancas = <CobrancaDetalhada>[];
 
-  bool get vazia => boletos.isEmpty && cobrancas.isEmpty;
+  /// O que outra pessoa lançou para eu pagar.
+  final compartilhadas = <ParcelaCompartilhada>[];
+
+  bool get vazia =>
+      boletos.isEmpty && cobrancas.isEmpty && compartilhadas.isEmpty;
 }
 
 class Resumo {
@@ -134,7 +138,13 @@ Resumo montarResumo({
   }
 
   for (final item in compartilhadas) {
-    if (item.saldo == 0) continue;
+    if (item.quitada) continue;
+    grupoDe(item.vencimento)?.compartilhadas.add(item);
+    if (estaVencido(item.vencimento, hoje)) {
+      resumo.atrasadas++;
+    }
+    // Com o dinheiro de quem lançou, é para pagar mas não pesa no meu mês.
+    if (item.dinheiroDoCredor) continue;
     resumo.totalBoletos += item.saldo;
     if (noPeriodo(
       item.vencimento,
@@ -144,9 +154,6 @@ Resumo montarResumo({
     )) {
       resumo.totalDoMes += item.saldo;
       resumo.compartilhadasAPagar.add(item);
-    }
-    if (estaVencido(item.vencimento, hoje)) {
-      resumo.atrasadas++;
     }
   }
 

@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../dominio/mensagens.dart';
-import '../../servicos/parcelas_compartilhadas.dart';
+import '../contas/item_compartilhada.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../contas/item_entrada.dart';
@@ -180,9 +180,9 @@ class TelaAPagarDoMes extends ConsumerWidget {
             if (compartilhadas.isNotEmpty) ...[
               const TituloDeSecao(
                 'Compartilhadas com você',
-                nota: 'Parcelas que outra pessoa lançou no seu nome',
+                nota: 'O que outra pessoa lançou para você pagar',
               ),
-              for (final item in compartilhadas) _ItemCompartilhada(item),
+              for (final item in compartilhadas) ItemCompartilhada(item),
             ],
             if (semValor.isNotEmpty) ...[
               const TituloDeSecao(
@@ -196,26 +196,6 @@ class TelaAPagarDoMes extends ConsumerWidget {
       },
     );
   }
-}
-
-class _ItemCompartilhada extends ConsumerWidget {
-  const _ItemCompartilhada(this.item);
-
-  final ParcelaCompartilhada item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => CartaoDeLancamento(
-    vencimento: item.vencimento,
-    hoje: ref.watch(hojeProvider),
-    quitado: item.quitada,
-    icone: Icons.receipt_long,
-    titulo: item.titulo,
-    valor: mostrarCentavos(item.saldo),
-    detalhes: 'De ${item.credorNome}',
-    situacao: item.avisada ? 'Você avisou que pagou' : null,
-    // Dar baixa é de quem cobrou; aqui é só conferência.
-    acoes: const [],
-  );
 }
 
 /// De onde vem a sobra do mês, linha por linha.

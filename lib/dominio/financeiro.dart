@@ -233,7 +233,7 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
     if (noMes(movimento.data)) financas.guardado += movimento.valor;
   }
   for (final item in dados.compartilhadas) {
-    if (!noMes(item.vencimento)) continue;
+    if (item.dinheiroDoCredor || !noMes(item.vencimento)) continue;
     if (item.saldo == 0) {
       financas.boletosPagos += item.valor;
     } else {

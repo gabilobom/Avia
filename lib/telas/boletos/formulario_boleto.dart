@@ -558,7 +558,20 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           initialValue: pessoas.any((p) => p.id == _responsavelId)
               ? _responsavelId
               : null,
-          decoration: const InputDecoration(labelText: 'Quem vai pagar'),
+          decoration: InputDecoration(
+            labelText: 'Quem vai pagar',
+            helperMaxLines: 3,
+            helperText: switch (pessoas
+                .where((p) => p.id == _responsavelId && !p.ehEu)
+                .firstOrNull) {
+              null => null,
+              Pessoa(:final nome, :final email?) when email.isNotEmpty =>
+                'Aparece no Avia! de $nome ($email)',
+              Pessoa(:final nome) =>
+                'Para aparecer no Avia! de $nome, preencha o e-mail do '
+                    'cadastro em Pessoas',
+            },
+          ),
           items: [
             const DropdownMenuItem(value: null, child: Text('A definir')),
             for (final pessoa in pessoas)

@@ -13,7 +13,9 @@ import '../ajustes/lembrete_de_backup.dart';
 import '../boletos/item_boleto.dart';
 import '../busca/tela_busca.dart';
 import '../cobrancas/item_cobranca.dart';
+import '../../servicos/parcelas_compartilhadas.dart';
 import '../comum/componentes.dart';
+import '../contas/item_compartilhada.dart';
 import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/selecao.dart';
@@ -79,7 +81,12 @@ class TelaInicio extends ConsumerWidget {
             final resumo = dados.resumo;
             final doMes = ehMesAtual
                 ? const <Widget>[]
-                : _doMes(dados.boletos, dados.cobrancas, mes);
+                : _doMes(
+                    dados.boletos,
+                    dados.cobrancas,
+                    dados.compartilhadas,
+                    mes,
+                  );
             // O mês e a pessoa ficam fora das páginas: valem para as duas.
             return Column(
               children: [
@@ -168,6 +175,7 @@ class TelaInicio extends ConsumerWidget {
   List<Widget> _doMes(
     List<BoletoDetalhado> boletos,
     List<CobrancaDetalhada> cobrancas,
+    List<ParcelaCompartilhada> compartilhadas,
     DateTime mes,
   ) {
     bool doMes(DateTime data) =>
@@ -178,6 +186,8 @@ class TelaInicio extends ConsumerWidget {
       for (final c in cobrancas)
         if (doMes(c.cobranca.vencimento))
           (c.cobranca.vencimento, ItemCobranca(c) as Widget),
+      for (final c in compartilhadas)
+        if (doMes(c.vencimento)) (c.vencimento, ItemCompartilhada(c)),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     return [for (final item in itens) item.$2];
   }
@@ -188,6 +198,7 @@ class TelaInicio extends ConsumerWidget {
       : [
           TituloDeSecao(titulo),
           for (final item in grupo.boletos) ItemBoleto(item),
+          for (final item in grupo.compartilhadas) ItemCompartilhada(item),
           for (final item in grupo.cobrancas) ItemCobranca(item),
         ];
 }

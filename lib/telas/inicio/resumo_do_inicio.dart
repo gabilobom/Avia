@@ -6,6 +6,7 @@ import '../../dados/banco.dart';
 import '../../dominio/financeiro.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/resumo.dart';
+import '../../servicos/parcelas_compartilhadas.dart';
 import 'meios_do_inicio.dart';
 
 typedef ResumoDoInicio = ({
@@ -13,6 +14,7 @@ typedef ResumoDoInicio = ({
   Resumo resumo,
   List<BoletoDetalhado> boletos,
   List<CobrancaDetalhada> cobrancas,
+  List<ParcelaCompartilhada> compartilhadas,
 });
 
 /// Se o recorte do Início me inclui: "Todos" ou "Eu". Entradas, orçamento e o
@@ -50,6 +52,7 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
     (AsyncData(value: final b), AsyncData(value: final c)) => AsyncData((
       boletos: b,
       cobrancas: c,
+      compartilhadas: meInclui ? compartilhadas : const [],
       // Vazio é o app inteiro sem nada, não o recorte do filtro: quem
       // escolheu uma pessoa sem contas não está começando do zero, e a tela
       // de boas-vindas no lugar da lista seria mentira.

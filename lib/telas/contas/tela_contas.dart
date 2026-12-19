@@ -20,6 +20,7 @@ import '../cobrancas/item_cobranca.dart';
 import 'item_entrada.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/selecao.dart';
 import '../comum/seletor_de_mes.dart';
@@ -192,6 +193,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                   Text('Mostrar', style: titulo),
                   Wrap(
                     spacing: 8,
+                    runSpacing: espacoEntreLinhas(context),
                     children: [
                       for (final filtro in FiltroDeContas.values)
                         ChoiceChip(
@@ -206,6 +208,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                   Text('Pessoa', style: titulo),
                   Wrap(
                     spacing: 8,
+                    runSpacing: espacoEntreLinhas(context),
                     children: [
                       ChoiceChip(
                         label: const Text('Todas'),
@@ -225,6 +228,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
                     Text('Categoria', style: titulo),
                     Wrap(
                       spacing: 8,
+                      runSpacing: espacoEntreLinhas(context),
                       children: [
                         ChoiceChip(
                           label: const Text('Todas'),

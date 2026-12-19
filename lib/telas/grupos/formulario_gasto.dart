@@ -14,6 +14,7 @@ import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
 import 'contador_de_cotas.dart';
+import '../comum/larguras.dart';
 
 class FormularioGasto extends ConsumerStatefulWidget {
   const FormularioGasto({super.key, required this.grupo});
@@ -221,6 +222,7 @@ class _FormularioGastoState extends ConsumerState<FormularioGasto> {
             ),
             child: Wrap(
               spacing: 8,
+              runSpacing: espacoEntreLinhas(context),
               children: [
                 for (final membro in widget.grupo.membros)
                   FilterChip(

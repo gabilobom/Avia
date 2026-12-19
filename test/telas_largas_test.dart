@@ -213,4 +213,26 @@ void main() {
     expect(tester.getSize(find.byType(FilledButton)).width, lessThan(440));
     await fecharApp(tester, banco);
   });
+
+  testWidgets('com mouse, as linhas do filtro de pessoas não encostam', (
+    tester,
+  ) async {
+    await semear(banco);
+    final repositorio = Repositorio(banco);
+    for (final nome in ['Helena', 'Ivo', 'Joana', 'Karina', 'Lia', 'Mauro']) {
+      await repositorio.salvarPessoa(nome: nome);
+    }
+    await abrirEm(tester, notebook, banco);
+    final botoes = find.byType(ChoiceChip);
+    final topos = {
+      for (var i = 0; i < botoes.evaluate().length; i++)
+        tester.getRect(botoes.at(i)).top,
+    }.toList()..sort();
+    expect(topos.length, greaterThan(1));
+    expect(
+      topos[1] - topos[0],
+      greaterThanOrEqualTo(tester.getSize(botoes.first).height + 8),
+    );
+    await fecharApp(tester, banco);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

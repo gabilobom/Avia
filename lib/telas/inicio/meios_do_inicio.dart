@@ -118,7 +118,11 @@ class FiltroDePessoasDoInicio extends ConsumerWidget {
     if (telaLarga(context)) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-        child: Wrap(spacing: 8, children: opcoes),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: espacoEntreLinhas(context),
+          children: opcoes,
+        ),
       );
     }
     return SizedBox(

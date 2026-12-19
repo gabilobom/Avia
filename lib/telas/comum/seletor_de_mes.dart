@@ -107,6 +107,7 @@ class _DialogoDeMesState extends State<_DialogoDeMes> {
         child: Wrap(
           alignment: WrapAlignment.center,
           spacing: 8,
+          runSpacing: espacoEntreLinhas(context),
           children: [
             for (var mes = 1; mes <= 12; mes++)
               ChoiceChip(

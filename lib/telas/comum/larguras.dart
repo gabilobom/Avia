@@ -217,3 +217,10 @@ class _Painel extends StatelessWidget {
     );
   }
 }
+
+/// Distância entre as linhas de botões que quebram. No celular a área de toque
+/// de cada botão já afasta uma linha da outra; com mouse ela não existe.
+double espacoEntreLinhas(BuildContext context) =>
+    Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.shrinkWrap
+    ? 8
+    : 0;

@@ -7,6 +7,7 @@ import 'package:avia/core/datas.dart';
 import 'package:avia/dados/banco.dart';
 import 'package:avia/dados/repositorio.dart';
 import 'package:avia/servicos/autenticacao.dart';
+import 'package:avia/servicos/parcelas_compartilhadas.dart';
 import 'package:avia/telas/boletos/formulario_boleto.dart';
 import 'package:avia/telas/captura/secao_de_anexos.dart';
 import 'package:avia/telas/comum/componentes.dart';
@@ -33,6 +34,7 @@ Future<void> abrirEm(
   Banco banco, {
   Usuario? usuario = const Usuario(id: 'u1', email: 'ana@exemplo.com'),
   EscolhedorDeArquivo? escolherArquivo,
+  CanalCompartilhado? canal,
 }) async {
   SharedPreferences.setMockInitialValues({'nuvem_ativa': false});
   tester.view.physicalSize = tamanho;
@@ -52,6 +54,7 @@ Future<void> abrirEm(
         fonteDeIndicesProvider.overrideWithValue(IndicesFalsos()),
         widgetDaTelaProvider.overrideWithValue(WidgetFalso()),
         bancoProvider.overrideWithValue(banco),
+        if (canal != null) canalCompartilhadoProvider.overrideWithValue(canal),
         if (escolherArquivo != null)
           escolhedorDeArquivoProvider.overrideWithValue(escolherArquivo),
       ],

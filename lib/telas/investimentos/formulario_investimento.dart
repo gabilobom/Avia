@@ -6,6 +6,7 @@ import '../../app/provedores.dart';
 import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
+import '../comum/escolher_data.dart';
 import '../comum/campo_conta.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
@@ -311,13 +312,12 @@ class _DataOpcional extends StatelessWidget {
     validator: (valor) => validator?.call(valor),
     builder: (campo) => InkWell(
       onTap: () async {
-        final escolhida = await showDatePicker(
-          context: context,
-          initialDate: data ?? DateTime.now(),
-          firstDate: DateTime(2000),
-          lastDate: DateTime(2100),
+        final escolhida = await escolherData(
+          context,
+          inicial: data,
+          primeira: DateTime(2000),
         );
-        if (escolhida != null) aoMudar(somenteDia(escolhida));
+        if (escolhida != null) aoMudar(escolhida);
       },
       child: InputDecorator(
         decoration: InputDecoration(

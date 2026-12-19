@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
+import '../../servicos/parcelas_compartilhadas.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import '../comum/selecao.dart';
@@ -65,6 +66,13 @@ class ItemBoleto extends ConsumerWidget {
               .firstOrNull
               ?.cor;
 
+    // Quem paga avisou pelo app dele. A baixa continua comigo.
+    final avisada =
+        !paga &&
+        (ref.watch(parcelasAvisadasProvider).value ?? const []).any(
+          (p) => p.id == idDaConta(p.credorId, boleto.id),
+        );
+
     final selecao = Selecao.de(context);
     final selecionando = selecao?.ativa ?? false;
     void marcar() => selecao!.alternarBoleto(boleto.id);
@@ -81,7 +89,7 @@ class ItemBoleto extends ConsumerWidget {
       titulo: boleto.descricao,
       valor: valor == null ? 'Sem valor' : mostrarCentavos(valor),
       detalhes: detalhes,
-      situacao: etiquetaDoBoleto(item),
+      situacao: avisada ? 'Avisou que pagou' : etiquetaDoBoleto(item),
       aoTocar: selecionando
           ? marcar
           : () => abrirTela(context, FormularioBoleto(item: item)),

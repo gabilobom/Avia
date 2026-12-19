@@ -1,6 +1,5 @@
 import '../comum/valores.dart';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,7 +8,6 @@ import '../../core/datas.dart';
 import '../../dados/banco.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/periodo.dart';
-import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/formulario_boleto.dart';
 import '../boletos/item_boleto.dart';
 import '../busca/tela_busca.dart';
@@ -25,15 +23,13 @@ import '../comum/menu_da_conta.dart';
 import '../comum/selecao.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_transferencia.dart';
+import 'item_compartilhada.dart';
 
 enum FiltroDeContas {
   todas('Tudo', 'Nada em aberto neste mês.'),
   aPagar('A pagar', 'Nada para pagar.'),
   aReceber('A receber', 'Nada a receber.'),
-  deOutrasPessoas(
-    'De outras pessoas',
-    'Nenhuma parcela compartilhada com você.',
-  ),
+  deOutrasPessoas('De outras pessoas', 'Nada compartilhado com você.'),
   entradas('Entradas', 'Nenhuma entrada neste mês.'),
   cartoes('Cartões', 'Nenhuma fatura neste mês.'),
   pagas('Pagas', 'Nada pago ou recebido ainda.');
@@ -110,7 +106,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
               _categoriaId == null)
             (
               item.vencimento,
-              _ItemCompartilhada(
+              ItemCompartilhada(
                 item,
                 key: ValueKey('compartilhada ${item.id}'),
               ),
@@ -126,7 +122,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
             (item.boleto.vencimento, _Fatura(item)),
       ]..sort((a, b) => a.$1.compareTo(b.$1));
     }
-    final itens = [
+    final itens = <(DateTime, Widget)>[
       if (_filtro != FiltroDeContas.aReceber)
         for (final item in boletos)
           if ((item.boleto.pagoEm != null) == pagas &&
@@ -144,6 +140,20 @@ class _TelaContasState extends ConsumerState<TelaContas> {
             (
               item.cobranca.vencimento,
               ItemCobranca(item, key: ValueKey('cobranca ${item.cobranca.id}')),
+            ),
+      // O que outra pessoa lançou para eu pagar também é conta minha.
+      if (_filtro != FiltroDeContas.aReceber &&
+          _pessoaId == null &&
+          _categoriaId == null)
+        for (final item
+            in ref.watch(parcelasRecebidasProvider).value ?? const [])
+          if (item.quitada == pagas && _visivel(item.vencimento, pagas))
+            (
+              item.vencimento,
+              ItemCompartilhada(
+                item,
+                key: ValueKey('compartilhada ${item.id}'),
+              ),
             ),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     return pagas ? itens.reversed.toList() : itens;
@@ -541,82 +551,6 @@ class _Fatura extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ItemCompartilhada extends ConsumerWidget {
-  const _ItemCompartilhada(this.item, {super.key});
-
-  final ParcelaCompartilhada item;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final subtitulo = [
-      'De ${item.credorNome}',
-      if (item.quitada) 'Quitada',
-      if (!item.quitada && item.recebido > 0)
-        'pago ${mostrarCentavos(item.recebido)} '
-            'de ${mostrarCentavos(item.valor)}',
-    ].join(' · ');
-
-    Future<void> avisar() async {
-      final mensageiro = ScaffoldMessenger.of(context);
-      final canal = ref.read(canalCompartilhadoProvider);
-      final quando = item.avisada ? null : ref.read(hojeProvider);
-      await canal.avisarPagamento(item, quando);
-      mensageiro.showSnackBar(
-        SnackBar(
-          content: Text(
-            quando == null
-                ? 'Aviso desfeito'
-                : '${item.credorNome} vai ver que você pagou',
-          ),
-        ),
-      );
-    }
-
-    Future<void> copiarPix() async {
-      final mensageiro = ScaffoldMessenger.of(context);
-      await Clipboard.setData(ClipboardData(text: item.credorPix!));
-      mensageiro.showSnackBar(
-        SnackBar(content: Text('Chave Pix de ${item.credorNome} copiada')),
-      );
-    }
-
-    return CartaoDeLancamento(
-      vencimento: item.vencimento,
-      hoje: ref.watch(hojeProvider),
-      quitado: item.quitada,
-      icone: Icons.receipt_long,
-      titulo: item.titulo,
-      valor: mostrarCentavos(item.quitada ? item.valor : item.saldo),
-      detalhes: subtitulo,
-      situacao: item.avisada ? 'Você avisou que pagou' : null,
-      // Quem dá baixa é quem cobrou: aqui só dá para avisar que pagou.
-      aoTocar: item.quitada ? null : avisar,
-      acoes: [
-        if (!item.quitada) ...[
-          if (item.credorPix != null)
-            IconButton(
-              tooltip: 'Copiar Pix de ${item.credorNome}',
-              onPressed: copiarPix,
-              icon: const Icon(Icons.pix),
-            ),
-          item.avisada
-              ? OutlinedButton(
-                  onPressed: avisar,
-                  child: const Text('Desfazer aviso'),
-                )
-              : Tooltip(
-                  message: 'Avisar ${item.credorNome} que você pagou',
-                  child: FilledButton(
-                    onPressed: avisar,
-                    child: const Text('Já paguei'),
-                  ),
-                ),
-        ],
-      ],
     );
   }
 }

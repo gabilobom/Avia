@@ -508,6 +508,15 @@ Esta versão arruma os fluxos de dinheiro que não fechavam.
 - `firestore.rules`: o devedor só pode mexer em `avisadoEm`. A republicação do
   credor usa `merge`, para não apagar o aviso.
 
+- Conta a pagar com "Quem vai pagar" em outra pessoa com e-mail também vai para
+  `parcelas_compartilhadas`, com `tipo: conta` e id `{uid}_b{boletoId}`
+  (`contasParaPublicar`). Fatura fica de fora. Conta já paga não é enviada, mas
+  a que já tinha sido continua lá, como paga. `dinheiroDoCredor` aparece para
+  quem paga sem entrar nos totais dela. Versões antigas do app apagam esses
+  documentos ao publicar, porque só conhecem as cobranças.
+- O que recebi aparece no Início e em Movimentos ("Tudo", "A pagar", "Pagas"),
+  e não só em "De outras pessoas".
+
 ### Outros
 
 - Busca geral acha cartões e contas bancárias.
@@ -714,3 +723,5 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   `SharedPreferences` por conta e, com a nuvem ligada, em
   `usuarios/{uid}/perfil/foto`. Fica fora da fila de envio e do backup; troca
   ainda não enviada vence a da nuvem.
+- Campo de data (`telas/comum/escolher_data.dart`): as barras entram sozinhas
+  enquanto se digita no calendário.

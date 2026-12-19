@@ -102,7 +102,7 @@ class _FormularioPessoaState extends ConsumerState<FormularioPessoa> {
           autocorrect: false,
           decoration: const InputDecoration(
             labelText: 'E-mail do usuário (opcional)',
-            helperText: 'Para compartilhar parcelas com quem usa o Avia!',
+            helperText: 'O mesmo com que a pessoa entra no Avia!, para ela ver as contas',
             prefixIcon: Icon(Icons.alternate_email),
           ),
           validator: (texto) {

@@ -12,6 +12,7 @@ import '../comum/campo_categoria.dart';
 import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
 import '../comum/campo_conta.dart';
+import '../comum/larguras.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
   const FormularioCompra({
@@ -310,6 +311,7 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
             ),
             child: Wrap(
               spacing: 8,
+              runSpacing: espacoEntreLinhas(context),
               children: [
                 for (final pessoa in pessoas)
                   FilterChip(

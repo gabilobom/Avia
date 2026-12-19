@@ -20,6 +20,7 @@ import '../cobrancas/formulario_compra.dart';
 import '../comum/campo_conta.dart';
 import '../comum/componentes.dart';
 import 'pagar_agora.dart';
+import '../comum/larguras.dart';
 
 enum _Exclusao { somente, eProximos, todos }
 
@@ -507,6 +508,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               case final comPix when comPix.isNotEmpty)
             Wrap(
               spacing: 8,
+              runSpacing: espacoEntreLinhas(context),
               children: [
                 for (final pessoa in comPix)
                   ActionChip(

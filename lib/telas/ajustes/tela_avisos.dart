@@ -6,6 +6,7 @@ import '../../app/rotina.dart';
 import '../../dominio/avisos.dart';
 import 'acoes_de_ajustes.dart';
 import 'permissoes_dos_avisos.dart';
+import '../comum/larguras.dart';
 
 class TelaAvisos extends ConsumerStatefulWidget {
   const TelaAvisos({super.key});
@@ -115,6 +116,7 @@ class _TelaAvisosState extends ConsumerState<TelaAvisos>
               ),
               Wrap(
                 spacing: 8,
+                runSpacing: espacoEntreLinhas(context),
                 children: [
                   for (final dias in ConfigAvisos.opcoesDeDiasEscolhidos)
                     FilterChip(

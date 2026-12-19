@@ -7,6 +7,7 @@ import '../../dominio/modelos.dart';
 import '../comum/componentes.dart';
 import '../pessoas/formulario_pessoa.dart';
 import 'contador_de_cotas.dart';
+import '../comum/larguras.dart';
 
 class FormularioGrupo extends ConsumerStatefulWidget {
   const FormularioGrupo({super.key, this.grupo});
@@ -87,6 +88,7 @@ class _FormularioGrupoState extends ConsumerState<FormularioGrupo> {
             ),
             child: Wrap(
               spacing: 8,
+              runSpacing: espacoEntreLinhas(context),
               children: [
                 for (final pessoa in pessoas)
                   FilterChip(

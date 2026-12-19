@@ -710,3 +710,7 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   são só meus e só contam em "Todos" e "Eu" (`inicioMeIncluiProvider`).
 - Foto ou PDF pode ser anexado já na conta nova; fica na memória e só vai para o
   banco ao salvar. Anexos continuam fora da nuvem.
+- Foto do perfil (`app/perfil.dart`): reduzida para até 400 px, guardada em
+  `SharedPreferences` por conta e, com a nuvem ligada, em
+  `usuarios/{uid}/perfil/foto`. Fica fora da fila de envio e do backup; troca
+  ainda não enviada vence a da nuvem.

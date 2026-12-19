@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/perfil.dart';
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
 import '../ajustes/tela_ajustes.dart';
@@ -9,6 +10,7 @@ import '../ajustes/tela_categorias.dart';
 import '../ajustes/tela_chaves.dart';
 import 'componentes.dart';
 import 'cores.dart';
+import 'foto_do_perfil.dart';
 import 'larguras.dart';
 
 enum _Opcao { aparencia, cartoes, categorias, chaves, ajustes, sair }
@@ -160,7 +162,9 @@ class MenuDaConta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
       tooltip: 'Conta',
-      icon: const Icon(Icons.account_circle),
+      icon: ref.watch(fotoDoPerfilProvider).value == null
+          ? const Icon(Icons.account_circle)
+          : const FotoDaConta(raio: 14),
       onPressed: () => _abrirMenu(context, ref),
     );
   }
@@ -204,14 +208,7 @@ class _TelaMenuDaConta extends ConsumerWidget {
                 child: Row(
                   spacing: 16,
                   children: [
-                    CircleAvatar(
-                      radius: 26,
-                      backgroundColor: cores.primaryContainer,
-                      foregroundColor: cores.onPrimaryContainer,
-                      child: inicial != null
-                          ? Text(inicial, style: textos.titleLarge)
-                          : const Icon(Icons.person),
-                    ),
+                    FotoEditavel(inicial: inicial),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,

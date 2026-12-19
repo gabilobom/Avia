@@ -8,6 +8,7 @@ import '../../dados/banco.dart';
 import '../ajustes/tela_chaves.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import 'formulario_pessoa.dart';
 import 'meios_da_pessoa.dart';
@@ -110,18 +111,24 @@ class TelaPessoas extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              for (final pessoa in ordenadas)
-                _CartaoDaPessoa(
-                  pessoa: pessoa,
-                  devendo: devendo(pessoa.id),
-                  atrasada: atrasada(pessoa.id),
-                  cartoes: (ref.watch(cartoesProvider).value ?? const [])
-                      .where((c) => c.pessoaId == pessoa.id)
-                      .length,
-                  contas: (ref.watch(contasBancariasProvider).value ?? const [])
-                      .where((c) => c.pessoaId == pessoa.id)
-                      .length,
-                ),
+              EmColunas(
+                minimo: 320,
+                filhos: [
+                  for (final pessoa in ordenadas)
+                    _CartaoDaPessoa(
+                      pessoa: pessoa,
+                      devendo: devendo(pessoa.id),
+                      atrasada: atrasada(pessoa.id),
+                      cartoes: (ref.watch(cartoesProvider).value ?? const [])
+                          .where((c) => c.pessoaId == pessoa.id)
+                          .length,
+                      contas:
+                          (ref.watch(contasBancariasProvider).value ?? const [])
+                              .where((c) => c.pessoaId == pessoa.id)
+                              .length,
+                    ),
+                ],
+              ),
             ],
           );
         },

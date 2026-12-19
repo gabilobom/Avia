@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
 import '../../dominio/mensagens.dart';
+import 'larguras.dart';
 
 class SeletorDeMes extends ConsumerWidget {
   const SeletorDeMes({super.key});
@@ -27,7 +28,8 @@ class SeletorDeMes extends ConsumerWidget {
     final hoje = ref.watch(hojeProvider);
     final ehAtual = mes.year == hoje.year && mes.month == hoje.month;
     final controle = ref.read(mesProvider.notifier);
-    return Column(
+    final seletor = Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
@@ -61,6 +63,12 @@ class SeletorDeMes extends ConsumerWidget {
             child: const Text('Voltar para o mês atual'),
           ),
       ],
+    );
+    if (!telaLarga(context)) return seletor;
+    // Esticado, as setas iam parar cada uma numa ponta da tela.
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SizedBox(width: 320, child: seletor),
     );
   }
 }

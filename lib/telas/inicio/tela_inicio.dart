@@ -14,6 +14,7 @@ import '../boletos/item_boleto.dart';
 import '../busca/tela_busca.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/componentes.dart';
+import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/selecao.dart';
 import 'alertas.dart';
@@ -40,7 +41,8 @@ class TelaInicio extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
-        title: const LogoAvia(),
+        // Com o menu lateral a logo já está lá.
+        title: telaLarga(context) ? const Text('Início') : const LogoAvia(),
         actions: [
           const BotaoDeVisibilidade(),
           IconButton(
@@ -81,11 +83,19 @@ class TelaInicio extends ConsumerWidget {
             // O mês e a pessoa ficam fora das páginas: valem para as duas.
             return Column(
               children: [
-                const SeletorDeMes(),
-                const FiltroDePessoasDoInicio(),
+                if (telaLarga(context))
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(width: 320, child: SeletorDeMes()),
+                      Expanded(child: FiltroDePessoasDoInicio()),
+                    ],
+                  )
+                else ...const [SeletorDeMes(), FiltroDePessoasDoInicio()],
                 Expanded(
                   child: _Paginas(
                     meios: ListView(
+                      primary: false,
                       padding: const EdgeInsets.only(bottom: 96),
                       children: [MeiosDoInicio(mes: mes)],
                     ),
@@ -216,6 +226,20 @@ class _PaginasState extends State<_Paginas> {
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     const nomes = ['Painel do mês', 'Cartões, contas e investimentos'];
+    return LayoutBuilder(
+      builder: (context, limites) => limites.maxWidth >= larguraDeDuasColunas
+          // Cabem as duas: nada fica escondido atrás de um deslize.
+          ? Row(
+              children: [
+                Expanded(flex: 8, child: widget.painel),
+                Expanded(flex: 5, child: widget.meios),
+              ],
+            )
+          : _deslizando(cores, nomes),
+    );
+  }
+
+  Widget _deslizando(ColorScheme cores, List<String> nomes) {
     return Column(
       children: [
         Expanded(
@@ -293,134 +317,144 @@ class _Totais extends StatelessWidget {
         '${mostrarCentavos(resumo.recebidoNoMes)} já recebidos',
     ];
     final notaAReceber = notas.isEmpty ? null : notas.join(' · ');
-    return Container(
-      margin: const EdgeInsets.all(16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: cores.primary,
-        borderRadius: BorderRadius.circular(raioGrande),
-      ),
-      child: Column(
-        spacing: 12,
-        children: [
-          _Total(
-            aoToque: () => abrirTela(context, const TelaAReceberDoMes()),
-            rotulo: 'A receber no mês',
-            valor: mostrarCentavos(resumo.aReceberNoMes),
-            nota: notaAReceber,
-            fundo: cores.tertiary,
-            cor: cores.onTertiary,
+    final aReceber = _Total(
+      aoToque: () => abrirTela(context, const TelaAReceberDoMes()),
+      rotulo: 'A receber no mês',
+      valor: mostrarCentavos(resumo.aReceberNoMes),
+      nota: notaAReceber,
+      fundo: cores.tertiary,
+      cor: cores.onTertiary,
+    );
+    return LayoutBuilder(
+      builder: (context, limites) {
+        final lado = limites.maxWidth >= 600;
+        return Container(
+          margin: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: cores.primary,
+            borderRadius: BorderRadius.circular(raioGrande),
           ),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 12,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: _Total(
-                    aoToque: () => abrirTela(context, const TelaAPagarDoMes()),
-                    rotulo: 'A pagar no mês',
-                    valor: mostrarCentavos(resumo.totalDoMes),
-                    nota: semValor == 0
-                        ? null
-                        : '$semValor sem valor informado',
-                    fundo: suave,
-                    cor: cores.onPrimary,
-                  ),
+          child: Column(
+            spacing: 12,
+            children: [
+              if (!lado) aReceber,
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 12,
+                  children: [
+                    if (lado) Expanded(flex: 3, child: aReceber),
+                    Expanded(
+                      flex: 3,
+                      child: _Total(
+                        aoToque: () =>
+                            abrirTela(context, const TelaAPagarDoMes()),
+                        rotulo: 'A pagar no mês',
+                        valor: mostrarCentavos(resumo.totalDoMes),
+                        nota: semValor == 0
+                            ? null
+                            : '$semValor sem valor informado',
+                        fundo: suave,
+                        cor: cores.onPrimary,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: _Total(
+                        rotulo: 'Em atraso',
+                        // Em atraso chama atenção pelo fundo, não por uma cor de
+                        // letra fixa: assim segue a paleta escolhida e continua
+                        // legível no claro e no escuro.
+                        fundoDeAlerta: resumo.atrasadas > 0,
+                        // Com a unidade: ao lado de dois valores em reais, um
+                        // "2" sozinho lê como R$ 2.
+                        valor: switch (resumo.atrasadas) {
+                          0 => 'Nenhuma',
+                          1 => '1 conta',
+                          final n => '$n contas',
+                        },
+                        fundo: suave,
+                        cor: cores.onPrimary,
+                      ),
+                    ),
+                  ],
                 ),
-                Expanded(
-                  flex: 2,
-                  child: _Total(
-                    rotulo: 'Em atraso',
-                    // Em atraso chama atenção pelo fundo, não por uma cor de
-                    // letra fixa: assim segue a paleta escolhida e continua
-                    // legível no claro e no escuro.
-                    fundoDeAlerta: resumo.atrasadas > 0,
-                    // Com a unidade: ao lado de dois valores em reais, um
-                    // "2" sozinho lê como R$ 2.
-                    valor: switch (resumo.atrasadas) {
-                      0 => 'Nenhuma',
-                      1 => '1 conta',
-                      final n => '$n contas',
-                    },
-                    fundo: suave,
-                    cor: cores.onPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (saldo != null)
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: negativo ? cores.errorContainer : suave,
-                borderRadius: BorderRadius.circular(raioCartao),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => abrirTela(context, const TelaSobraDoMes()),
-                borderRadius: BorderRadius.circular(raioCartao),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
+              if (saldo != null)
+                Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: negativo ? cores.errorContainer : suave,
+                    borderRadius: BorderRadius.circular(raioCartao),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    spacing: 12,
-                    children: [
-                      Row(
-                        spacing: 8,
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => abrirTela(context, const TelaSobraDoMes()),
+                    borderRadius: BorderRadius.circular(raioCartao),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        spacing: 12,
                         children: [
-                          Icon(
-                            negativo ? Icons.trending_down : Icons.trending_up,
-                            size: 18,
-                            color: negativo
-                                ? cores.onErrorContainer
-                                : cores.onPrimary,
+                          Row(
+                            spacing: 8,
+                            children: [
+                              Icon(
+                                negativo
+                                    ? Icons.trending_down
+                                    : Icons.trending_up,
+                                size: 18,
+                                color: negativo
+                                    ? cores.onErrorContainer
+                                    : cores.onPrimary,
+                              ),
+                              Text(
+                                'Sobra do mês',
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(
+                                      color: negativo
+                                          ? cores.onErrorContainer
+                                          : cores.onPrimary,
+                                    ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'Sobra do mês',
-                            style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(
-                                  color: negativo
-                                      ? cores.onErrorContainer
-                                      : cores.onPrimary,
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  textoSaldo,
+                                  style: Theme.of(context).textTheme.titleMedium
+                                      ?.copyWith(
+                                        color: negativo
+                                            ? cores.onErrorContainer
+                                            : cores.onPrimary,
+                                      ),
                                 ),
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: cores.onPrimary,
                           ),
                         ],
                       ),
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              textoSaldo,
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    color: negativo
-                                        ? cores.onErrorContainer
-                                        : cores.onPrimary,
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: cores.onPrimary,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

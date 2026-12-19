@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ajustes/tela_chaves.dart';
 import '../comum/componentes.dart';
+import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import '../grupos/tela_grupos.dart';
 import 'tela_pessoas.dart';
@@ -23,8 +24,10 @@ class TelaPessoasEGrupos extends StatelessWidget {
           ),
           const MenuDaConta(),
         ],
-        bottom: const TabBar(
-          tabs: [
+        bottom: TabBar(
+          isScrollable: telaLarga(context),
+          tabAlignment: telaLarga(context) ? TabAlignment.start : null,
+          tabs: const [
             Tab(icon: Icon(Icons.people), text: 'Pessoas'),
             Tab(icon: Icon(Icons.luggage), text: 'Grupos'),
           ],

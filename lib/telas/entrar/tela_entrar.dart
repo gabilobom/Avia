@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/provedores.dart';
 import '../../servicos/autenticacao.dart';
 import '../comum/componentes.dart';
+import '../comum/larguras.dart';
 
 class TelaEntrar extends ConsumerStatefulWidget {
   const TelaEntrar({super.key});
@@ -46,52 +47,57 @@ class _TelaEntrarState extends ConsumerState<TelaEntrar> {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 16,
-                  children: [
-                    const LogoAvia(altura: 88),
-                    Text(
-                      'Entrar na sua conta',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.headlineSmall,
-                    ),
-                    const Text(
-                      'Boletos e cobranças sempre em dia.',
-                      textAlign: TextAlign.center,
-                    ),
-                    FilledButton.icon(
-                      onPressed: _entrando ? null : _entrar,
-                      icon: _entrando
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.account_circle),
-                      label: const Text('Continuar com Google'),
-                    ),
-                    if (_erro != null)
+            child: LarguraMaxima(
+              440,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: 16,
+                    children: [
+                      const LogoAvia(altura: 88),
                       Text(
-                        _erro!,
+                        'Entrar na sua conta',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: tema.colorScheme.error),
+                        style: tema.textTheme.headlineSmall,
                       ),
-                    Text(
-                      'Seus boletos e cobranças ficam somente neste celular. '
-                      'O login registra seu nome e e-mail.',
-                      textAlign: TextAlign.center,
-                      style: tema.textTheme.bodySmall,
-                    ),
-                    if (versao.isNotEmpty)
+                      const Text(
+                        'Boletos e cobranças sempre em dia.',
+                        textAlign: TextAlign.center,
+                      ),
+                      FilledButton.icon(
+                        onPressed: _entrando ? null : _entrar,
+                        icon: _entrando
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.account_circle),
+                        label: const Text('Continuar com Google'),
+                      ),
+                      if (_erro != null)
+                        Text(
+                          _erro!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: tema.colorScheme.error),
+                        ),
                       Text(
-                        'Avia! v$versao',
+                        'Seus boletos e cobranças ficam somente neste celular. '
+                        'O login registra seu nome e e-mail.',
                         textAlign: TextAlign.center,
-                        style: tema.textTheme.labelSmall,
+                        style: tema.textTheme.bodySmall,
                       ),
-                  ],
+                      if (versao.isNotEmpty)
+                        Text(
+                          'Avia! v$versao',
+                          textAlign: TextAlign.center,
+                          style: tema.textTheme.labelSmall,
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),

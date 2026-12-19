@@ -305,7 +305,7 @@ Daqui em diante, apenas correções.
 - Cartão: dia de fechamento e vencimento em Ajustes; os formulários sugerem a data da fatura.
 - Painel lista quem está devendo com atraso, com botão para cobrar.
 - Grupos: gasto pago por outra pessoa e acerto com o menor número de transferências.
-- Widget na tela inicial com o que vence hoje; com o bloqueio ligado, mostra só quantidades.
+- Widget na tela inicial com o que vence hoje; com o bloqueio ligado, mostra só quantidades. O botão "+ Gasto" abre direto o formulário de compra (`avia://gasto`), depois do desbloqueio. Ajustes > "Widget na tela inicial" pede ao Android para fixá-lo; se a tela inicial não aceitar o pedido, ensina o caminho manual.
 - Duplicar boleto (para o mês seguinte) e compra.
 - No dia 1, o aviso traz o resumo do mês.
 - Banco na versão 6; backups das versões 4 e 5 continuam aceitos.
@@ -702,3 +702,11 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   vale o que já foi baixado; sem índice nenhum, nada rende.
 - IPCA de mês ainda não publicado conta como zero até sair. O rendimento para no
   vencimento. É sempre bruto e aparece marcado como estimativa.
+- Telas largas (`telas/comum/larguras.dart`): a partir de 700 px de largura e
+  480 de altura o menu vai para o lado, e a partir de 1100 px mostra os nomes.
+  Início e Finanças usam duas colunas quando cabem 860 px. `abrirTela` abre um
+  painel central nessas telas e tela cheia no celular. Celular não muda.
+- Filtro de pessoa do Início: entradas, orçamento e o que devo a outras pessoas
+  são só meus e só contam em "Todos" e "Eu" (`inicioMeIncluiProvider`).
+- Foto ou PDF pode ser anexado já na conta nova; fica na memória e só vai para o
+  banco ao salvar. Anexos continuam fora da nuvem.

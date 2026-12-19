@@ -325,6 +325,7 @@ class _TelaContasState extends ConsumerState<TelaContas> {
         child: _calendario
             ? const CalendarioDoMes()
             : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (!_todosOsMeses) const SeletorDeMes(),
                   SizedBox(

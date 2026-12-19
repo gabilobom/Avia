@@ -7,6 +7,7 @@ import '../boletos/formulario_boleto.dart';
 import '../captura/tela_leitor.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../comum/componentes.dart';
+import '../comum/larguras.dart';
 import '../financas/formulario_entrada.dart';
 import '../financas/reservas.dart';
 import '../grupos/formulario_gasto.dart';
@@ -16,6 +17,19 @@ import '../investimentos/formulario_investimento.dart';
 import 'formulario_transferencia.dart';
 
 void abrirNovaConta(BuildContext context) {
+  if (telaLarga(context)) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => Dialog(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 24, 12, 12),
+          child: _Adicionar(origem: context),
+        ),
+      ),
+    );
+    return;
+  }
   showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,

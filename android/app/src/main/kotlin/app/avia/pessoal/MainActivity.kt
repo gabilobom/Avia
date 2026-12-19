@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.app.NotificationManager
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.WindowManager
@@ -19,6 +20,15 @@ import kotlin.concurrent.thread
 private const val MAXIMO_DE_PAGINAS = 10
 
 class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Reabrir pelos apps recentes repete o toque antigo no "+ Gasto".
+        val doHistorico = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (intent.data?.scheme == "avia" && (doHistorico || savedInstanceState != null)) {
+            intent = Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+        }
+        super.onCreate(savedInstanceState)
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "avia/aparelho")

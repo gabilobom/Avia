@@ -173,6 +173,17 @@ ThemeData temaAvia(Brightness brilho, [Color? semente]) {
         ),
       ),
     ),
+    navigationRailTheme: NavigationRailThemeData(
+      indicatorColor: cores.primary,
+      selectedIconTheme: IconThemeData(color: cores.onPrimary),
+      unselectedIconTheme: IconThemeData(color: cores.onSurfaceVariant),
+      selectedLabelTextStyle: textos.labelLarge?.copyWith(
+        color: cores.onSurface,
+      ),
+      unselectedLabelTextStyle: textos.labelLarge?.copyWith(
+        color: cores.onSurfaceVariant,
+      ),
+    ),
     chipTheme: ChipThemeData(
       backgroundColor: cores.secondaryContainer,
       selectedColor: cores.primary,

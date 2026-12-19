@@ -16,6 +16,7 @@ import '../../dominio/financeiro.dart';
 import '../../dominio/mensagens.dart';
 import '../ajustes/tela_categorias.dart';
 import '../comum/componentes.dart';
+import '../comum/larguras.dart';
 import '../comum/menu_da_conta.dart';
 import '../comum/seletor_de_mes.dart';
 import 'formulario_entrada.dart';
@@ -124,183 +125,212 @@ class TelaFinancas extends ConsumerWidget {
       ),
     );
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
-      children: [
-        const SeletorDeMes(),
-        _FiltroDePessoa(dados: dados, mes: mes),
-        _Resumo(financas: f, mes: mes),
-        // Logo abaixo da sobra: limite estourado é o que pede decisão agora.
-        DestaqueDoOrcamento(orcamentosEstourados(dados, mes)),
-        if (orcamento.isNotEmpty)
-          cartao(
-            'Orçamento do mês',
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                for (final uso in orcamento)
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: 4,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(uso.categoria)),
-                          Text(
-                            '${mostrarCentavos(uso.gasto)} de '
-                            '${mostrarCentavos(uso.limite)}',
-                          ),
-                        ],
-                      ),
-                      LinearProgressIndicator(
-                        value: uso.proporcao.clamp(0, 1),
-                        minHeight: 10,
-                        borderRadius: BorderRadius.circular(raioBarra),
-                        color: uso.proporcao >= 1
-                            ? Theme.of(context).colorScheme.error
-                            : uso.proporcao >= 0.8
-                            ? atencaoDe(Theme.of(context)).fundo
-                            : Theme.of(context).colorScheme.tertiary,
-                      ),
-                    ],
-                  ),
-              ],
-            ),
-          ),
-        const CartaoDeReservas(),
-        const _Secao('Ao longo dos meses'),
-        // Os três gráficos num cartão só, com uma aba cada: empilhados, eram
-        // três molduras iguais seguidas e ninguém olhava a terceira.
-        _Graficos(
-          abas: [
-            (
-              'Entradas e saídas',
-              GraficoEntradasSaidas(
-                meses: [
-                  for (final (i, m) in historico.indexed)
-                    (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
-                ],
-              ),
-            ),
-            (
-              'Para onde foi',
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  GraficoPizza(
-                    fatias: [for (final c in categorias) (c.key, c.value)],
-                    cores: {
-                      for (final c in dados.categorias)
-                        if (c.cor case final cor?) c.nome: Color(cor),
-                    },
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: () =>
-                          abrirTela(context, const TelaCategorias()),
-                      icon: const Icon(Icons.label),
-                      label: const Text('Categorias, cores e orçamento'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            (
-              'Sobra',
-              GraficoLinha(
-                pontos: [
-                  for (final (i, m) in historico.indexed)
-                    (rotulo(m), porMes[i].saldoPrevisto),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const _Secao('Detalhes'),
-        _Fechamento(dados: dados, mes: mes, financas: f),
-        Card(
-          margin: const EdgeInsets.symmetric(vertical: 6),
-          clipBehavior: Clip.antiAlias,
-          child: ExpansionTile(
-            shape: const Border(),
-            leading: const Icon(Icons.table_rows),
-            title: Text('Números do mês', style: textos.titleLarge),
-            subtitle: const Text('Sobra, cartão e boletos conferidos'),
-            childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
+    final decisoes = <Widget>[
+      _FiltroDePessoa(dados: dados, mes: mes),
+      _Resumo(financas: f, mes: mes),
+      // Logo abaixo da sobra: limite estourado é o que pede decisão agora.
+      DestaqueDoOrcamento(orcamentosEstourados(dados, mes)),
+      if (orcamento.isNotEmpty)
+        cartao(
+          'Orçamento do mês',
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
             children: [
-              _Quadro('Sobra do mês', [
-                ('Entradas', f.entradas),
-                ('Meus boletos', -f.meusBoletos),
-                ('Minha parte do cartão', -f.minhaParteNoCartao),
-                if (f.minhaParteNosRateios != 0)
-                  ('Minha parte dos rateios', -f.minhaParteNosRateios),
-                ('Sobra', f.saldoPrevisto),
-                // Retirada de reserva não é entrada: ela só desfaz o que
-                // tinha sido guardado, então não entra na sobra livre.
-                if (f.guardado > 0) ...[
-                  ('Guardado em reservas', -f.guardado),
-                  ('Sobra livre', f.sobraLivre),
-                ] else if (f.guardado < 0)
-                  ('Retirado de reservas', -f.guardado),
-              ]),
-              _Quadro('Já aconteceu', [
-                ('Entradas recebidas', f.entradasRecebidas),
-                ('Recebido de cobranças', f.recebidoNoMes),
-                ('Boletos pagos', -f.boletosPagos),
-                ('Faturas pagas', -f.faturaPaga),
-                ('Saldo realizado', f.saldoRealizado),
-              ]),
-              _Quadro('Cartão', [
-                ('Total da fatura', f.fatura),
-                ('Minha parte', f.minhaParteNoCartao),
-                if (f.faturaPaga != 0) ('Já paga', f.faturaPaga),
-                ('Será reembolsado', f.reembolsavelDoCartao),
-                ('Falta receber deste mês', f.aReceber),
-                ('Recebido neste mês', f.recebidoNoMes),
-              ]),
-              _Quadro('Boletos', [
-                ('Meus, pagos', f.boletosPagos),
-                ('Meus, pendentes', f.boletosPendentes),
-                ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
-              ]),
-              if (f.comprasSemCartao != 0)
-                _Quadro('Compras e rateios sem cartão', [
-                  ('Total', f.comprasSemCartao),
-                  ('Será reembolsado', f.reembolsavelSemCartao),
-                  ('Minha parte', f.minhaParteNosRateios),
-                ]),
+              for (final uso in orcamento)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 4,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(uso.categoria)),
+                        Text(
+                          '${mostrarCentavos(uso.gasto)} de '
+                          '${mostrarCentavos(uso.limite)}',
+                        ),
+                      ],
+                    ),
+                    LinearProgressIndicator(
+                      value: uso.proporcao.clamp(0, 1),
+                      minHeight: 10,
+                      borderRadius: BorderRadius.circular(raioBarra),
+                      color: uso.proporcao >= 1
+                          ? Theme.of(context).colorScheme.error
+                          : uso.proporcao >= 0.8
+                          ? atencaoDe(Theme.of(context)).fundo
+                          : Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ],
+                ),
             ],
           ),
         ),
-        if (doMes.isNotEmpty)
-          cartao(
-            'Entradas do mês',
-            Column(
-              children: [
-                for (final Entrada entrada in doMes)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(entrada.descricao),
-                    subtitle: Text(
-                      '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
-                      '${entrada.repetir || entrada.serieId != null ? ' · todo mês' : ''}',
-                    ),
-                    trailing: Text(mostrarCentavos(entrada.valor)),
-                    onTap: () =>
-                        abrirTela(context, FormularioEntrada(entrada: entrada)),
-                  ),
+      const CartaoDeReservas(),
+    ];
+    final comparacoes = <Widget>[
+      const _Secao('Ao longo dos meses'),
+      // Os três gráficos num cartão só, com uma aba cada: empilhados, eram
+      // três molduras iguais seguidas e ninguém olhava a terceira.
+      _Graficos(
+        abas: [
+          (
+            'Entradas e saídas',
+            GraficoEntradasSaidas(
+              meses: [
+                for (final (i, m) in historico.indexed)
+                  (rotulo(m), porMes[i].entradas, porMes[i].meusGastos),
               ],
             ),
           ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => _exportar(context, dados, mes),
-          icon: const Icon(Icons.table_view),
-          label: const Text('Exportar planilha do mês'),
+          (
+            'Para onde foi',
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                GraficoPizza(
+                  fatias: [for (final c in categorias) (c.key, c.value)],
+                  cores: {
+                    for (final c in dados.categorias)
+                      if (c.cor case final cor?) c.nome: Color(cor),
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => abrirTela(context, const TelaCategorias()),
+                    icon: const Icon(Icons.label),
+                    label: const Text('Categorias, cores e orçamento'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          (
+            'Sobra',
+            GraficoLinha(
+              pontos: [
+                for (final (i, m) in historico.indexed)
+                  (rotulo(m), porMes[i].saldoPrevisto),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const _Secao('Detalhes'),
+      _Fechamento(dados: dados, mes: mes, financas: f),
+      Card(
+        margin: const EdgeInsets.symmetric(vertical: 6),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          shape: const Border(),
+          leading: const Icon(Icons.table_rows),
+          title: Text('Números do mês', style: textos.titleLarge),
+          subtitle: const Text('Sobra, cartão e boletos conferidos'),
+          childrenPadding: const EdgeInsets.symmetric(horizontal: 8),
+          children: [
+            _Quadro('Sobra do mês', [
+              ('Entradas', f.entradas),
+              ('Meus boletos', -f.meusBoletos),
+              ('Minha parte do cartão', -f.minhaParteNoCartao),
+              if (f.minhaParteNosRateios != 0)
+                ('Minha parte dos rateios', -f.minhaParteNosRateios),
+              ('Sobra', f.saldoPrevisto),
+              // Retirada de reserva não é entrada: ela só desfaz o que
+              // tinha sido guardado, então não entra na sobra livre.
+              if (f.guardado > 0) ...[
+                ('Guardado em reservas', -f.guardado),
+                ('Sobra livre', f.sobraLivre),
+              ] else if (f.guardado < 0)
+                ('Retirado de reservas', -f.guardado),
+            ]),
+            _Quadro('Já aconteceu', [
+              ('Entradas recebidas', f.entradasRecebidas),
+              ('Recebido de cobranças', f.recebidoNoMes),
+              ('Boletos pagos', -f.boletosPagos),
+              ('Faturas pagas', -f.faturaPaga),
+              ('Saldo realizado', f.saldoRealizado),
+            ]),
+            _Quadro('Cartão', [
+              ('Total da fatura', f.fatura),
+              ('Minha parte', f.minhaParteNoCartao),
+              if (f.faturaPaga != 0) ('Já paga', f.faturaPaga),
+              ('Será reembolsado', f.reembolsavelDoCartao),
+              ('Falta receber deste mês', f.aReceber),
+              ('Recebido neste mês', f.recebidoNoMes),
+            ]),
+            _Quadro('Boletos', [
+              ('Meus, pagos', f.boletosPagos),
+              ('Meus, pendentes', f.boletosPendentes),
+              ('Da família (fora dos meus gastos)', f.boletosDaFamilia),
+            ]),
+            if (f.comprasSemCartao != 0)
+              _Quadro('Compras e rateios sem cartão', [
+                ('Total', f.comprasSemCartao),
+                ('Será reembolsado', f.reembolsavelSemCartao),
+                ('Minha parte', f.minhaParteNosRateios),
+              ]),
+          ],
         ),
-      ],
+      ),
+    ];
+    final entradas = <Widget>[
+      if (doMes.isNotEmpty)
+        cartao(
+          'Entradas do mês',
+          Column(
+            children: [
+              for (final Entrada entrada in doMes)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(entrada.descricao),
+                  subtitle: Text(
+                    '${entrada.tipo.rotulo} · ${formatarData(entrada.data)}'
+                    '${entrada.repetir || entrada.serieId != null ? ' · todo mês' : ''}',
+                  ),
+                  trailing: Text(mostrarCentavos(entrada.valor)),
+                  onTap: () =>
+                      abrirTela(context, FormularioEntrada(entrada: entrada)),
+                ),
+            ],
+          ),
+        ),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(
+        onPressed: () => _exportar(context, dados, mes),
+        icon: const Icon(Icons.table_view),
+        label: const Text('Exportar planilha do mês'),
+      ),
+    ];
+    return LayoutBuilder(
+      builder: (_, limites) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        children: [
+          const SeletorDeMes(),
+          if (limites.maxWidth >= larguraDeDuasColunas)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 20,
+              children: [
+                for (final coluna in [
+                  [...decisoes, ...entradas],
+                  comparacoes,
+                ])
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: coluna,
+                    ),
+                  ),
+              ],
+            )
+          else ...[
+            ...decisoes,
+            ...comparacoes,
+            ...entradas,
+          ],
+        ],
+      ),
     );
   }
 }

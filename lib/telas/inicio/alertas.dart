@@ -9,6 +9,8 @@ import '../../dados/banco.dart';
 import '../ajustes/tela_categorias.dart';
 import '../cobrancas/envio_cobranca.dart';
 import '../comum/componentes.dart';
+import 'meios_do_inicio.dart';
+import 'resumo_do_inicio.dart';
 
 const limiteDeAlerta = 0.8;
 
@@ -19,8 +21,14 @@ class AlertasDoPainel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final hoje = ref.watch(hojeProvider);
     final dados = ref.watch(dadosFinanceirosProvider);
-    final cobrancas = ref.watch(cobrancasProvider).value ?? const [];
-    final estourando = dados == null
+    final cobrancas = cobrancasDaPessoa(
+      ref.watch(cobrancasProvider).value ?? const [],
+      // Em "Eu" também valem todos: quem me deve é assunto meu.
+      ref.watch(inicioMeIncluiProvider)
+          ? null
+          : ref.watch(pessoaDoInicioProvider),
+    );
+    final estourando = dados == null || !ref.watch(inicioMeIncluiProvider)
         ? const <UsoDoOrcamento>[]
         : usoDoOrcamento(
             dados,

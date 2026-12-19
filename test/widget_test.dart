@@ -14,6 +14,7 @@ import 'package:avia/servicos/widget_da_tela.dart';
 import 'package:avia/app/provedores.dart';
 import 'package:avia/app/rotina.dart';
 import 'package:avia/core/datas.dart';
+import 'package:avia/telas/cobrancas/formulario_compra.dart';
 import 'package:avia/telas/pessoas/meios_da_pessoa.dart';
 import 'package:avia/telas/comum/valores.dart';
 import 'package:avia/dominio/avisos.dart';
@@ -126,6 +127,20 @@ class AvisosFalsos implements Avisos {
 }
 
 class WidgetFalso implements WidgetDaTela {
+  final gastos = StreamController<void>.broadcast();
+
+  @override
+  Stream<void> get pedidosDeGasto => gastos.stream;
+
+  var aceitaFixar = true;
+  var pedidosDeFixar = 0;
+
+  @override
+  Future<bool> fixar() async {
+    pedidosDeFixar++;
+    return aceitaFixar;
+  }
+
   String? titulo;
 
   @override
@@ -658,6 +673,39 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('minhas entradas não aparecem como de outra pessoa', (
+    tester,
+  ) async {
+    await banco
+        .into(banco.pessoas)
+        .insert(PessoasCompanion.insert(nome: 'Ana'));
+    await Repositorio(banco).salvarEntrada(
+      descricao: 'Salário',
+      valor: 350000,
+      data: somenteDia(DateTime.now()),
+    );
+    await abrir(tester);
+    expect(find.textContaining('de salário e entradas'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Ana'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('de salário e entradas'), findsNothing);
+    expect(find.textContaining('3.500,00'), findsNothing);
+    // A tela de detalhe usa o mesmo recorte do número.
+    await tester.tap(find.text('A receber no mês'));
+    await tester.pumpAndSettle();
+    expect(find.text('Nada a receber neste mês.'), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    for (final meu in ['Eu', 'Todos']) {
+      await tester.tap(find.widgetWithText(ChoiceChip, meu));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('de salário e entradas'), findsOneWidget);
+    }
+    await fechar(tester);
+  });
+
   testWidgets('início mostra cartões e contas e filtra por pessoa', (
     tester,
   ) async {
@@ -908,6 +956,75 @@ void main() {
     expect((await banco.select(banco.boletos).getSingle()).pagoEm, isNotNull);
     expect(find.text('Luz marcado como pago'), findsOneWidget);
     expect(widgetFalso.titulo, 'Nada vence hoje');
+
+    await fechar(tester);
+  });
+
+  testWidgets('"+ Gasto" do widget abre uma compra só, já com o cartão', (
+    tester,
+  ) async {
+    await Repositorio(banco).salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Nubank',
+        fechamento: 5,
+        vencimento: 12,
+      ),
+    );
+    await abrir(tester);
+
+    widgetFalso.gastos.add(null);
+    await tester.pumpAndSettle();
+    widgetFalso.gastos.add(null);
+    await tester.pumpAndSettle();
+    expect(find.byType(FormularioCompra, skipOffstage: false), findsOneWidget);
+
+    await tester.enterText(campo('O que foi comprado'), 'Café');
+    await tester.enterText(campo('Valor total'), '12,50');
+    await tocarEm(tester, find.text('Salvar'));
+    final compra = (await banco.select(banco.compras).get()).single;
+    expect(compra.valorTotal, 1250);
+    expect(compra.cartaoId, isNotNull);
+    expect(find.byType(FormularioCompra), findsNothing);
+
+    // Depois de fechar, o botão volta a funcionar.
+    widgetFalso.gastos.add(null);
+    await tester.pumpAndSettle();
+    expect(find.byType(FormularioCompra), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('"+ Gasto" do widget respeita o bloqueio', (tester) async {
+    SharedPreferences.setMockInitialValues({'bloqueio': true});
+    bloqueio.aceitar = false;
+    await abrir(tester);
+
+    widgetFalso.gastos.add(null);
+    await tester.pumpAndSettle();
+    expect(find.text('Desbloquear'), findsOneWidget);
+    expect(find.byType(FormularioCompra), findsNothing);
+
+    bloqueio.aceitar = true;
+    await tester.tap(find.text('Desbloquear'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FormularioCompra), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('Ajustes põe o widget na tela inicial ou ensina o caminho', (
+    tester,
+  ) async {
+    await abrir(tester);
+    await abrirAjustes(tester);
+
+    await tocarEm(tester, find.text('Widget na tela inicial'));
+    expect(widgetFalso.pedidosDeFixar, 1);
+    expect(find.textContaining('Segure o dedo'), findsNothing);
+
+    widgetFalso.aceitaFixar = false;
+    await tocarEm(tester, find.text('Widget na tela inicial'));
+    expect(find.textContaining('Segure o dedo'), findsOneWidget);
 
     await fechar(tester);
   });

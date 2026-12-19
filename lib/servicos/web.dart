@@ -85,6 +85,12 @@ class CompartilhadosDaWeb implements Compartilhados {
 
 class WidgetDaWeb implements WidgetDaTela {
   @override
+  Stream<void> get pedidosDeGasto => const Stream.empty();
+
+  @override
+  Future<bool> fixar() async => false;
+
+  @override
   Future<void> atualizar({
     required String titulo,
     required String detalhe,

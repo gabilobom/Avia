@@ -15,6 +15,15 @@ typedef ResumoDoInicio = ({
   List<CobrancaDetalhada> cobrancas,
 });
 
+/// Se o recorte do Início me inclui: "Todos" ou "Eu". Entradas, orçamento e o
+/// que devo a outras pessoas são só meus e não podem aparecer como se fossem
+/// de quem está escolhido.
+final inicioMeIncluiProvider = Provider<bool>((ref) {
+  final escolhida = ref.watch(pessoaDoInicioProvider);
+  final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
+  return escolhida == null || pessoas.any((p) => p.id == escolhida && p.ehEu);
+});
+
 /// O resumo que o Início mostra, já com o filtro de pessoa e o mês escolhido.
 /// Fica num provedor para que as telas de detalhe de cada total vejam
 /// exatamente os mesmos itens que formaram o número, e se atualizem junto
@@ -33,6 +42,7 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
   );
   final entradas = ref.watch(entradasProvider).value ?? const <Entrada>[];
   final compartilhadas = ref.watch(parcelasRecebidasProvider).value ?? const [];
+  final meInclui = ref.watch(inicioMeIncluiProvider);
   final hoje = ref.watch(hojeProvider);
   final mes = ref.watch(mesProvider);
 
@@ -53,8 +63,8 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
         cobrancas: c,
         hoje: hoje,
         mes: mes,
-        entradas: entradas,
-        compartilhadas: compartilhadas,
+        entradas: meInclui ? entradas : const [],
+        compartilhadas: meInclui ? compartilhadas : const [],
       ),
     )),
     (AsyncError(:final error, :final stackTrace), _) ||
@@ -69,12 +79,8 @@ final resumoDoInicioProvider = Provider<AsyncValue<ResumoDoInicio>>((ref) {
 /// As finanças do mês escolhido, ou nulo quando o filtro está em outra
 /// pessoa: o app não sabe quanto ela recebe, então não há sobra a mostrar.
 final financasDoInicioProvider = Provider<Financas?>((ref) {
-  final pessoaFiltro = ref.watch(pessoaDoInicioProvider);
-  final pessoas = ref.watch(pessoasProvider).value ?? const <Pessoa>[];
-  final euFiltrado =
-      pessoaFiltro == null ||
-      pessoas.any((p) => p.id == pessoaFiltro && p.ehEu);
+  final meInclui = ref.watch(inicioMeIncluiProvider);
   final dados = ref.watch(dadosFinanceirosProvider);
-  if (!euFiltrado || dados == null) return null;
+  if (!meInclui || dados == null) return null;
   return financasDoMes(dados, ref.watch(mesProvider));
 });

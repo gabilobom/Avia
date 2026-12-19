@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../telas/inicio/tela_inicio.dart';
 import '../servicos/compartilhados.dart';
+import '../telas/cobrancas/formulario_compra.dart';
 import '../telas/contas/nova_conta.dart';
 import '../telas/pessoas/tela_pessoas_e_grupos.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
@@ -14,6 +16,7 @@ import '../telas/importar/abrir_recebido.dart';
 import '../telas/avisos/adiar_aviso.dart';
 import '../telas/comum/campo_conta.dart';
 import '../telas/comum/componentes.dart';
+import '../telas/comum/larguras.dart';
 import '../telas/contas/tela_contas.dart';
 import '../telas/entrar/tela_entrar.dart';
 import '../telas/entrar/tela_sem_convite.dart';
@@ -41,7 +44,17 @@ class AviaApp extends ConsumerWidget {
         _semente(ref.watch(corDoTemaProvider)),
       ),
       themeMode: ref.watch(modoDoTemaProvider),
-      builder: (_, child) => GuardaDeBloqueio(child: child!),
+      // No computador, arrastar com o mouse também troca de página e rola.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        dragDevices: PointerDeviceKind.values.toSet(),
+      ),
+      builder: (context, child) {
+        final app = GuardaDeBloqueio(child: child!);
+        final sobra = MediaQuery.sizeOf(context).width - 480;
+        return telaLarga(context)
+            ? AvisosFlutuantes(margem: sobra / 2, child: app)
+            : app;
+      },
       home: const Entrada(),
     );
   }
@@ -95,8 +108,12 @@ class Principal extends ConsumerStatefulWidget {
 class _PrincipalState extends ConsumerState<Principal> {
   late final AppLifecycleListener _cicloDeVida;
   int _aba = 0;
+  // Mantém a aba como está quando a janela muda de tamanho.
+  final _conteudo = GlobalKey();
   StreamSubscription<ItemRecebido>? _recebidos;
   StreamSubscription<String>? _acoes;
+  StreamSubscription<void>? _gastos;
+  bool _gastoAberto = false;
   bool _enviandoAoDrive = false;
   Timer? _relogioDaNuvem;
 
@@ -160,6 +177,13 @@ class _PrincipalState extends ConsumerState<Principal> {
           (item) => unawaited(_quitarPeloAviso(item)),
           onError: (Object erro) => _registrar(erro),
         );
+    _gastos = ref
+        .read(widgetDaTelaProvider)
+        .pedidosDeGasto
+        .listen(
+          (_) => unawaited(_abrirGasto().catchError(_registrar)),
+          onError: (Object erro) => _registrar(erro),
+        );
     ref.listenManual(resumoDaTelaProvider, (_, resumo) {
       if (resumo == null) return;
       unawaited(
@@ -192,6 +216,22 @@ class _PrincipalState extends ConsumerState<Principal> {
             .catchError(_registrar),
       );
     }, fireImmediately: true);
+  }
+
+  /// "+ Gasto" do widget. Tocar de novo com o formulário aberto não empilha
+  /// outro por cima do que já está sendo preenchido.
+  Future<void> _abrirGasto() async {
+    if (_gastoAberto) return;
+    _gastoAberto = true;
+    try {
+      // O formulário já escolhe o cartão quando só existe um; com o app
+      // abrindo agora, a lista ainda não carregou.
+      await ref.read(cartoesProvider.future);
+      if (!mounted) return;
+      await abrirTela(context, const FormularioCompra());
+    } finally {
+      _gastoAberto = false;
+    }
   }
 
   Future<void> _copiarPixDoAviso(String item) async {
@@ -350,18 +390,44 @@ class _PrincipalState extends ConsumerState<Principal> {
     _relogioDaNuvem?.cancel();
     unawaited(_recebidos?.cancel());
     unawaited(_acoes?.cancel());
+    unawaited(_gastos?.cancel());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: switch (_aba) {
+    final conteudo = KeyedSubtree(
+      key: _conteudo,
+      child: switch (_aba) {
         0 => const TelaInicio(),
         1 => const TelaContas(),
         2 => const TelaFinancas(),
         _ => const TelaPessoasEGrupos(),
       },
+    );
+    if (telaLarga(context)) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _MenuLateral(
+              aba: _aba,
+              aoEscolher: (aba) => setState(() => _aba = aba),
+              aoAdicionar: () => abrirNovaConta(context),
+            ),
+            Expanded(
+              child: LarguraMaxima(
+                // Início e Finanças usam duas colunas; listas ficam mais
+                // estreitas, para o olho não atravessar a tela.
+                _aba == 0 || _aba == 2 ? 1280 : 1040,
+                child: conteudo,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return Scaffold(
+      body: conteudo,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _aba < 2 ? _aba : _aba + 1,
         onDestinationSelected: (destino) {
@@ -383,6 +449,83 @@ class _PrincipalState extends ConsumerState<Principal> {
           ),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Finanças'),
           NavigationDestination(icon: Icon(Icons.people), label: 'Pessoas'),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuLateral extends StatelessWidget {
+  const _MenuLateral({
+    required this.aba,
+    required this.aoEscolher,
+    required this.aoAdicionar,
+  });
+
+  final int aba;
+  final ValueChanged<int> aoEscolher;
+  final VoidCallback aoAdicionar;
+
+  @override
+  Widget build(BuildContext context) {
+    final cores = Theme.of(context).colorScheme;
+    final aberto = MediaQuery.sizeOf(context).width >= larguraDeNotebook;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: cores.surfaceContainer,
+        border: Border(right: BorderSide(color: cores.outlineVariant)),
+      ),
+      child: NavigationRail(
+        backgroundColor: Colors.transparent,
+        extended: aberto,
+        minWidth: 96,
+        minExtendedWidth: 224,
+        labelType: aberto ? null : NavigationRailLabelType.all,
+        selectedIndex: aba,
+        onDestinationSelected: aoEscolher,
+        leading: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Column(
+            spacing: 24,
+            children: [
+              LogoAvia(altura: aberto ? 48 : 32),
+              if (aberto)
+                SizedBox(
+                  width: 192,
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: aoAdicionar,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Adicionar'),
+                  ),
+                )
+              else
+                IconButton.filled(
+                  tooltip: 'Adicionar',
+                  iconSize: 28,
+                  onPressed: aoAdicionar,
+                  icon: const Icon(Icons.add),
+                ),
+            ],
+          ),
+        ),
+        destinations: const [
+          NavigationRailDestination(
+            icon: Icon(Icons.home),
+            label: Text('Início'),
+          ),
+          NavigationRailDestination(
+            icon: Icon(Icons.receipt_long),
+            label: Text('Movimentos'),
+          ),
+          NavigationRailDestination(
+            icon: Icon(Icons.bar_chart),
+            label: Text('Finanças'),
+          ),
+          NavigationRailDestination(
+            icon: Icon(Icons.people),
+            label: Text('Pessoas'),
+          ),
         ],
       ),
     );

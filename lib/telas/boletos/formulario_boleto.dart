@@ -146,6 +146,8 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     _preenchidoPeloCodigo = lido != null;
   }
 
+  List<AnexoEscolhido> _anexosNovos = const [];
+
   bool? _repetirEscolhido;
   Frequencia? _frequenciaEscolhida;
 
@@ -318,6 +320,14 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               tipo: TipoDeAnexo.documento,
               nome: inicial!.anexoNome ?? 'boleto.pdf',
               dados: dados,
+            );
+          }
+          for (final anexo in _anexosNovos) {
+            await repositorio.anexar(
+              boletoId: id,
+              tipo: anexo.tipo,
+              nome: anexo.nome,
+              dados: anexo.dados,
             );
           }
           await repositorio.gerarRecorrencias(hoje);
@@ -599,8 +609,15 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             icon: const Icon(Icons.credit_card),
             label: const Text('É no cartão: lançar como compra'),
           ),
+        if (_boleto case final boleto?)
+          SecaoDeAnexos(boletoId: boleto.id)
+        else
+          AnexosDaContaNova(
+            anexos: _anexosNovos,
+            aoMudar: (anexos) => setState(() => _anexosNovos = anexos),
+          ),
       ],
-      // Repetição, conta e anexos ficam recolhidos: a maior parte das contas
+      // Repetição e conta ficam recolhidas: a maior parte das contas
       // é só forma de pagamento, nome, valor e data.
       avancadosAbertos: _temAvancado,
       avancados: [
@@ -645,7 +662,6 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             icon: const Icon(Icons.copy_all),
             label: const Text('Duplicar para o próximo mês'),
           ),
-        if (_boleto != null) SecaoDeAnexos(boletoId: _boleto.id),
       ],
     );
   }

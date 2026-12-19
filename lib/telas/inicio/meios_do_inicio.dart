@@ -18,6 +18,7 @@ import '../ajustes/tela_cartoes.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
+import '../comum/larguras.dart';
 import '../financas/reservas.dart';
 import '../investimentos/formulario_investimento.dart';
 import '../investimentos/grafico_de_evolucao.dart';
@@ -101,29 +102,33 @@ class FiltroDePessoasDoInicio extends ConsumerWidget {
     if (pessoas.length < 2) return const SizedBox.shrink();
     final escolhida = ref.watch(pessoaDoInicioProvider);
     final notificador = ref.read(pessoaDoInicioProvider.notifier);
+    final opcoes = [
+      ChoiceChip(
+        label: const Text('Todos'),
+        selected: escolhida == null,
+        onSelected: (_) => notificador.escolher(null),
+      ),
+      for (final pessoa in pessoas)
+        ChoiceChip(
+          label: Text(pessoa.ehEu ? 'Eu' : pessoa.nome),
+          selected: escolhida == pessoa.id,
+          onSelected: (_) => notificador.escolher(pessoa.id),
+        ),
+    ];
+    if (telaLarga(context)) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+        child: Wrap(spacing: 8, children: opcoes),
+      );
+    }
     return SizedBox(
       height: 52,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
         children: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: const Text('Todos'),
-              selected: escolhida == null,
-              onSelected: (_) => notificador.escolher(null),
-            ),
-          ),
-          for (final pessoa in pessoas)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                label: Text(pessoa.ehEu ? 'Eu' : pessoa.nome),
-                selected: escolhida == pessoa.id,
-                onSelected: (_) => notificador.escolher(pessoa.id),
-              ),
-            ),
+          for (final opcao in opcoes)
+            Padding(padding: const EdgeInsets.only(right: 8), child: opcao),
         ],
       ),
     );
@@ -487,6 +492,21 @@ class _FaixaState extends State<_Faixa> {
 
   @override
   Widget build(BuildContext context) {
+    if (telaLarga(context)) {
+      // Cresce com o tamanho da letra escolhido no aparelho.
+      final altura = 28 + MediaQuery.textScalerOf(context).scale(120);
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: EmColunas(
+          minimo: 200,
+          espacoVertical: 12,
+          filhos: [
+            for (final item in widget.itens)
+              SizedBox(height: altura, child: item),
+          ],
+        ),
+      );
+    }
     final cor = Theme.of(context).colorScheme;
     return Column(
       children: [

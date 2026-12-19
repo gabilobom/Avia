@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -80,6 +81,27 @@ class TelaAjustes extends ConsumerWidget {
               onTap: () => abrirTela(context, const TelaMeusMeios()),
             ),
             const Divider(),
+            if (!kIsWeb)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.add_to_home_screen),
+                title: const Text('Widget na tela inicial'),
+                subtitle: const Text(
+                  'O que vence hoje e o botão "+ Gasto" para lançar rápido',
+                ),
+                onTap: () async {
+                  final mensageiro = ScaffoldMessenger.of(context);
+                  if (await ref.read(widgetDaTelaProvider).fixar()) return;
+                  mensageiro.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Segure o dedo na tela inicial do celular, toque em '
+                        'Widgets e escolha Avia!.',
+                      ),
+                    ),
+                  );
+                },
+              ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.notifications_active),

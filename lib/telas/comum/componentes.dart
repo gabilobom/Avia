@@ -5,6 +5,7 @@ import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/situacao.dart';
+import 'larguras.dart';
 
 class Carregado<T> extends StatelessWidget {
   const Carregado({super.key, required this.valor, required this.construir});
@@ -255,6 +256,81 @@ class CartaoDeLancamento extends StatelessWidget {
     final prazo = quitado
         ? null
         : etiquetaDoPrazo(vencimento: vencimento, hoje: hoje);
+    final etiquetas = [
+      if (prazo != null) Etiqueta(prazo.$1, tom: prazo.$2),
+      if (situacao case final situacao?)
+        Etiqueta(situacao, tom: quitado ? Tom.apagado : Tom.neutro),
+    ];
+    // Parados, o toque num botão cai no cartão e marca.
+    final botoes = [
+      for (final acao in acoes)
+        IgnorePointer(ignoring: selecionando, child: acao),
+    ];
+    final numero = valor == null
+        ? null
+        : Text(
+            valor!,
+            textAlign: TextAlign.end,
+            style: tema.textTheme.titleMedium?.copyWith(
+              color: quitado ? tema.colorScheme.onSurfaceVariant : null,
+              decoration: quitado && riscarValor
+                  ? TextDecoration.lineThrough
+                  : null,
+            ),
+          );
+    final quadro = Container(
+      constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        // No cartão marcado o quadrado inverte, para não sumir
+        // no fundo.
+        color: selecionado
+            ? tema.colorScheme.primary
+            : tema.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(raioPequeno),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (selecionado)
+            Icon(
+              Icons.check,
+              size: 22,
+              color: tema.colorScheme.onPrimary,
+              semanticLabel: 'Selecionada',
+            )
+          else if (icone case final icone?)
+            Icon(icone, size: 22)
+          else
+            Text('${vencimento.day}', style: tema.textTheme.titleLarge),
+          Text(
+            nomeDoMes(vencimento).substring(0, 3),
+            style: tema.textTheme.labelMedium?.copyWith(
+              color: selecionado ? tema.colorScheme.onPrimary : null,
+            ),
+          ),
+        ],
+      ),
+    );
+    final textos = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titulo,
+          style: tema.textTheme.bodyLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+            fontVariations: const [FontVariation.weight(700)],
+          ),
+        ),
+        if (detalhes.isNotEmpty)
+          Text(
+            detalhes,
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+      ],
+    );
     final cartao = Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
@@ -270,117 +346,81 @@ class CartaoDeLancamento extends StatelessWidget {
             null => null,
           },
           padding: const EdgeInsets.all(12),
-          child: Column(
-            spacing: 8,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  Container(
-                    constraints: const BoxConstraints(
-                      minWidth: 56,
-                      minHeight: 56,
-                    ),
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      // No cartão marcado o quadrado inverte, para não sumir
-                      // no fundo.
-                      color: selecionado
-                          ? tema.colorScheme.primary
-                          : tema.colorScheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(raioPequeno),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (selecionado)
-                          Icon(
-                            Icons.check,
-                            size: 22,
-                            color: tema.colorScheme.onPrimary,
-                            semanticLabel: 'Selecionada',
-                          )
-                        else if (icone case final icone?)
-                          Icon(icone, size: 22)
-                        else
-                          Text(
-                            '${vencimento.day}',
-                            style: tema.textTheme.titleLarge,
+          child: LayoutBuilder(
+            builder: (_, limites) => limites.maxWidth >= 560
+                // Com largura sobrando, tudo numa linha só, como numa tabela:
+                // o valor e os botões ficam na mesma posição em toda a lista.
+                ? Row(
+                    spacing: 16,
+                    children: [
+                      quadro,
+                      Expanded(child: textos),
+                      if (etiquetas.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: limites.maxWidth * 0.3,
                           ),
-                        Text(
-                          nomeDoMes(vencimento).substring(0, 3),
-                          style: tema.textTheme.labelMedium?.copyWith(
-                            color: selecionado
-                                ? tema.colorScheme.onPrimary
-                                : null,
+                          child: Wrap(
+                            alignment: WrapAlignment.end,
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: etiquetas,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          titulo,
-                          style: tema.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            fontVariations: const [FontVariation.weight(700)],
+                      if (numero != null)
+                        ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minWidth: 104,
+                            maxWidth: limites.maxWidth * 0.25,
+                          ),
+                          child: numero,
+                        ),
+                      if (botoes.isNotEmpty)
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minWidth: 120),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            spacing: 8,
+                            children: botoes,
                           ),
                         ),
-                        if (detalhes.isNotEmpty)
-                          Text(
-                            detalhes,
-                            style: tema.textTheme.bodyMedium?.copyWith(
-                              color: tema.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  if (valor case final valor?)
-                    Flexible(
-                      child: Text(
-                        valor,
-                        textAlign: TextAlign.end,
-                        style: tema.textTheme.titleMedium?.copyWith(
-                          color: quitado
-                              ? tema.colorScheme.onSurfaceVariant
-                              : null,
-                          decoration: quitado && riscarValor
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              if (prazo != null || situacao != null || acoes.isNotEmpty)
-                Row(
-                  spacing: 8,
-                  children: [
-                    Expanded(
-                      child: Wrap(
-                        spacing: 6,
-                        runSpacing: 4,
+                    ],
+                  )
+                : Column(
+                    spacing: 8,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 12,
                         children: [
-                          if (prazo != null) Etiqueta(prazo.$1, tom: prazo.$2),
-                          if (situacao case final situacao?)
-                            Etiqueta(
-                              situacao,
-                              tom: quitado ? Tom.apagado : Tom.neutro,
+                          quadro,
+                          Expanded(child: textos),
+                          if (numero != null)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth: limites.maxWidth * 0.45,
+                              ),
+                              child: numero,
                             ),
                         ],
                       ),
-                    ),
-                    // Parados, o toque num botão cai no cartão e marca.
-                    for (final acao in acoes)
-                      IgnorePointer(ignoring: selecionando, child: acao),
-                  ],
-                ),
-            ],
+                      if (etiquetas.isNotEmpty || botoes.isNotEmpty)
+                        Row(
+                          spacing: 8,
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: etiquetas,
+                              ),
+                            ),
+                            ...botoes,
+                          ],
+                        ),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -512,9 +552,8 @@ void avisarComDesfazer(
     );
 }
 
-void abrirTela(BuildContext context, Widget tela) {
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => tela));
-}
+Future<void> abrirTela(BuildContext context, Widget tela) =>
+    Navigator.of(context).push(rotaDaTela(context, tela));
 
 class Formulario extends StatelessWidget {
   const Formulario({

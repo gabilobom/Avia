@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../comum/larguras.dart';
 import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dominio/contas.dart';
@@ -78,34 +79,38 @@ class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
         const SeletorDeMes(),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 0.8,
-            children: [
-              for (final letra in _diasDaSemana)
-                Center(
-                  child: Text(
-                    letra,
-                    style: Theme.of(context).textTheme.labelLarge,
+          child: LarguraMaxima(
+            560,
+            child: GridView.count(
+              crossAxisCount: 7,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 0.8,
+              children: [
+                for (final letra in _diasDaSemana)
+                  Center(
+                    child: Text(
+                      letra,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
                   ),
-                ),
-              for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
-              for (var dia = 1; dia <= dias; dia++)
-                _Dia(
-                  dia: dia,
-                  marca: porDia[dia],
-                  ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
-                  atrasado:
-                      (porDia[dia]?.aberto ?? false) &&
-                      DateTime(mes.year, mes.month, dia).isBefore(hoje),
-                  selecionado: escolhido?.day == dia,
-                  cores: cores,
-                  aoTocar: () =>
-                      setState(() => _dia = DateTime(mes.year, mes.month, dia)),
-                ),
-            ],
+                for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
+                for (var dia = 1; dia <= dias; dia++)
+                  _Dia(
+                    dia: dia,
+                    marca: porDia[dia],
+                    ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
+                    atrasado:
+                        (porDia[dia]?.aberto ?? false) &&
+                        DateTime(mes.year, mes.month, dia).isBefore(hoje),
+                    selecionado: escolhido?.day == dia,
+                    cores: cores,
+                    aoTocar: () => setState(
+                      () => _dia = DateTime(mes.year, mes.month, dia),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
         if (escolhido == null)

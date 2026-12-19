@@ -9,6 +9,7 @@ import '../ajustes/tela_categorias.dart';
 import '../ajustes/tela_chaves.dart';
 import 'componentes.dart';
 import 'cores.dart';
+import 'larguras.dart';
 
 enum _Opcao { aparencia, cartoes, categorias, chaves, ajustes, sair }
 
@@ -103,9 +104,25 @@ class MenuDaConta extends ConsumerWidget {
   const MenuDaConta({super.key});
 
   Future<void> _abrirMenu(BuildContext context, WidgetRef ref) async {
+    final larga = telaLarga(context);
     final opcao = await Navigator.of(context).push<_Opcao>(
       PageRouteBuilder(
-        pageBuilder: (_, _, _) => const _TelaMenuDaConta(),
+        // Na tela larga é uma gaveta do lado direito; tocar fora fecha.
+        opaque: !larga,
+        barrierDismissible: larga,
+        barrierColor: larga ? Colors.black54 : null,
+        pageBuilder: (_, _, _) => larga
+            ? const Align(
+                alignment: Alignment.centerRight,
+                child: SizedBox(
+                  width: 380,
+                  child: AvisosFlutuantes(
+                    margem: 16,
+                    child: _TelaMenuDaConta(),
+                  ),
+                ),
+              )
+            : const _TelaMenuDaConta(),
         transitionsBuilder: (_, animacao, _, filho) => SlideTransition(
           position: Tween(
             begin: const Offset(1, 0),

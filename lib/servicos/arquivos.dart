@@ -13,6 +13,9 @@ abstract interface class ArquivosDeBackup {
   Future<String?> escolher();
 
   Future<void> guardarCopia(String nome, String conteudo);
+
+  /// Apaga os backups que o app deixou no próprio armazenamento.
+  Future<void> apagarCopias();
 }
 
 const _tamanhoMaximo = 80 * 1024 * 1024;
@@ -47,5 +50,22 @@ class ArquivosDoAparelho implements ArquivosDeBackup {
   Future<void> guardarCopia(String nome, String conteudo) async {
     final pasta = await getApplicationDocumentsDirectory();
     await File('${pasta.path}/$nome').writeAsString(conteudo, flush: true);
+  }
+
+  @override
+  Future<void> apagarCopias() async {
+    for (final pasta in [
+      await getTemporaryDirectory(),
+      await getApplicationDocumentsDirectory(),
+    ]) {
+      await for (final arquivo in pasta.list()) {
+        final nome = arquivo.uri.pathSegments.last;
+        if (arquivo is File &&
+            (nome == 'antes-de-restaurar.json' ||
+                (nome.startsWith('avia-backup-') && nome.endsWith('.json')))) {
+          await arquivo.delete();
+        }
+      }
+    }
   }
 }

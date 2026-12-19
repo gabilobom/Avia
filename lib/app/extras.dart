@@ -16,6 +16,7 @@ import '../servicos/widget_da_tela.dart';
 import '../dados/ids.dart';
 import '../dados/repositorio.dart';
 import '../servicos/sincronizacao.dart';
+import 'envios.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 
@@ -165,6 +166,7 @@ class NuvemAoVivo {
 
   Future<void> ligar() async {
     await desligar();
+    if (ref.read(enviosProvider).parados) return;
     final sincronizador = await ref.read(sincronizadorProvider.future);
     final nome = ref.read(bancoNomeProvider);
     final preferencias = await SharedPreferences.getInstance();
@@ -204,6 +206,12 @@ class NuvemAoVivo {
       await assinatura.cancel();
     }
     _assinaturas.clear();
+  }
+
+  /// Desliga e espera terminar o que já estava sendo gravado no banco.
+  Future<void> parar() async {
+    await desligar();
+    await _fila;
   }
 }
 
@@ -250,6 +258,12 @@ class EnvioParaNuvem extends Notifier<UsoDaNuvem> {
   }
 
   Future<String?> enviar() async {
+    String? erro;
+    await ref.read(enviosProvider).enviar(() async => erro = await _enviar());
+    return erro;
+  }
+
+  Future<String?> _enviar() async {
     if (_enviando) return null;
     _enviando = true;
     final agora = ref.read(agoraProvider)();

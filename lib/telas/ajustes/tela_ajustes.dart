@@ -142,7 +142,7 @@ class TelaAjustes extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.lock),
               title: const Text('Segurança e acesso'),
-              subtitle: const Text('Bloqueio do app e quem pode entrar'),
+              subtitle: const Text('Bloqueio, privacidade e excluir conta'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => abrirTela(context, const TelaSeguranca()),
             ),

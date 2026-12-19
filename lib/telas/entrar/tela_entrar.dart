@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../core/loja.dart';
 import '../../servicos/autenticacao.dart';
 import '../comum/componentes.dart';
 import '../comum/larguras.dart';
@@ -85,10 +86,16 @@ class _TelaEntrarState extends ConsumerState<TelaEntrar> {
                           style: TextStyle(color: tema.colorScheme.error),
                         ),
                       Text(
-                        'Seus boletos e cobranças ficam somente neste celular. '
+                        'Seus dados ficam neste aparelho e também na nuvem, '
+                        'na sua conta. Dá para desligar a nuvem em Ajustes. '
                         'O login registra seu nome e e-mail.',
                         textAlign: TextAlign.center,
                         style: tema.textTheme.bodySmall,
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            ref.read(abrirLinkProvider)(politicaDePrivacidade),
+                        child: const Text('Política de privacidade'),
                       ),
                       if (versao.isNotEmpty)
                         Text(

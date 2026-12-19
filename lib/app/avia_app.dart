@@ -22,6 +22,7 @@ import '../telas/entrar/tela_entrar.dart';
 import '../telas/entrar/tela_sem_convite.dart';
 import '../servicos/convites.dart';
 import '../telas/financas/tela_financas.dart';
+import 'envios.dart';
 import 'extras.dart';
 import 'provedores.dart';
 import 'rotina.dart';
@@ -203,12 +204,15 @@ class _PrincipalState extends ConsumerState<Principal> {
 
   /// Manda a cada pessoa o que ela tem para pagar. Um envio por vez: se algo
   /// muda no meio, vai outro logo depois com a lista nova.
-  Future<void> _publicarCompartilhadas() async {
+  Future<void> _publicarCompartilhadas() =>
+      ref.read(enviosProvider).enviar(_publicarAgora);
+
+  Future<void> _publicarAgora() async {
     _publicarDeNovo = true;
     if (_publicando) return;
     _publicando = true;
     try {
-      while (_publicarDeNovo && mounted) {
+      while (_publicarDeNovo && mounted && !ref.read(enviosProvider).parados) {
         _publicarDeNovo = false;
         final cobrancas = ref.read(cobrancasProvider).value;
         final boletos = ref.read(boletosProvider).value;
@@ -341,7 +345,7 @@ class _PrincipalState extends ConsumerState<Principal> {
   }
 
   Future<void> _backupAutomatico() async {
-    if (_enviandoAoDrive) return;
+    if (_enviandoAoDrive || ref.read(enviosProvider).parados) return;
     _enviandoAoDrive = true;
     try {
       if (!await ref.read(driveAutomaticoProvider.future)) return;

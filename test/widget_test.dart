@@ -62,6 +62,20 @@ class ConvitesFalsos implements Convites {
 class ContaFalsa implements Autenticacao {
   ContaFalsa(this.atual);
 
+  Exception? falhaAoConfirmar;
+  var excluida = false;
+
+  @override
+  Future<void> confirmar() async {
+    if (falhaAoConfirmar case final erro?) throw erro;
+  }
+
+  @override
+  Future<void> excluir() async {
+    excluida = true;
+    await sair();
+  }
+
   Usuario? atual;
   Exception? falha;
   final _mudancas = StreamController<Usuario?>.broadcast();
@@ -151,6 +165,11 @@ class WidgetFalso implements WidgetDaTela {
 }
 
 class ArquivosFalsos implements ArquivosDeBackup {
+  var copiasApagadas = false;
+
+  @override
+  Future<void> apagarCopias() async => copiasApagadas = true;
+
   String? compartilhado;
   String? paraEscolher;
   String? copia;

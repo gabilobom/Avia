@@ -12,3 +12,12 @@ Future<String> nomeDoBancoDaConta(String usuarioId) async {
   }
   return dono == usuarioId ? bancoPrincipal : '${bancoPrincipal}_$usuarioId';
 }
+
+/// Depois de excluir a conta, o banco principal não passa para a próxima que
+/// entrar: ela pode já ter o dela, e ele deixaria de ser aberto.
+Future<void> aposentarBancoDaConta(String usuarioId) async {
+  final preferencias = await SharedPreferences.getInstance();
+  if (preferencias.getString(_chaveDoDono) == usuarioId) {
+    await preferencias.setString(_chaveDoDono, 'conta_excluida');
+  }
+}

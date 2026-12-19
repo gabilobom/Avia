@@ -725,3 +725,11 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   ainda não enviada vence a da nuvem.
 - Campo de data (`telas/comum/escolher_data.dart`): as barras entram sozinhas
   enquanto se digita no calendário.
+- Excluir conta (`app/exclusao.dart`): pede o login de novo e apaga a nuvem, o
+  convite, o aparelho e o login, nessa ordem. Tudo que grava na nuvem passa por
+  `Envios` (`app/envios.dart`), que para durante a exclusão. Também aparece para
+  quem não tem convite.
+- `web/privacidade.html` e `web/excluir-conta.html` são publicadas junto com o
+  site. Mudou o que o app coleta ou compartilha, a política muda junto.
+- Versão da Play Store: compilar com `--dart-define=LOJA=true`, que esconde a
+  busca no Gmail.

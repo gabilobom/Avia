@@ -21,17 +21,20 @@ service cloud.firestore {
       allow get: if logado() && (convite == email() || dono());
       allow list: if dono();
       allow create, update: if dono() && request.resource.data.dono == false;
-      allow delete: if dono() && resource.data.dono != true;
+      // Quem exclui a conta tira o próprio e-mail da lista.
+      allow delete: if (dono() || (logado() && convite == email()))
+        && resource.data.dono != true;
     }
 
     match /usuarios/{usuario}/{tabela}/{documento} {
-      allow read, write: if convidado() && request.auth.uid == usuario;
+      allow create, update: if convidado() && request.auth.uid == usuario;
+      // Sem convite ainda dá para excluir a conta e o que ficou nela.
+      allow read, delete: if logado() && request.auth.uid == usuario;
     }
 
     match /parcelas_compartilhadas/{id} {
-      allow read: if convidado()
-        && (resource.data.credorId == request.auth.uid
-            || resource.data.devedorEmail == email());
+      allow read: if (logado() && resource.data.credorId == request.auth.uid)
+        || (convidado() && resource.data.devedorEmail == email());
       allow create, update: if convidado()
         && request.resource.data.credorId == request.auth.uid;
       // O devedor só pode avisar que pagou. Quem dá baixa é o credor.
@@ -39,7 +42,7 @@ service cloud.firestore {
         && resource.data.devedorEmail == email()
         && request.resource.data.diff(resource.data)
              .affectedKeys().hasOnly(['avisadoEm']);
-      allow delete: if convidado()
+      allow delete: if logado()
         && resource.data.credorId == request.auth.uid;
     }
 

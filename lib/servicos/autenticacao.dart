@@ -15,12 +15,23 @@ class EntradaCancelada implements Exception {
   const EntradaCancelada();
 }
 
+/// Na confirmação a pessoa escolheu outra conta do Google.
+class ContaDiferente implements Exception {
+  const ContaDiferente();
+}
+
 abstract interface class Autenticacao {
   Stream<Usuario?> get mudancas;
 
   Future<void> entrar();
 
   Future<void> sair();
+
+  /// Pede o login de novo, exigido pelo Google antes de excluir a conta.
+  Future<void> confirmar();
+
+  /// Apaga o login e sai. Só vale logo depois de [confirmar].
+  Future<void> excluir();
 }
 
 class AutenticacaoGoogle implements Autenticacao {
@@ -37,8 +48,7 @@ class AutenticacaoGoogle implements Autenticacao {
           ),
   );
 
-  @override
-  Future<void> entrar() async {
+  Future<OAuthCredential> _escolherConta() async {
     await googlePronto;
     final GoogleSignInAccount conta;
     try {
@@ -49,9 +59,36 @@ class AutenticacaoGoogle implements Autenticacao {
       }
       rethrow;
     }
-    await FirebaseAuth.instance.signInWithCredential(
-      GoogleAuthProvider.credential(idToken: conta.authentication.idToken),
-    );
+    return GoogleAuthProvider.credential(idToken: conta.authentication.idToken);
+  }
+
+  @override
+  Future<void> entrar() async {
+    await FirebaseAuth.instance.signInWithCredential(await _escolherConta());
+  }
+
+  @override
+  Future<void> confirmar() async {
+    final credencial = await _escolherConta();
+    try {
+      await FirebaseAuth.instance.currentUser!.reauthenticateWithCredential(
+        credencial,
+      );
+    } on FirebaseAuthException catch (erro) {
+      if (erro.code == 'user-mismatch') throw const ContaDiferente();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> excluir() async {
+    await FirebaseAuth.instance.currentUser!.delete();
+    try {
+      // Tira também as permissões dadas ao Avia! na conta Google.
+      await GoogleSignIn.instance.disconnect();
+    } on Exception {
+      // O login já foi apagado; isto é só limpeza.
+    }
   }
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../servicos/foto_do_perfil.dart';
+import 'envios.dart';
 import 'extras.dart';
 import 'provedores.dart';
 
@@ -96,7 +97,10 @@ class FotoDoPerfil extends AsyncNotifier<Uint8List?> {
   Future<void> _enviar(String usuario, Uint8List? foto) async {
     final versao = _versao;
     try {
-      await ref.read(fotoNaNuvemProvider).gravar(usuario, foto);
+      final envios = ref.read(enviosProvider);
+      if (envios.parados) return;
+      final nuvem = ref.read(fotoNaNuvemProvider);
+      await envios.enviar(() => nuvem.gravar(usuario, foto));
       if (versao != _versao) return;
       final preferencias = await SharedPreferences.getInstance();
       await preferencias.remove(_pendente(usuario));

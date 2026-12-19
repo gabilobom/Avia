@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../ajustes/tela_excluir_conta.dart';
 import '../comum/componentes.dart';
 import '../comum/larguras.dart';
 
@@ -54,6 +55,12 @@ class TelaSemConvite extends ConsumerWidget {
                         icon: const Icon(Icons.logout),
                         label: const Text('Sair'),
                       ),
+                      if (!falhou)
+                        TextButton(
+                          onPressed: () =>
+                              abrirTela(context, const TelaExcluirConta()),
+                          child: const Text('Excluir minha conta'),
+                        ),
                     ],
                   ),
                 ),

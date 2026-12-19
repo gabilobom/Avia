@@ -13,6 +13,7 @@ import '../financas/reservas.dart';
 import '../grupos/formulario_gasto.dart';
 import '../grupos/formulario_grupo.dart';
 import '../importar/tela_gmail.dart';
+import '../../core/loja.dart';
 import '../investimentos/formulario_investimento.dart';
 import 'formulario_transferencia.dart';
 
@@ -226,12 +227,13 @@ class _Adicionar extends ConsumerWidget {
                   'Cadastre o cartão e a fatura entra todo mês',
                   () => fecharEAbrir(const TelaCartoes()),
                 ),
-                opcao(
-                  Icons.mail,
-                  'Buscar no Gmail',
-                  'Boletos e Pix que chegaram por e-mail',
-                  () => fecharEAbrir(const TelaGmail()),
-                ),
+                if (!versaoDaLoja)
+                  opcao(
+                    Icons.mail,
+                    'Buscar no Gmail',
+                    'Boletos e Pix que chegaram por e-mail',
+                    () => fecharEAbrir(const TelaGmail()),
+                  ),
               ],
             ),
           ],

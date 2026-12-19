@@ -107,3 +107,8 @@ Busca de vulnerabilidades conhecidas nas dependências, análise do APK por ferr
 - Quem deve passou a poder escrever no documento da parcela, mas só no campo `avisadoEm`: as regras usam `diff(resource.data).affectedKeys().hasOnly(['avisadoEm'])`. Valor, descrição, vencimento e o quanto já foi recebido continuam sendo só do credor.
 - O documento passou a levar a chave Pix padrão do credor (`credorPix`), para quem deve pagar sem precisar pedir. É a mesma chave que já ia pelo WhatsApp na cobrança.
 - A republicação do credor usa `SetOptions(merge: true)`, para não apagar o aviso de quem deve.
+
+## Exclusão de conta
+
+- As regras mudaram e precisam ser publicadas no console do Firebase: cada pessoa pode apagar o próprio convite (menos o do dono) e, mesmo sem convite, ler e apagar o que ela mesma gravou. Criar e alterar continuam exigindo convite.
+- Com as regras antigas, quem tem convite já consegue excluir a conta, mas o e-mail fica na lista de convites, e quem perdeu o convite não consegue excluir.

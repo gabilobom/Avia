@@ -134,6 +134,9 @@ class ArquivosDaWeb implements ArquivosDeBackup {
 
   @override
   Future<void> guardarCopia(String nome, String conteudo) async {}
+
+  @override
+  Future<void> apagarCopias() async {}
 }
 
 class AutenticacaoDaWeb implements Autenticacao {
@@ -163,4 +166,23 @@ class AutenticacaoDaWeb implements Autenticacao {
 
   @override
   Future<void> sair() => FirebaseAuth.instance.signOut();
+
+  @override
+  Future<void> confirmar() async {
+    try {
+      await FirebaseAuth.instance.currentUser!.reauthenticateWithPopup(
+        GoogleAuthProvider(),
+      );
+    } on FirebaseAuthException catch (erro) {
+      if (erro.code == 'popup-closed-by-user' ||
+          erro.code == 'cancelled-popup-request') {
+        throw const EntradaCancelada();
+      }
+      if (erro.code == 'user-mismatch') throw const ContaDiferente();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> excluir() => FirebaseAuth.instance.currentUser!.delete();
 }

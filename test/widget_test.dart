@@ -641,6 +641,68 @@ void main() {
     await fechar(tester);
   });
 
+  testWidgets('lança a fatura de vários cartões e vê os gastos por mês', (
+    tester,
+  ) async {
+    final repositorio = Repositorio(banco);
+    for (final nome in ['Caixa', 'Inter', 'Neon']) {
+      await repositorio.salvarCartao(
+        CartoesDeCreditoCompanion.insert(
+          nome: nome,
+          fechamento: 5,
+          vencimento: 12,
+        ),
+      );
+    }
+    await repositorio.salvarEntrada(
+      descricao: 'Salário',
+      valor: 100000,
+      data: DateTime.now(),
+    );
+    await abrir(tester);
+    await tester.drag(find.text('A receber no mês'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lançar faturas'));
+    await tester.pumpAndSettle();
+    final campos = find.byType(TextField);
+    expect(campos, findsNWidgets(3));
+    await tester.enterText(campos.at(0), '100');
+    await tester.enterText(campos.at(2), '250,50');
+    await tester.tap(find.text('Salvar faturas'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('2 faturas lançadas'), findsOneWidget);
+    final faturas = await banco.select(banco.boletos).get();
+    expect(
+      faturas.map((b) => b.valorCentavos),
+      unorderedEquals([10000, 25050]),
+    );
+    expect(faturas.every((b) => b.valorDigitado), isTrue);
+    expect(find.textContaining('350,50'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Mudar a cor').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Cor 3'));
+    await tester.pumpAndSettle();
+    final caixa = await (banco.select(
+      banco.cartoesDeCredito,
+    )..where((c) => c.nome.equals('Caixa'))).getSingle();
+    expect(caixa.cor, coresDisponiveis[2].toARGB32());
+    // Pintar não mexe no resto do cartão.
+    expect(caixa.fechamento, 5);
+
+    await tester.tap(find.byTooltip('Gastos por mês').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Gastos nos cartões'), findsOneWidget);
+    expect(find.text('Caixa'), findsOneWidget);
+    expect(find.text('Neon'), findsOneWidget);
+    await tester.tap(find.text('Por ano'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await fechar(tester);
+  });
+
   testWidgets('conta do mês que vem pergunta de qual mês sai', (tester) async {
     await abrir(tester);
     final hoje = somenteDia(DateTime.now());

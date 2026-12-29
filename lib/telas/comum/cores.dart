@@ -33,6 +33,10 @@ Color corDoInvestimento(Investimento investimento) =>
     corDe(investimento.cor) ??
     coresDisponiveis[investimento.id % coresDisponiveis.length];
 
+/// Igual a [corDoInvestimento], para os cartões não ficarem todos iguais.
+Color corDoCartao(CartaoDeCredito cartao) =>
+    corDe(cartao.cor) ?? coresDisponiveis[cartao.id % coresDisponiveis.length];
+
 /// Letra legível sobre um fundo colorido.
 Color corDoTextoSobre(Color fundo) =>
     fundo.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;

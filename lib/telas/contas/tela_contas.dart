@@ -489,7 +489,10 @@ class _Fatura extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        leading: Icon(Icons.credit_card, color: corDe(cartao?.cor)),
+        leading: Icon(
+          Icons.credit_card,
+          color: cartao == null ? null : corDoCartao(cartao),
+        ),
         title: Text(boleto.descricao),
         subtitle: Text(
           [

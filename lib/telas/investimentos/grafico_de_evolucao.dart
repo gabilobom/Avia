@@ -10,6 +10,7 @@ import '../../core/datas.dart';
 import '../../dados/banco.dart';
 import '../../dominio/investimentos.dart';
 import '../../dominio/mensagens.dart';
+import '../comum/grafico_de_barras.dart';
 import '../comum/valores.dart';
 
 /// O que o gráfico mostra: quanto cresceu em cada período ou quanto havia.
@@ -186,11 +187,22 @@ class _PainelDeEvolucaoState extends ConsumerState<PainelDeEvolucao> {
           onSelectionChanged: (escolha) =>
               setState(() => _visao = escolha.single),
         ),
-        _Barras(
-          periodos: periodos,
+        GraficoDeBarras(
+          barras: [
+            for (final p in periodos)
+              if (_visao == _Visao.total)
+                BarraDoGrafico(_curto(p.fim), p.valor, [
+                  // De cima para baixo: o que rendeu em cima do aplicado.
+                  (corDoGanho(context, 1), p.valor - _base(p)),
+                  (tema.colorScheme.outline, _base(p)),
+                ])
+              else
+                BarraDoGrafico(_curto(p.fim), p.rendeu, [
+                  (corDoGanho(context, p.rendeu), 1),
+                ]),
+          ],
+          vazio: 'Nada rendeu nestes períodos.',
           escolhido: indice,
-          rotulo: _curto,
-          total: _visao == _Visao.total,
           aoTocar: (i) => setState(() => _escolhido = periodos[i].fim),
         ),
         if (_visao == _Visao.total)
@@ -198,8 +210,8 @@ class _PainelDeEvolucaoState extends ConsumerState<PainelDeEvolucao> {
             spacing: 16,
             runSpacing: 4,
             children: [
-              _Legenda(tema.colorScheme.outline, 'O que você aplicou'),
-              _Legenda(corDoGanho(context, 1), 'O que rendeu até ali'),
+              LegendaDoGrafico(tema.colorScheme.outline, 'O que você aplicou'),
+              LegendaDoGrafico(corDoGanho(context, 1), 'O que rendeu até ali'),
             ],
           ),
         Column(
@@ -228,6 +240,8 @@ class _PainelDeEvolucaoState extends ConsumerState<PainelDeEvolucao> {
       ],
     );
   }
+
+  int _base(PeriodoDeRendimento p) => p.aplicado.clamp(0, math.max(0, p.valor));
 
   String _comparar(int diferenca, DateTime anterior) => diferenca == 0
       ? 'Igual a ${_nome(anterior)}'
@@ -292,207 +306,6 @@ class _Linha extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Legenda extends StatelessWidget {
-  const _Legenda(this.cor, this.texto);
-
-  final Color cor;
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 6,
-    children: [
-      Container(
-        width: 12,
-        height: 12,
-        decoration: BoxDecoration(
-          color: cor,
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ),
-      Text(texto, style: Theme.of(context).textTheme.labelMedium),
-    ],
-  );
-}
-
-/// Uma barra por período. No rendimento ela sobe ou desce a partir do zero;
-/// no total, a parte de baixo é o aplicado e a de cima o que rendeu.
-class _Barras extends StatelessWidget {
-  const _Barras({
-    required this.periodos,
-    required this.escolhido,
-    required this.rotulo,
-    required this.total,
-    required this.aoTocar,
-  });
-
-  final List<PeriodoDeRendimento> periodos;
-  final int escolhido;
-  final String Function(DateTime fim) rotulo;
-  final bool total;
-  final ValueChanged<int> aoTocar;
-
-  static const _altura = 180.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final cores = Theme.of(context).colorScheme;
-    final estilo = Theme.of(context).textTheme.labelSmall;
-    final valores = [for (final p in periodos) total ? p.valor : p.rendeu];
-    final maior = valores.fold(0, math.max);
-    // O total nunca é negativo; só o rendimento desce do zero.
-    final menor = valores.fold(0, math.min);
-    final faixa = math.max(1, maior - menor);
-    final zero = _altura * maior / faixa;
-
-    return LayoutBuilder(
-      builder: (context, limites) {
-        // Um rótulo a cada tantas barras, para não se atropelarem.
-        final largura = limites.maxWidth / periodos.length;
-        final precisa = MediaQuery.textScalerOf(context).scale(40);
-        final pular = math.max(1, (precisa / largura).ceil());
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 4,
-          children: [
-            Text(
-              maior == 0 && menor == 0
-                  ? 'Nada rendeu nestes períodos.'
-                  : 'Maior: ${mostrarCentavos(maior)}',
-              style: estilo,
-            ),
-            SizedBox(
-              height: _altura,
-              child: Stack(
-                children: [
-                  for (final y in {0.0, zero, _altura - 1})
-                    Positioned(
-                      top: math.min(y, _altura - 1),
-                      left: 0,
-                      right: 0,
-                      child: Container(
-                        height: 1,
-                        color: cores.outlineVariant.withValues(
-                          alpha: y == zero ? 1 : 0.4,
-                        ),
-                      ),
-                    ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final (i, p) in periodos.indexed)
-                        Expanded(
-                          child: Semantics(
-                            button: true,
-                            selected: i == escolhido,
-                            label:
-                                '${rotulo(p.fim)}: '
-                                '${mostrarCentavos(valores[i])}',
-                            child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => aoTocar(i),
-                              child: Container(
-                                color: i == escolhido
-                                    ? cores.surfaceContainerHighest
-                                    : null,
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: math.min(6, largura * 0.15),
-                                ),
-                                child: _barra(
-                                  context,
-                                  p,
-                                  valores[i],
-                                  faixa,
-                                  zero,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            Row(
-              children: [
-                for (final (i, p) in periodos.indexed)
-                  Expanded(
-                    child: (periodos.length - 1 - i) % pular != 0
-                        ? const SizedBox.shrink()
-                        : SizedBox(
-                            height: 16,
-                            child: OverflowBox(
-                              minWidth: 0,
-                              maxWidth: math.max(largura, precisa * 1.5),
-                              child: Text(
-                                rotulo(p.fim),
-                                maxLines: 1,
-                                softWrap: false,
-                                style: estilo,
-                              ),
-                            ),
-                          ),
-                  ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _barra(
-    BuildContext context,
-    PeriodoDeRendimento p,
-    int valor,
-    int faixa,
-    double zero,
-  ) {
-    // Um risco mínimo: período que rendeu pouco não pode parecer sem nada.
-    final altura = valor == 0
-        ? 0.0
-        : math.max(2.0, _altura * valor.abs() / faixa);
-    final verde = corDoGanho(context, valor);
-    final Widget corpo;
-    if (total) {
-      final base = p.aplicado.clamp(0, p.valor);
-      corpo = Column(
-        children: [
-          Expanded(
-            flex: math.max(0, p.valor - base),
-            child: Container(color: corDoGanho(context, 1)),
-          ),
-          Expanded(
-            flex: base,
-            child: Container(color: Theme.of(context).colorScheme.outline),
-          ),
-        ],
-      );
-    } else {
-      corpo = Container(color: verde);
-    }
-    return Padding(
-      padding: EdgeInsets.only(top: valor >= 0 ? zero - altura : zero),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(
-          height: altura,
-          width: double.infinity,
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(valor >= 0 ? 4 : 0),
-              bottom: Radius.circular(valor < 0 ? 4 : 0),
-            ),
-            child: corpo,
-          ),
         ),
       ),
     );

@@ -39,7 +39,7 @@ class TelaCartoes extends ConsumerWidget {
                       ListTile(
                         leading: Icon(
                           Icons.credit_card,
-                          color: corDe(cartao.cor),
+                          color: corDoCartao(cartao),
                         ),
                         title: Text(cartao.nome),
                         subtitle: Text(

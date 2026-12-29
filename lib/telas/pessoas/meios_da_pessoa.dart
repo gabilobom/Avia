@@ -49,7 +49,7 @@ class MeiosDaPessoa extends ConsumerWidget {
         if (cartoes.isEmpty) const _Nenhum('Nenhum cartão.'),
         for (final cartao in cartoes)
           ListTile(
-            leading: Icon(Icons.credit_card, color: corDe(cartao.cor)),
+            leading: Icon(Icons.credit_card, color: corDoCartao(cartao)),
             title: Text(cartao.nome),
             subtitle: Text(
               'Fecha dia ${cartao.fechamento}, vence dia ${cartao.vencimento}',

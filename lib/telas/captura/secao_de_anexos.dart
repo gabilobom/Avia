@@ -98,9 +98,21 @@ Future<AnexoEscolhido?> escolherAnexo(
   }
 }
 
+const _rotuloPadrao = 'Anexar foto, PDF ou comprovante';
+
+/// O mesmo botão na fatura do cartão.
+const rotuloDoBoletoDaFatura = 'Anexar boleto da fatura';
+
 /// Fotos e arquivos de uma conta ou cobrança que já existe.
 class SecaoDeAnexos extends ConsumerWidget {
-  const SecaoDeAnexos({super.key, this.boletoId, this.cobrancaId});
+  const SecaoDeAnexos({
+    super.key,
+    this.boletoId,
+    this.cobrancaId,
+    this.rotulo = _rotuloPadrao,
+  });
+
+  final String rotulo;
 
   final int? boletoId;
   final int? cobrancaId;
@@ -146,6 +158,7 @@ class SecaoDeAnexos extends ConsumerWidget {
             },
           ),
       ],
+      rotulo: rotulo,
       aoAdicionar: () => _adicionar(context, ref),
     );
   }
@@ -158,7 +171,10 @@ class AnexosDaContaNova extends ConsumerWidget {
     super.key,
     required this.anexos,
     required this.aoMudar,
+    this.rotulo = _rotuloPadrao,
   });
+
+  final String rotulo;
 
   final List<AnexoEscolhido> anexos;
   final ValueChanged<List<AnexoEscolhido>> aoMudar;
@@ -172,6 +188,7 @@ class AnexosDaContaNova extends ConsumerWidget {
           aoRemover: () => aoMudar([...anexos]..removeAt(i)),
         ),
     ],
+    rotulo: rotulo,
     aoAdicionar: () async {
       final novo = await escolherAnexo(context, ref);
       if (novo != null && context.mounted) aoMudar([...anexos, novo]);
@@ -180,7 +197,13 @@ class AnexosDaContaNova extends ConsumerWidget {
 }
 
 class _Lista extends StatelessWidget {
-  const _Lista({required this.itens, required this.aoAdicionar});
+  const _Lista({
+    required this.itens,
+    required this.rotulo,
+    required this.aoAdicionar,
+  });
+
+  final String rotulo;
 
   final List<Widget> itens;
   final VoidCallback aoAdicionar;
@@ -193,7 +216,7 @@ class _Lista extends StatelessWidget {
       OutlinedButton.icon(
         onPressed: aoAdicionar,
         icon: const Icon(Icons.add_a_photo),
-        label: const Text('Anexar foto, PDF ou comprovante'),
+        label: Text(rotulo),
       ),
     ],
   );

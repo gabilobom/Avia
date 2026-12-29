@@ -12,9 +12,13 @@ import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/bancos.dart';
 import '../../dominio/contas.dart';
+import '../../dominio/faturas.dart';
+import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../ajustes/tela_cartao.dart';
 import '../ajustes/tela_cartoes.dart';
+import '../cartoes/gastos_nos_cartoes.dart';
+import '../cartoes/tela_faturas.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
@@ -190,6 +194,7 @@ class MeiosDoInicio extends ConsumerWidget {
         ? ref.watch(reservasProvider).value ?? const <ReservaComSaldo>[]
         : const <ReservaComSaldo>[];
     final competencia = competenciaDe(mes);
+    final valores = valoresDasFaturas(parcelas: parcelas, boletos: boletos);
     String dono(int? id) =>
         pessoas.where((p) => p.id == (id ?? eu)).firstOrNull?.nome ?? '';
     final donoNovo = escolhida == eu ? null : escolhida;
@@ -203,7 +208,15 @@ class MeiosDoInicio extends ConsumerWidget {
         ),
         if (cartoes.isEmpty)
           const _Nenhum('Nenhum cartão ainda.')
-        else
+        else ...[
+          _ResumoDosCartoes(
+            total: [for (final c in cartoes) valores[(c.id, competencia)] ?? 0]
+                .fold(0, (soma, valor) => soma + valor),
+            mes: mes,
+            pessoaId: escolhida,
+            eu: eu,
+            podeLancar: cartoes.any((c) => c.pessoaId == null),
+          ),
           _Faixa([
             for (final cartao in cartoes)
               _CartaoNaFaixa(
@@ -219,6 +232,7 @@ class MeiosDoInicio extends ConsumerWidget {
                     ?.boleto,
               ),
           ]),
+        ],
         _Cabecalho(
           'Contas bancárias',
           'Nova conta',
@@ -268,6 +282,68 @@ class MeiosDoInicio extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _ResumoDosCartoes extends StatelessWidget {
+  const _ResumoDosCartoes({
+    required this.total,
+    required this.mes,
+    required this.pessoaId,
+    required this.eu,
+    required this.podeLancar,
+  });
+
+  final int total;
+  final DateTime mes;
+  final int? pessoaId;
+  final int? eu;
+
+  /// Só cartão meu tem fatura para lançar.
+  final bool podeLancar;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text(
+          'Faturas de ${nomeDoMes(mes)}: ${mostrarCentavos(total)}',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        Wrap(
+          spacing: 8,
+          runSpacing: espacoEntreLinhas(context),
+          children: [
+            ActionChip(
+              avatar: const Icon(Icons.view_list, size: 18),
+              label: const Text('Ver cartões'),
+              onPressed: () =>
+                  abrirTela(context, TelaFaturas(pessoaId: pessoaId, eu: eu)),
+            ),
+            if (podeLancar)
+              ActionChip(
+                avatar: const Icon(Icons.edit, size: 18),
+                label: const Text('Lançar faturas'),
+                onPressed: () => abrirTela(
+                  context,
+                  TelaFaturas(pessoaId: pessoaId, eu: eu, lancando: true),
+                ),
+              ),
+            ActionChip(
+              avatar: const Icon(Icons.bar_chart, size: 18),
+              label: const Text('Gastos por mês'),
+              onPressed: () => abrirTela(
+                context,
+                TelaGastosNosCartoes(pessoaId: pessoaId, eu: eu),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 class _ResumoDosInvestimentos extends StatelessWidget {
@@ -593,7 +669,7 @@ class _CartaoNaFaixa extends StatelessWidget {
     final valor = fatura?.valorCentavos;
     final paga = fatura?.pagoEm != null;
     return _Fundo(
-      cor: corDe(cartao.cor) ?? const Color(0xFF3B4A6B),
+      cor: corDoCartao(cartao),
       onTap: () => abrirTela(context, TelaCartao(cartao: cartao)),
       filho: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

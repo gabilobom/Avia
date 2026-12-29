@@ -47,9 +47,11 @@ class ExclusaoDeConta {
       await _tentar(_ref.read(arquivosProvider).apagarCopias);
       await _tentar(_ref.read(avisosProvider).cancelar);
       await _tentar(
-        () => _ref
-            .read(widgetDaTelaProvider)
-            .atualizar(titulo: 'Avia!', detalhe: 'Entre na sua conta'),
+        () => _ref.read(widgetDaTelaProvider).atualizar((
+          titulo: 'Avia!',
+          detalhe: 'Entre na sua conta',
+          proximas: '',
+        )),
       );
       await esquecerConta(usuario.id, sessao.nomeDoBanco);
       _ref

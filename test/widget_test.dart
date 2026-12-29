@@ -5,6 +5,9 @@ import 'package:avia/app/avia_app.dart';
 import 'package:avia/app/extras.dart';
 import 'package:avia/app/indices.dart';
 import 'package:avia/dominio/indices.dart';
+import 'package:avia/dominio/mensagens.dart';
+import 'package:avia/dominio/resumo_da_tela.dart';
+import 'package:avia/telas/comum/cores.dart';
 import 'package:avia/servicos/indices.dart';
 import 'package:avia/servicos/aparelho.dart';
 import 'package:avia/servicos/bloqueio.dart';
@@ -26,7 +29,7 @@ import 'package:avia/dominio/parcelamento.dart';
 import 'package:avia/servicos/autenticacao.dart';
 import 'package:avia/servicos/convites.dart';
 import 'package:avia/telas/comum/componentes.dart';
-import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/drift.dart' show DatabaseConnection, OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,10 +161,7 @@ class WidgetFalso implements WidgetDaTela {
   String? titulo;
 
   @override
-  Future<void> atualizar({
-    required String titulo,
-    required String detalhe,
-  }) async => this.titulo = titulo;
+  Future<void> atualizar(ResumoDaTela resumo) async => titulo = resumo.titulo;
 }
 
 class ArquivosFalsos implements ArquivosDeBackup {
@@ -336,14 +336,6 @@ void main() {
     await tester.tap(find.text('Adicionar'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(tipo));
-    await tester.pumpAndSettle();
-  }
-
-  /// Repetição, conta e anexos ficam recolhidos em "Mais detalhes" nos
-  /// formulários: a maior parte das contas é só nome, valor e data.
-  Future<void> abrirDetalhes(WidgetTester tester) async {
-    await tester.ensureVisible(find.text('Mais detalhes'));
-    await tester.tap(find.text('Mais detalhes'));
     await tester.pumpAndSettle();
   }
 
@@ -575,7 +567,6 @@ void main() {
     await tester.enterText(campo('Conta'), 'Internet');
     await tocar(find.text('Toque para escolher'));
     await tocar(find.text('OK'));
-    await abrirDetalhes(tester);
     await tocar(find.text('Não repete'));
     await tocar(find.text('Todo mês').last);
     await tocar(find.text('Salvar'));
@@ -583,6 +574,159 @@ void main() {
     final salvos = await banco.select(banco.boletos).get();
     expect(salvos, hasLength(2));
     expect(salvos.map((b) => b.recorrenciaId).toSet(), hasLength(1));
+
+    await fechar(tester);
+  });
+
+  testWidgets('conta semanal com número de vezes entra inteira', (
+    tester,
+  ) async {
+    await abrir(tester);
+    Future<void> tocar(Finder alvo) async {
+      await tester.ensureVisible(alvo);
+      await tester.pumpAndSettle();
+      await tester.tap(alvo);
+      await tester.pumpAndSettle();
+    }
+
+    await abrirNova(tester, 'Conta a pagar');
+    await tester.enterText(campo('Conta'), 'Liliane');
+    await tocar(find.text('Toque para escolher'));
+    await tocar(find.text('OK'));
+    await tocar(find.text('Não repete'));
+    await tocar(find.text('Toda semana').last);
+    final vezes = campo('Quantas vezes, contando esta (opcional)');
+    await tester.enterText(vezes, '10');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('As 10 contas entram'), findsOneWidget);
+    await tester.enterText(vezes, '1');
+    await tocar(find.text('Salvar'));
+    expect(find.text('De 2 a 120'), findsOneWidget);
+    await tester.enterText(vezes, '10');
+    await tocar(find.text('Salvar'));
+
+    expect(await banco.select(banco.boletos).get(), hasLength(10));
+
+    await fechar(tester);
+  });
+
+  testWidgets('lança só o total da fatura pelo menu Adicionar', (tester) async {
+    await Repositorio(banco).salvarCartao(
+      CartoesDeCreditoCompanion.insert(
+        nome: 'Neon',
+        fechamento: 5,
+        vencimento: 12,
+      ),
+    );
+    await abrir(tester);
+    await abrirNova(tester, 'Fatura do mês');
+    await tester.enterText(campo('Total da fatura'), '890,50');
+    await tester.tap(find.text('Salvar'));
+    await tester.pumpAndSettle();
+
+    final fatura = (await banco.select(banco.boletos).get()).single;
+    expect(fatura.valorCentavos, 89050);
+    expect(fatura.valorDigitado, isTrue);
+
+    // No celular os cartões ficam ao deslizar para o lado.
+    await tester.drag(find.text('A receber no mês'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Neon'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Só o total foi lançado, sem as compras.'),
+      findsOneWidget,
+    );
+
+    await fechar(tester);
+  });
+
+  testWidgets('conta do mês que vem pergunta de qual mês sai', (tester) async {
+    await abrir(tester);
+    final hoje = somenteDia(DateTime.now());
+    final vence = DateTime(hoje.year, hoje.month + 1, 2);
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Habitação',
+        valorCentavos: const Value(50300),
+        vencimento: vence,
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Próximo mês'));
+    await tester.pumpAndSettle();
+    Future<Boleto> conta() => banco.select(banco.boletos).getSingle();
+
+    // Desistir não marca nada.
+    await tocarEm(tester, find.text('Pago'));
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pumpAndSettle();
+    expect((await conta()).pagoEm, isNull);
+
+    await tocarEm(tester, find.text('Pago'));
+    await tester.tap(
+      find.widgetWithText(FilledButton, 'De ${nomeDoMes(hoje)}'),
+    );
+    await tester.pumpAndSettle();
+    expect((await conta()).pagoEm, hoje);
+    expect((await conta()).mesDoOrcamento, competenciaDe(hoje));
+    expect(find.textContaining('no orçamento de'), findsOneWidget);
+
+    await fechar(tester);
+  });
+
+  testWidgets('Início troca a lista pelo calendário e guarda a escolha', (
+    tester,
+  ) async {
+    await Repositorio(banco).salvarBoleto(
+      BoletosCompanion.insert(
+        descricao: 'Água',
+        vencimento: somenteDia(DateTime.now()),
+        quemArca: QuemArca.eu,
+      ),
+    );
+    await abrir(tester);
+    await tocarEm(tester, find.text('Calendário'));
+    expect(find.text('Toque em um dia para ver as contas.'), findsOneWidget);
+    final preferencias = await SharedPreferences.getInstance();
+    expect(preferencias.getBool('inicio_calendario'), isTrue);
+
+    await fechar(tester);
+  });
+
+  testWidgets('atualiza vários investimentos numa tela só', (tester) async {
+    final repositorio = Repositorio(banco);
+    for (final nome in ['Cofre A', 'Cofre B', 'Cofre C']) {
+      await repositorio.salvarInvestimento(
+        InvestimentosCompanion(
+          nome: Value(nome),
+          aplicadoEm: Value(somenteDia(DateTime.now())),
+        ),
+        aporteInicial: 100000,
+      );
+    }
+    await abrir(tester);
+    await tocarEm(tester, find.text('Atualizar valores'));
+    final campos = find.byType(TextField);
+    expect(campos, findsNWidgets(3));
+    await tester.enterText(campos.at(0), '1100');
+    await tester.enterText(campos.at(2), '1200');
+    await tester.tap(find.text('Salvar valores'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 valores atualizados'), findsOneWidget);
+    Future<List<Investimento>> investimentos() => (banco.select(
+      banco.investimentos,
+    )..orderBy([(i) => OrderingTerm.asc(i.nome)])).get();
+    final salvos = await investimentos();
+    expect(salvos.map((i) => i.valorAtual), [110000, null, 120000]);
+
+    // A cor também muda daqui.
+    await tester.tap(find.byTooltip('Mudar a cor').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Cor 3'));
+    await tester.pumpAndSettle();
+    expect((await investimentos()).first.cor, coresDisponiveis[2].toARGB32());
 
     await fechar(tester);
   });
@@ -769,7 +913,7 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Ana'));
     await tester.pumpAndSettle();
     expect(find.text('Nubank da Ana'), findsOneWidget);
-    expect(find.textContaining('melhor dia de compra: dia 6'), findsOneWidget);
+    expect(find.text('Melhor compra: dia 6'), findsOneWidget);
     expect(find.text('Cartão do Eu'), findsNothing);
 
     await tester.tap(find.widgetWithText(ChoiceChip, 'Eu'));
@@ -1274,7 +1418,7 @@ void main() {
 
     await tester.tap(find.text('Evolução'));
     await tester.pumpAndSettle();
-    expect(find.text('Evolução dos investimentos'), findsOneWidget);
+    expect(find.text('Quanto rendeu'), findsOneWidget);
     await tester.tap(find.byTooltip('Voltar'));
     await tester.pumpAndSettle();
 
@@ -1282,7 +1426,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Vale hoje'), findsOneWidget);
     expect(find.text('Evolução'), findsOneWidget);
-    expect(find.textContaining('Aplicação de'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.textContaining('Aplicação de'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
 
     await fechar(tester);
   });
@@ -1404,7 +1552,6 @@ void main() {
 
     await abrirNova(tester, 'Conta a pagar');
     await tester.enterText(campo('Conta'), 'Energia');
-    await abrirDetalhes(tester);
     await tester.enterText(
       campo('Código de barras ou linha digitável'),
       '846700000017 435900240209 024050002435 842210108119',

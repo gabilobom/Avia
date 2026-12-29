@@ -162,6 +162,33 @@ void main() {
     await fecharApp(tester, banco);
   });
 
+  testWidgets('tablet em pé também mostra os cartões ao lado', (tester) async {
+    await semear(banco);
+    await abrirEm(tester, tablet, banco);
+    expect(find.text('A receber no mês').hitTestable(), findsOneWidget);
+    expect(find.text('Cartões').hitTestable(), findsOneWidget);
+    // As pessoas ficam numa linha só, que desliza.
+    final chips = find.byType(ChoiceChip);
+    final topos = {
+      for (var i = 0; i < chips.evaluate().length; i++)
+        tester.getRect(chips.at(i)).top,
+    };
+    expect(topos, hasLength(1));
+    await fecharApp(tester, banco);
+  });
+
+  testWidgets('esconde e mostra o menu do lado', (tester) async {
+    await abrirEm(tester, notebook, banco);
+    await tester.tap(find.byTooltip('Esconder o menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.byTooltip('Adicionar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mostrar o menu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationRail), findsOneWidget);
+    await fecharApp(tester, banco);
+  });
+
   testWidgets('valor da conta fica à direita, junto dos botões', (
     tester,
   ) async {
@@ -170,12 +197,12 @@ void main() {
     await tester.tap(find.text('Movimentos'));
     await tester.pumpAndSettle();
     final cartao = find.ancestor(
-      of: find.text('Energia'),
+      of: find.text('Aluguel do apartamento perto do centro'),
       matching: find.byType(Card),
     );
     final valor = find.descendant(
       of: cartao,
-      matching: find.textContaining('187,90'),
+      matching: find.textContaining('1.200,00'),
     );
     expect(
       tester.getRect(cartao).right - tester.getRect(valor).right,

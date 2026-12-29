@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="abertura_fundo">#241109</color>
+    <color name="widget_fundo">#241109</color>
+    <color name="widget_marca">#EFA831</color>
+    <color name="widget_texto">#FCF2E5</color>
+    <color name="widget_apagado">#D9BFA6</color>
+    <color name="widget_divisoria">#4A2C1B</color>
+    <color name="widget_botao">#EFA831</color>
+    <color name="widget_no_botao">#3B1D0E</color>
 </resources>

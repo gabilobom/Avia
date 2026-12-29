@@ -1,8 +1,41 @@
+import '../core/datas.dart';
 import '../core/dinheiro.dart';
 import '../servicos/parcelas_compartilhadas.dart';
 import 'modelos.dart';
 
-({String titulo, String detalhe}) resumoDaTela({
+/// Quantas contas cabem no widget quando ele está no maior tamanho.
+const contasNoWidget = 5;
+
+/// O que o widget mostra. [proximas] tem uma conta por linha, com data, nome e
+/// valor separados por tabulação: é o formato que AviaWidget.kt lê.
+typedef ResumoDaTela = ({String titulo, String detalhe, String proximas});
+
+String _linhas(
+  List<BoletoDetalhado> boletos,
+  List<ParcelaCompartilhada> compartilhadas,
+) {
+  String limpo(String texto) => texto.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final itens = [
+    for (final b in boletos)
+      (
+        vence: b.boleto.vencimento,
+        nome: b.boleto.descricao,
+        valor: b.boleto.valorCentavos,
+      ),
+    for (final p in compartilhadas)
+      (vence: p.vencimento, nome: p.descricao, valor: p.saldo),
+  ]..sort((a, b) => a.vence.compareTo(b.vence));
+  return [
+    for (final item in itens.take(contasNoWidget))
+      [
+        formatarData(item.vence).substring(0, 5),
+        limpo(item.nome),
+        if (item.valor case final valor?) formatarCentavos(valor) else '',
+      ].join('\t'),
+  ].join('\n');
+}
+
+ResumoDaTela resumoDaTela({
   required List<BoletoDetalhado> boletos,
   required List<CobrancaDetalhada> cobrancas,
   required DateTime hoje,
@@ -52,5 +85,9 @@ import 'modelos.dart';
   return (
     titulo: titulo,
     detalhe: partes.isEmpty ? 'Contas em dia' : partes.join(' · '),
+    // Com o bloqueio ligado nem o nome das contas aparece na tela inicial.
+    proximas: ocultarValores
+        ? ''
+        : _linhas(abertos.toList(), compartilhadasAbertas.toList()),
   );
 }

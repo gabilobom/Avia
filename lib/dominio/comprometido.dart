@@ -84,10 +84,14 @@ LimiteDoCartao limiteDoCartao({
   required String atual,
   required Set<String> competenciasPagas,
   Set<String> competenciasEmAberto = const {},
+  Map<String, int> faturasDigitadas = const {},
 }) {
-  var usado = 0;
+  // Fatura em aberto com o total digitado ocupa o que foi digitado: as compras
+  // dela podem nem ter sido lançadas.
+  var usado = faturasDigitadas.values.fold(0, (soma, valor) => soma + valor);
   for (final item in parcelas) {
     final competencia = item.parcela.competencia;
+    if (faturasDigitadas.containsKey(competencia)) continue;
     if (competenciasPagas.contains(competencia)) continue;
     final passou = competencia.compareTo(atual) < 0;
     if (passou && !competenciasEmAberto.contains(competencia)) continue;

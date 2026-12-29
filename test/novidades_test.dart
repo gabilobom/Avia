@@ -226,6 +226,8 @@ void main() {
       ocultarValores: true,
     );
     expect(aberto.titulo, contains('90,00'));
+    expect(aberto.proximas, contains('\tGás\tR\$'));
+    expect(oculto.proximas, isEmpty);
     expect(oculto.titulo, '1 conta(s) vencem hoje');
     expect(oculto.detalhe, isNot(contains('R\$')));
   });

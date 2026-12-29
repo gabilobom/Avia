@@ -12,6 +12,7 @@ import '../telas/contas/nova_conta.dart';
 import '../telas/pessoas/tela_pessoas_e_grupos.dart';
 import '../telas/bloqueio/guarda_de_bloqueio.dart';
 import '../telas/boletos/formulario_boleto.dart';
+import '../telas/boletos/pagar_agora.dart';
 import '../telas/importar/abrir_recebido.dart';
 import '../telas/avisos/adiar_aviso.dart';
 import '../telas/comum/campo_conta.dart';
@@ -24,6 +25,7 @@ import '../servicos/convites.dart';
 import '../telas/financas/tela_financas.dart';
 import 'envios.dart';
 import 'extras.dart';
+import 'indices.dart';
 import 'provedores.dart';
 import 'rotina.dart';
 import 'tema.dart';
@@ -128,6 +130,7 @@ class _PrincipalState extends ConsumerState<Principal> {
       onResume: () {
         ref.read(hojeProvider.notifier).atualizar();
         ref.invalidate(planoDeAvisosProvider);
+        ref.invalidate(indicesProvider);
         _gerarRecorrencias();
         _limparAnexos();
         unawaited(_backupAutomatico());
@@ -191,10 +194,7 @@ class _PrincipalState extends ConsumerState<Principal> {
     ref.listenManual(resumoDaTelaProvider, (_, resumo) {
       if (resumo == null) return;
       unawaited(
-        ref
-            .read(widgetDaTelaProvider)
-            .atualizar(titulo: resumo.titulo, detalhe: resumo.detalhe)
-            .catchError(_registrar),
+        ref.read(widgetDaTelaProvider).atualizar(resumo).catchError(_registrar),
       );
     }, fireImmediately: true);
     ref.listenManual(cobrancasProvider, (_, _) => _publicarCompartilhadas());
@@ -324,7 +324,8 @@ class _PrincipalState extends ConsumerState<Principal> {
       final boletos = await ref.read(boletosProvider.future);
       final boleto = boletos.where((b) => b.boleto.id == id).firstOrNull;
       if (boleto == null || boleto.boleto.pagoEm != null) return;
-      await repositorio.definirPagamento(id, hoje);
+      if (!mounted) return;
+      if (!await marcarComoPago(context, ref, boleto.boleto)) return;
       mensagem = '${boleto.boleto.descricao} marcado como pago';
       desfazer = () => repositorio.definirPagamento(id, null);
     } else {
@@ -434,19 +435,31 @@ class _PrincipalState extends ConsumerState<Principal> {
       },
     );
     if (telaLarga(context)) {
+      final escondido = ref.watch(menuEscondidoProvider).value ?? false;
+      void esconder(bool valor) =>
+          unawaited(ref.read(menuEscondidoProvider.notifier).definir(valor));
+      // Sem o menu sobra espaço: as telas de duas colunas crescem com ele.
+      final maxima = escondido ? 1600.0 : 1280.0;
       return Scaffold(
         body: Row(
           children: [
-            _MenuLateral(
-              aba: _aba,
-              aoEscolher: (aba) => setState(() => _aba = aba),
-              aoAdicionar: () => abrirNovaConta(context),
-            ),
+            if (escondido)
+              _MenuRecolhido(
+                aoMostrar: () => esconder(false),
+                aoAdicionar: () => abrirNovaConta(context),
+              )
+            else
+              _MenuLateral(
+                aoEsconder: () => esconder(true),
+                aba: _aba,
+                aoEscolher: (aba) => setState(() => _aba = aba),
+                aoAdicionar: () => abrirNovaConta(context),
+              ),
             Expanded(
               child: LarguraMaxima(
                 // Início e Finanças usam duas colunas; listas ficam mais
                 // estreitas, para o olho não atravessar a tela.
-                _aba == 0 || _aba == 2 ? 1280 : 1040,
+                _aba == 0 || _aba == 2 ? maxima : 1040,
                 child: conteudo,
               ),
             ),
@@ -483,13 +496,47 @@ class _PrincipalState extends ConsumerState<Principal> {
   }
 }
 
+/// O que fica no lugar do menu escondido: uma tira com o botão para trazê-lo
+/// de volta e o de adicionar.
+class _MenuRecolhido extends StatelessWidget {
+  const _MenuRecolhido({required this.aoMostrar, required this.aoAdicionar});
+
+  final VoidCallback aoMostrar;
+  final VoidCallback aoAdicionar;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    right: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(8, 16, 0, 16),
+      child: Column(
+        spacing: 12,
+        children: [
+          IconButton(
+            tooltip: 'Mostrar o menu',
+            onPressed: aoMostrar,
+            icon: const Icon(Icons.menu),
+          ),
+          IconButton.filled(
+            tooltip: 'Adicionar',
+            onPressed: aoAdicionar,
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 class _MenuLateral extends StatelessWidget {
   const _MenuLateral({
     required this.aba,
     required this.aoEscolher,
     required this.aoAdicionar,
+    required this.aoEsconder,
   });
 
+  final VoidCallback aoEsconder;
   final int aba;
   final ValueChanged<int> aoEscolher;
   final VoidCallback aoAdicionar;
@@ -514,8 +561,13 @@ class _MenuLateral extends StatelessWidget {
         leading: Padding(
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Column(
-            spacing: 24,
+            spacing: 16,
             children: [
+              IconButton(
+                tooltip: 'Esconder o menu',
+                onPressed: aoEsconder,
+                icon: const Icon(Icons.menu_open),
+              ),
               LogoAvia(altura: aberto ? 48 : 32),
               if (aberto)
                 SizedBox(

@@ -1,3 +1,4 @@
+import '../core/datas.dart';
 import '../dados/banco.dart';
 import 'modelos.dart';
 
@@ -18,6 +19,13 @@ int? contaPadrao(Iterable<ContaBancaria> contas) {
 /// valor do boleto (multa, juros, desconto, pagamento parcial).
 int valorQueSaiu(Boleto boleto) =>
     boleto.valorPago ?? boleto.valorCentavos ?? 0;
+
+/// O mês (AAAA-MM) em que a conta pesa no orçamento: o do vencimento, a não
+/// ser que ela tenha sido paga adiantada com o dinheiro de outro mês.
+String orcamentoDoBoleto(Boleto boleto) =>
+    boleto.mesDoOrcamento ??
+    (boleto.cartaoId == null ? null : boleto.competencia) ??
+    competenciaDe(boleto.vencimento);
 
 /// Saldo de uma conta bancária minha, só com o que já aconteceu: o saldo
 /// inicial informado, mais o que caiu nela, menos o que saiu dela. Previsão

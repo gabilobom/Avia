@@ -23,6 +23,7 @@ import '../financas/reservas.dart';
 import '../investimentos/formulario_investimento.dart';
 import '../investimentos/grafico_de_evolucao.dart';
 import '../investimentos/tela_investimento.dart';
+import '../investimentos/tela_investimentos.dart';
 import '../pessoas/formulario_conta_bancaria.dart';
 import '../../dominio/investimentos.dart';
 
@@ -115,7 +116,10 @@ class FiltroDePessoasDoInicio extends ConsumerWidget {
           onSelected: (_) => notificador.escolher(pessoa.id),
         ),
     ];
-    if (telaLarga(context)) {
+    // No tablet em pé quebrar em três linhas empurrava o mês para baixo: lá é
+    // uma linha que desliza, como no celular.
+    if (telaLarga(context) &&
+        MediaQuery.sizeOf(context).width >= larguraDeNotebook) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
         child: Wrap(
@@ -282,30 +286,54 @@ class _ResumoDosInvestimentos extends StatelessWidget {
     final aplicado = posicoes.fold(0, (soma, p) => soma + p.aplicado);
     final atual = posicoes.fold(0, (soma, p) => soma + p.atual);
     final ganho = posicoes.fold(0, (soma, p) => soma + p.ganho);
-    return InkWell(
-      onTap: () => abrirTela(context, TelaEvolucao(pessoaId: pessoaId, eu: eu)),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Aplicado ${mostrarCentavos(aplicado)} · vale '
-                '${mostrarCentavos(atual)} · '
-                '${ganho >= 0 ? 'rendeu' : 'perdeu'} '
-                '${mostrarCentavos(ganho.abs())}',
-                style: Theme.of(context).textTheme.bodySmall,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Text(
+            'Aplicado ${mostrarCentavos(aplicado)} · vale '
+            '${mostrarCentavos(atual)} · '
+            '${ganho >= 0 ? 'rendeu' : 'perdeu'} '
+            '${mostrarCentavos(ganho.abs())}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          Wrap(
+            spacing: 8,
+            runSpacing: espacoEntreLinhas(context),
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.view_list, size: 18),
+                label: const Text('Ver todos'),
+                onPressed: () => abrirTela(
+                  context,
+                  TelaInvestimentos(pessoaId: pessoaId, eu: eu),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'Evolução',
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
-            ),
-            const Icon(Icons.chevron_right, size: 18),
-          ],
-        ),
+              ActionChip(
+                avatar: const Icon(Icons.edit, size: 18),
+                label: const Text('Atualizar valores'),
+                onPressed: () => abrirTela(
+                  context,
+                  TelaInvestimentos(
+                    pessoaId: pessoaId,
+                    eu: eu,
+                    ajustando: true,
+                  ),
+                ),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.bar_chart, size: 18),
+                label: const Text('Evolução'),
+                onPressed: () => abrirTela(
+                  context,
+                  TelaEvolucao(pessoaId: pessoaId, eu: eu),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -332,7 +360,7 @@ class _InvestimentoNaFaixa extends StatelessWidget {
     };
     final rentabilidade = posicao.rentabilidade;
     return _Fundo(
-      cor: const Color(0xFF1F6F5C),
+      cor: corDoInvestimento(investimento),
       onTap: () => abrirTela(context, TelaInvestimento(id: investimento.id)),
       filho: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,14 +389,12 @@ class _InvestimentoNaFaixa extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           const Spacer(),
-          Text(
-            mostrarCentavos(posicao.atual),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
+          _ValorGrande(mostrarCentavos(posicao.atual)),
           if (posicao.temRendimento && rentabilidade != null)
             Text(
-              '${posicao.ganho >= 0 ? 'Rendeu' : 'Perdeu'} '
-              '${mostrarCentavos(posicao.ganho.abs())} '
+              // Curto, para a porcentagem caber no cartão estreito.
+              '${posicao.ganho > 0 ? '+' : ''}'
+              '${mostrarCentavos(posicao.ganho)} '
               '(${porcentagem(rentabilidade)})'
               '${posicao.estimado ? ' · estimado' : ''}',
               maxLines: 1,
@@ -413,10 +439,7 @@ class _ReservaNaFaixa extends StatelessWidget {
           ),
           const Text('Reserva'),
           const Spacer(),
-          Text(
-            mostrarCentavos(item.saldo),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
+          _ValorGrande(mostrarCentavos(item.saldo)),
           if (meta != null && meta > 0) ...[
             Text(
               'Meta de ${mostrarCentavos(meta)}',
@@ -475,81 +498,48 @@ class _Cabecalho extends StatelessWidget {
   );
 }
 
-class _Faixa extends StatefulWidget {
+/// Os cartões em grade, em quantas colunas couberem: no celular são duas, para
+/// ver tudo sem passar de um em um.
+class _Faixa extends StatelessWidget {
   const _Faixa(this.itens);
 
   final List<Widget> itens;
 
   @override
-  State<_Faixa> createState() => _FaixaState();
-}
-
-class _FaixaState extends State<_Faixa> {
-  final _controle = PageController();
-  int _pagina = 0;
-
-  @override
-  void dispose() {
-    _controle.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (telaLarga(context)) {
-      // Cresce com o tamanho da letra escolhido no aparelho.
-      final altura = 28 + MediaQuery.textScalerOf(context).scale(120);
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: EmColunas(
-          minimo: 200,
-          espacoVertical: 12,
-          filhos: [
-            for (final item in widget.itens)
-              SizedBox(height: altura, child: item),
-          ],
-        ),
-      );
-    }
-    final cor = Theme.of(context).colorScheme;
-    return Column(
-      children: [
-        SizedBox(
-          height: 176,
-          child: PageView(
-            controller: _controle,
-            onPageChanged: (i) => setState(() => _pagina = i),
-            children: [
-              for (final item in widget.itens)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: item,
-                ),
-            ],
-          ),
-        ),
-        if (widget.itens.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < widget.itens.length; i++)
-                  Container(
-                    width: i == _pagina ? 18 : 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      color: i == _pagina ? cor.primary : cor.outlineVariant,
-                      borderRadius: BorderRadius.circular(raioBarra),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
+    // Cresce com o tamanho da letra escolhido no aparelho.
+    final escala = MediaQuery.textScalerOf(context);
+    final altura = 28 + escala.scale(120);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: EmColunas(
+        minimo: telaLarga(context) ? 200 : escala.scale(150),
+        espacoVertical: 12,
+        filhos: [
+          for (final item in itens) SizedBox(height: altura, child: item),
+        ],
+      ),
     );
   }
+}
+
+/// O número em destaque do cartão, sempre numa linha só: encolhe em vez de
+/// quebrar quando o cartão é estreito.
+class _ValorGrande extends StatelessWidget {
+  const _ValorGrande(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Text(
+      texto,
+      maxLines: 1,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+    ),
+  );
 }
 
 class _Fundo extends StatelessWidget {
@@ -561,8 +551,7 @@ class _Fundo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final claro = cor.computeLuminance() > 0.55;
-    final texto = claro ? Colors.black87 : Colors.white;
+    final texto = corDoTextoSobre(cor);
     return SizedBox(
       width: double.infinity,
       child: Material(
@@ -625,20 +614,29 @@ class _CartaoNaFaixa extends StatelessWidget {
           ),
           if (dono.isNotEmpty) Text(dono, maxLines: 1),
           const Spacer(),
-          Text(
-            valor == null ? 'Sem fatura' : mostrarCentavos(valor),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            'Fecha dia ${cartao.fechamento} · melhor dia de compra: '
-            'dia ${melhorDiaDeCompra(cartao.fechamento)}',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          _ValorGrande(valor == null ? 'Sem fatura' : mostrarCentavos(valor)),
+          LayoutBuilder(
+            builder: (context, limites) {
+              final melhor = melhorDiaDeCompra(cartao.fechamento);
+              final cabe =
+                  limites.maxWidth >=
+                  MediaQuery.textScalerOf(context).scale(290);
+              return Text(
+                cabe
+                    ? 'Fecha dia ${cartao.fechamento} · melhor dia de compra: '
+                          'dia $melhor'
+                    : 'Melhor compra: dia $melhor',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              );
+            },
           ),
           Text(
             fatura == null
                 ? 'Vence dia ${cartao.vencimento}'
                 : '${paga ? 'Paga' : 'Vence'} ${formatarData(paga ? fatura!.pagoEm! : fatura!.vencimento)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -750,10 +748,7 @@ class _ContaNaFaixa extends ConsumerWidget {
           if (dono.isNotEmpty) Text(dono, maxLines: 1),
           const Spacer(),
           if (saldo?.informado ?? false)
-            Text(
-              mostrarCentavos(saldo!.saldo),
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
+            _ValorGrande(mostrarCentavos(saldo!.saldo)),
           Text(
             [
               nomeDoTipoDeConta(conta.tipo),

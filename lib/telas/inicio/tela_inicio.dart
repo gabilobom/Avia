@@ -3,6 +3,7 @@ import '../comum/valores.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/extras.dart';
 import '../../app/provedores.dart';
 import '../../app/tema.dart';
 import '../../dominio/mensagens.dart';
@@ -12,6 +13,7 @@ import '../../dominio/situacao.dart';
 import '../ajustes/lembrete_de_backup.dart';
 import '../boletos/item_boleto.dart';
 import '../busca/tela_busca.dart';
+import '../calendario/tela_calendario.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../../servicos/parcelas_compartilhadas.dart';
 import '../comum/componentes.dart';
@@ -25,7 +27,7 @@ import 'meios_do_inicio.dart';
 import 'resumo_do_inicio.dart';
 import '../comum/seletor_de_mes.dart';
 
-const versaoDoApp = '3.4.0';
+const versaoDoApp = '3.5.0';
 
 class TelaInicio extends ConsumerWidget {
   const TelaInicio({super.key});
@@ -39,6 +41,7 @@ class TelaInicio extends ConsumerWidget {
     // porque o app não sabe quanto ela recebe.
     final saldo = ref.watch(financasDoInicioProvider)?.saldoPrevisto;
     final dados = ref.watch(resumoDoInicioProvider);
+    final calendario = ref.watch(calendarioNoInicioProvider).value ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -90,11 +93,12 @@ class TelaInicio extends ConsumerWidget {
             // O mês e a pessoa ficam fora das páginas: valem para as duas.
             return Column(
               children: [
-                if (telaLarga(context))
+                if (telaLarga(context) &&
+                    MediaQuery.sizeOf(context).width >= larguraDeNotebook)
                   const Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SizedBox(width: 320, child: SeletorDeMes()),
+                      SizedBox(width: 368, child: SeletorDeMes()),
                       Expanded(child: FiltroDePessoasDoInicio()),
                     ],
                   )
@@ -112,7 +116,14 @@ class TelaInicio extends ConsumerWidget {
                         _Totais(resumo, saldo: saldo),
                         const LembreteDeBackup(),
                         if (ehMesAtual) const AlertasDoPainel(),
-                        if (!ehMesAtual) ...[
+                        const _ListaOuCalendario(),
+                        if (calendario)
+                          CalendarioDoMes.embutido(
+                            boletos: dados.boletos,
+                            cobrancas: dados.cobrancas,
+                            compartilhadas: dados.compartilhadas,
+                          )
+                        else if (!ehMesAtual) ...[
                           TituloDeSecao('Contas de ${nomeDoMes(mes)}'),
                           if (doMes.isEmpty)
                             const Padding(
@@ -203,6 +214,38 @@ class TelaInicio extends ConsumerWidget {
         ];
 }
 
+/// Troca a lista de contas pelo calendário do mês. A escolha fica guardada.
+class _ListaOuCalendario extends ConsumerWidget {
+  const _ListaOuCalendario();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: SegmentedButton<bool>(
+        showSelectedIcon: false,
+        segments: const [
+          ButtonSegment(
+            value: false,
+            icon: Icon(Icons.view_list),
+            label: Text('Lista'),
+          ),
+          ButtonSegment(
+            value: true,
+            icon: Icon(Icons.calendar_view_month),
+            label: Text('Calendário'),
+          ),
+        ],
+        selected: {ref.watch(calendarioNoInicioProvider).value ?? false},
+        onSelectionChanged: (escolha) => ref
+            .read(calendarioNoInicioProvider.notifier)
+            .definir(escolha.single),
+      ),
+    ),
+  );
+}
+
 /// O Início em duas páginas que se trocam deslizando: o painel do mês e os
 /// cartões e contas. Antes os meios ficavam num bloco recolhido no fim da
 /// lista, que era preciso rolar até o fim para achar.
@@ -215,6 +258,10 @@ class _Paginas extends StatefulWidget {
   @override
   State<_Paginas> createState() => _PaginasState();
 }
+
+/// Menor que a das outras telas: num tablet em pé já cabem o painel e uma
+/// coluna de cartões, e esconder os cartões num deslize não ajuda ninguém.
+const _larguraDasDuasPaginas = 600.0;
 
 class _PaginasState extends State<_Paginas> {
   // Sempre abre no painel: os cartões e contas ficam a um deslize.
@@ -238,7 +285,7 @@ class _PaginasState extends State<_Paginas> {
     final cores = Theme.of(context).colorScheme;
     const nomes = ['Painel do mês', 'Cartões, contas e investimentos'];
     return LayoutBuilder(
-      builder: (context, limites) => limites.maxWidth >= larguraDeDuasColunas
+      builder: (context, limites) => limites.maxWidth >= _larguraDasDuasPaginas
           // Cabem as duas: nada fica escondido atrás de um deslize.
           ? Row(
               children: [

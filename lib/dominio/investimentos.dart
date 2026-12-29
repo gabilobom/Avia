@@ -56,6 +56,7 @@ class PosicaoDoInvestimento {
     required this.atual,
     required this.estimado,
     required this.hoje,
+    this.porDiaUtil,
   });
 
   final Investimento investimento;
@@ -70,6 +71,10 @@ class PosicaoDoInvestimento {
   /// que a pessoa informou.
   final bool estimado;
   final DateTime hoje;
+
+  /// Quanto rende por dia útil pela última taxa. Nulo quando não se sabe ou
+  /// quando já parou de render.
+  final int? porDiaUtil;
 
   /// Aportes menos resgates. Quem resgatou com lucro tirou mais do que pôs, e
   /// aí não há mais nada aplicado.
@@ -121,6 +126,8 @@ class PosicaoDoInvestimento {
   }
 
   Resgate get resgate {
+    final cofrinho = investimento.tipo == TipoDeInvestimento.cofrinho;
+    if (cofrinho && investimento.liquidezDiaria) return Resgate.diario;
     final vence = investimento.vencimento;
     if (vence != null && !hoje.isBefore(vence)) return Resgate.vencido;
     final carencia = investimento.carenciaAte;
@@ -188,8 +195,13 @@ PosicaoDoInvestimento posicaoDoInvestimento(
     indices,
     dia,
   );
+  final fim = fimDoRendimento(investimento);
+  final rendendo = atual.valor > 0 && (fim == null || dia.isBefore(fim));
   return PosicaoDoInvestimento(
     investimento: investimento,
+    porDiaUtil: rendendo
+        ? rendimentoPorDiaUtil(investimento, indices, atual.valor)
+        : null,
     aportado: meus.fold(0, (s, m) => s + math.max(0, m.valor)),
     resgatado: meus.fold(0, (s, m) => s + math.max(0, -m.valor)),
     atual: atual.valor,
@@ -204,43 +216,82 @@ _Informado? _ultimoInformado(Investimento investimento, DateTime hoje) =>
       null => null,
     };
 
-/// Um dia da evolução: quanto estava aplicado e quanto valia.
-class PontoDaEvolucao {
-  const PontoDaEvolucao(this.dia, this.aplicado, this.valor);
+/// De quanto em quanto tempo olhar a evolução.
+enum Passo {
+  dia('Dia'),
+  mes('Mês'),
+  ano('Ano');
 
-  final DateTime dia;
+  const Passo(this.rotulo);
+  final String rotulo;
+}
 
-  /// Aportes menos resgates; negativo quando já se tirou mais do que pôs.
+/// O que aconteceu com o dinheiro num dia, mês ou ano.
+class PeriodoDeRendimento {
+  const PeriodoDeRendimento({
+    required this.fim,
+    required this.rendeu,
+    required this.movimentado,
+    required this.aplicado,
+    required this.valor,
+    required this.ajustado,
+  });
+
+  /// Último dia do período (ou hoje, no que ainda não acabou).
+  final DateTime fim;
+
+  /// Só o que cresceu sozinho: aporte e resgate ficam de fora.
+  final int rendeu;
+
+  /// Aportes menos resgates do período.
+  final int movimentado;
+
+  /// Aportes menos resgates até [fim]; negativo quando já se tirou mais do
+  /// que se pôs.
   final int aplicado;
   final int valor;
 
+  /// Alguém informou o valor do extrato no período: [rendeu] inclui o acerto
+  /// entre a estimativa e o extrato, e não só o rendimento daqueles dias.
+  final bool ajustado;
+
   int get ganho => valor - aplicado;
+
+  /// [rendeu] sobre o que havia no começo mais o que entrou, em fração.
+  double? get percentual {
+    final base = valor - rendeu - math.min(0, movimentado);
+    return base > 0 ? rendeu / base : null;
+  }
 }
 
-/// Evolução de um ou mais investimentos, de uma data de movimento ou de valor
-/// informado à outra, terminando em [hoje].
+/// A evolução de um ou mais investimentos, do primeiro aporte até [hoje], em
+/// no máximo [quantos] períodos (os mais recentes).
 ///
-/// O valor de cada dia segue a mesma conta da posição de hoje, a partir do
-/// último valor informado até ali. Quando o app estima o rendimento, cada
-/// começo de mês também vira um ponto, para a curva aparecer.
-List<PontoDaEvolucao> evolucaoDosInvestimentos({
+/// Por dia só entram dias úteis: o que rendeu na sexta aparece na segunda,
+/// como no extrato do banco. O valor de cada data segue a mesma conta da
+/// posição de hoje, a partir do último valor informado até ali.
+List<PeriodoDeRendimento> evolucaoPorPeriodo({
   required List<Investimento> investimentos,
   required List<MovimentoDeInvestimento> movimentos,
   required List<ValorDeInvestimento> valores,
   required DateTime hoje,
+  required Passo passo,
+  required int quantos,
   Indices indices = const {},
 }) {
-  final fim = somenteDia(hoje);
-  final ids = {for (final i in investimentos) i.id};
-  final movs = [
-    for (final m in movimentos)
-      if (ids.contains(m.investimentoId)) m,
-  ];
+  final ultimo = somenteDia(hoje);
+  final movs = {
+    for (final i in investimentos)
+      i.id: [
+        for (final m in movimentos)
+          if (m.investimentoId == i.id && !m.data.isAfter(ultimo)) m,
+      ],
+  };
   // Quem apagou o valor atual voltou a valer o aplicado: os pontos antigos
   // ficam guardados, mas não contam. Quem só tem o do cadastro entra com ele.
   final pontos = <int, List<_Informado>>{};
   for (final i in investimentos) {
-    final informado = _ultimoInformado(i, fim);
+    final informado = _ultimoInformado(i, ultimo);
     final meus = [
       if (informado != null)
         for (final v in valores)
@@ -249,38 +300,76 @@ List<PontoDaEvolucao> evolucaoDosInvestimentos({
     if (meus.isEmpty && informado != null) meus.add(informado);
     pontos[i.id] = meus..sort((a, b) => a.dia.compareTo(b.dia));
   }
-
-  _Valor valorEm(Investimento i, DateTime dia) => _valorEm(
-    i,
-    movs.where((m) => m.investimentoId == i.id),
-    pontos[i.id]!.where((p) => !p.dia.isAfter(dia)).lastOrNull,
-    indices,
-    dia,
-  );
-
-  final dias = {
-    for (final m in movs) somenteDia(m.data),
+  final datas = [
+    for (final lista in movs.values)
+      for (final m in lista) m.data,
     for (final lista in pontos.values)
-      for (final p in lista) somenteDia(p.dia),
-    fim,
-  }.where((d) => !d.isAfter(fim)).toSet();
-  if (investimentos.any((i) => valorEm(i, fim).estimado)) {
-    final inicio = dias.reduce((a, b) => a.isBefore(b) ? a : b);
-    var mes = DateTime(inicio.year, inicio.month + 1);
-    while (mes.isBefore(fim)) {
-      dias.add(mes);
-      mes = DateTime(mes.year, mes.month + 1);
+      for (final p in lista) p.dia,
+  ];
+  if (datas.isEmpty) return const [];
+  final primeiro = datas.reduce((a, b) => a.isBefore(b) ? a : b);
+
+  ({int aplicado, int valor}) em(DateTime dia) {
+    var aplicado = 0;
+    var valor = 0;
+    for (final i in investimentos) {
+      final meus = movs[i.id]!;
+      for (final m in meus) {
+        if (!m.data.isAfter(dia)) aplicado += m.valor;
+      }
+      valor += _valorEm(
+        i,
+        meus,
+        pontos[i.id]!.where((p) => !p.dia.isAfter(dia)).lastOrNull,
+        indices,
+        dia,
+      ).valor;
+    }
+    return (aplicado: aplicado, valor: valor);
+  }
+
+  // Do mais recente para trás; [fins] guarda também o dia anterior ao
+  // primeiro período, de onde ele parte.
+  DateTime anteriorA(DateTime fim) {
+    switch (passo) {
+      case Passo.dia:
+        var dia = somarDias(fim, -1);
+        while (dia.weekday > DateTime.friday) {
+          dia = somarDias(dia, -1);
+        }
+        return dia;
+      case Passo.mes:
+        return DateTime(fim.year, fim.month, 0);
+      case Passo.ano:
+        return DateTime(fim.year - 1, 12, 31);
     }
   }
 
-  return [
-    for (final dia in dias.toList()..sort())
-      PontoDaEvolucao(
-        dia,
-        movs
-            .where((m) => !m.data.isAfter(dia))
-            .fold(0, (soma, m) => soma + m.valor),
-        investimentos.fold(0, (soma, i) => soma + valorEm(i, dia).valor),
+  final fins = [ultimo];
+  while (fins.length <= quantos && !fins.last.isBefore(primeiro)) {
+    fins.add(anteriorA(fins.last));
+  }
+  final emOrdem = fins.reversed.toList();
+  var antes = em(emOrdem.first);
+  final periodos = <PeriodoDeRendimento>[];
+  for (final (i, fim) in emOrdem.indexed.skip(1)) {
+    final depois = em(fim);
+    final comeco = emOrdem[i - 1];
+    periodos.add(
+      PeriodoDeRendimento(
+        fim: fim,
+        rendeu:
+            (depois.valor - depois.aplicado) - (antes.valor - antes.aplicado),
+        movimentado: depois.aplicado - antes.aplicado,
+        aplicado: depois.aplicado,
+        valor: depois.valor,
+        ajustado: pontos.values.any(
+          (lista) =>
+              lista.any((p) => p.dia.isAfter(comeco) && !p.dia.isAfter(fim)),
+        ),
       ),
-  ];
+    );
+    antes = depois;
+  }
+  return periodos;
 }

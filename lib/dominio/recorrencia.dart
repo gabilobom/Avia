@@ -76,3 +76,25 @@ List<String> ocorrenciasPendentes(
       return pendentes;
   }
 }
+
+/// Teto de contas criadas de uma vez numa repetição com fim.
+const maximoDeRepeticoes = 120;
+
+/// As [quantas] ocorrências depois de [ultima], sem olhar para hoje: é a
+/// repetição com fim marcado, que nasce inteira.
+List<String> proximasOcorrencias(
+  Frequencia frequencia,
+  String ultima,
+  int quantas,
+) {
+  final data = DateTime.parse(ultima.length == 7 ? '$ultima-01' : ultima);
+  return [
+    for (var i = 1; i <= quantas; i++)
+      switch (frequencia) {
+        Frequencia.diaria => dataParaTexto(somarDias(data, i)),
+        Frequencia.semanal => dataParaTexto(somarDias(data, 7 * i)),
+        Frequencia.mensal => competenciaDe(DateTime(data.year, data.month + i)),
+        Frequencia.anual => competenciaDe(DateTime(data.year + i, data.month)),
+      },
+  ];
+}

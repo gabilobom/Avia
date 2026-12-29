@@ -5,13 +5,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../comum/campo_de_valor.dart';
 import '../../app/provedores.dart';
+import '../../core/datas.dart';
 import '../../core/dinheiro.dart';
 import '../../dados/banco.dart';
 import '../../dominio/boleto.dart';
 import '../../dominio/codigo.dart';
+import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/parcelamento.dart';
 import '../../dominio/pix.dart';
+import '../../dominio/recorrencia.dart';
 import '../captura/secao_de_anexos.dart';
 import '../captura/tela_codigo_de_barras.dart';
 import '../captura/tela_leitor.dart';
@@ -169,6 +172,114 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
   bool get _mostraCodigo => _forma == _Forma.boleto;
   bool get _mostraPix => _forma == _Forma.pix || _temCodigoEPix;
 
+  final _vezes = TextEditingController();
+
+  int? get _quantasVezes => _repetir ? int.tryParse(_vezes.text) : null;
+
+  String _ajudaDasVezes() {
+    final vezes = _quantasVezes;
+    final comeco = _vencimento;
+    if (vezes == null || vezes < 2 || vezes > maximoDeRepeticoes) {
+      return 'Vazio = sem fim: as próximas entram sozinhas perto da data';
+    }
+    if (comeco == null) return 'As $vezes contas entram de uma vez';
+    final ultima = dataDaOcorrencia(
+      _frequencia,
+      proximasOcorrencias(
+        _frequencia,
+        chaveDaOcorrencia(_frequencia, comeco),
+        vezes - 1,
+      ).last,
+      comeco.day,
+    );
+    return 'As $vezes contas entram de uma vez, até ${formatarData(ultima)}';
+  }
+
+  /// "3ª de 10" na repetição com fim, que já nasceu inteira.
+  String? _textoDaSerie() {
+    final serie = _recorrencia;
+    if (serie == null || serie.ativa || _repetir) return null;
+    final datas = [
+      for (final item
+          in ref.read(boletosProvider).value ?? const <BoletoDetalhado>[])
+        if (item.boleto.recorrenciaId == serie.id) item.boleto.vencimento,
+    ]..sort();
+    if (datas.length < 2) return null;
+    return '${datas.indexOf(_boleto!.vencimento) + 1}ª de ${datas.length} '
+        'desta repetição (${serie.frequencia.rotulo.toLowerCase()})';
+  }
+
+  late String? _mesDoOrcamento = _boleto?.mesDoOrcamento;
+
+  /// O mês da conta e o do pagamento. Um só quando são o mesmo: aí não há o
+  /// que escolher.
+  List<String> get _mesesDoOrcamento {
+    final boleto = _boleto;
+    final pagoEm = boleto?.pagoEm;
+    if (boleto == null || pagoEm == null) return const [];
+    return {
+      if (boleto.cartaoId != null && boleto.competencia != null)
+        boleto.competencia!
+      else
+        competenciaDe(_vencimento ?? boleto.vencimento),
+      competenciaDe(pagoEm),
+      ?_mesDoOrcamento,
+    }.toList();
+  }
+
+  static String _nomeDoMes(String competencia) {
+    final mes = DateTime.parse('$competencia-01');
+    return '${nomeDoMes(mes)} de ${mes.year}';
+  }
+
+  /// Há contas em aberto depois desta na mesma repetição, e o que mudou nesta
+  /// pode valer para elas também.
+  Future<bool> _perguntarSobreAsProximas() async {
+    final boleto = _boleto;
+    if (boleto == null || boleto.recorrenciaId == null) return false;
+    final mudou =
+        boleto.descricao != _descricao.text.trim() ||
+        boleto.valorCentavos != lerCentavos(_valor.text) ||
+        boleto.responsavelId != _responsavelId ||
+        boleto.categoriaId != _categoriaId ||
+        boleto.quemArca != (_meuDinheiro ? QuemArca.eu : QuemArca.familia) ||
+        boleto.contaId != (_meuDinheiro ? _contaId : null);
+    final proximas =
+        (ref.read(boletosProvider).value ?? const <BoletoDetalhado>[])
+            .where(
+              (b) =>
+                  b.boleto.recorrenciaId == boleto.recorrenciaId &&
+                  b.boleto.pagoEm == null &&
+                  b.boleto.vencimento.isAfter(boleto.vencimento),
+            )
+            .length;
+    if (!mudou || proximas == 0) return false;
+    return await showDialog<bool>(
+          context: context,
+          builder: (dialogo) => AlertDialog(
+            title: const Text('Mudar também as próximas?'),
+            content: Text(
+              proximas == 1
+                  ? 'Há mais uma conta em aberto nesta repetição. A data dela '
+                        'não muda.'
+                  : 'Há mais $proximas contas em aberto nesta repetição. As '
+                        'datas não mudam.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogo, false),
+                child: const Text('Só esta'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogo, true),
+                child: const Text('Esta e as próximas'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
   Frequencia get _frequencia =>
       _frequenciaEscolhida ?? _recorrencia?.frequencia ?? Frequencia.mensal;
 
@@ -186,6 +297,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     _codigo.dispose();
     _pix.dispose();
     _valorPago.dispose();
+    _vezes.dispose();
     super.dispose();
   }
 
@@ -270,7 +382,8 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     return salvar ?? false;
   }
 
-  Future<void> _salvar() {
+  Future<void> _salvar() async {
+    final proximas = await _perguntarSobreAsProximas();
     final digitos = _mostraCodigo ? apenasDigitos(_codigo.text) : '';
     final lido = _mostraCodigo ? _lido : null;
     final ehBarras = digitos.length == tamanhoCodigoBarras;
@@ -284,7 +397,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
     final valor = lerCentavos(_valor.text);
     final repositorio = ref.read(repositorioProvider);
     final hoje = ref.read(hojeProvider);
-    return repositorio
+    await repositorio
         .salvarBoleto(
           BoletosCompanion(
             descricao: Value(_descricao.text.trim()),
@@ -305,6 +418,11 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             valorPago: Value(
               _meuDinheiro && _boleto?.pagoEm != null ? _pago() : null,
             ),
+            mesDoOrcamento: Value(
+              _meuDinheiro && _mesesDoOrcamento.length > 1
+                  ? _mesDoOrcamento
+                  : null,
+            ),
           ),
           id: _boleto?.id,
           repetirTodoMes:
@@ -312,8 +430,10 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
               ((_recorrencia?.ativa ?? false) ? true : null),
           hoje: hoje,
           frequencia: _frequencia,
+          vezes: _quantasVezes,
         )
         .then((id) async {
+          if (proximas) await repositorio.atualizarProximosBoletos(id);
           final inicial = widget.inicial;
           if (inicial?.anexo case final dados?) {
             await repositorio.anexar(
@@ -389,7 +509,7 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
 
   /// Já tem algo nos detalhes: aí eles abrem junto com a tela, porque
   /// esconder o que a pessoa escreveu é pior que mostrar tudo.
-  bool get _temAvancado => _repetir || _contaId != null || _repassado;
+  bool get _temAvancado => _contaId != null || _repassado;
 
   Future<void> _copiarCodigo() async {
     final mensageiro = ScaffoldMessenger.of(context);
@@ -549,6 +669,48 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
         ),
+        if (_boleto?.cartaoId == null) ...[
+          DropdownButtonFormField<Frequencia?>(
+            key: ValueKey((_repetir, _frequencia)),
+            initialValue: _repetir ? _frequencia : null,
+            decoration: InputDecoration(
+              labelText: 'Repetir',
+              helperText: _textoDaSerie(),
+              helperMaxLines: 2,
+            ),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Não repete')),
+              for (final frequencia in Frequencia.values)
+                DropdownMenuItem(
+                  value: frequencia,
+                  child: Text(frequencia.rotulo),
+                ),
+            ],
+            onChanged: (frequencia) => setState(() {
+              _repetirEscolhido = frequencia != null;
+              if (frequencia != null) _frequenciaEscolhida = frequencia;
+            }),
+          ),
+          if (_repetir)
+            TextFormField(
+              controller: _vezes,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: InputDecoration(
+                labelText: 'Quantas vezes, contando esta (opcional)',
+                helperText: _ajudaDasVezes(),
+                helperMaxLines: 2,
+              ),
+              onChanged: (_) => setState(() {}),
+              validator: (texto) {
+                if (texto!.isEmpty) return null;
+                final vezes = int.tryParse(texto) ?? 0;
+                return vezes < 2 || vezes > maximoDeRepeticoes
+                    ? 'De 2 a $maximoDeRepeticoes'
+                    : null;
+              },
+            ),
+        ],
         CampoCategoria(
           id: _categoriaId,
           aoMudar: (id) => setState(() => _categoriaId = id),
@@ -604,6 +766,23 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
                 ? 'Valor inválido'
                 : null,
           ),
+        if (_meuDinheiro && _mesesDoOrcamento.length > 1)
+          DropdownButtonFormField<String>(
+            key: ValueKey((_mesesDoOrcamento.join(), _mesDoOrcamento)),
+            initialValue: _mesDoOrcamento ?? _mesesDoOrcamento.first,
+            decoration: const InputDecoration(
+              labelText: 'Sai do orçamento de',
+              helperText: 'O mês em que a conta pesa na sobra e nos gastos',
+            ),
+            items: [
+              for (final mes in _mesesDoOrcamento)
+                DropdownMenuItem(value: mes, child: Text(_nomeDoMes(mes))),
+            ],
+            onChanged: (mes) => setState(
+              () =>
+                  _mesDoOrcamento = mes == _mesesDoOrcamento.first ? null : mes,
+            ),
+          ),
         // Conta debitada no cartão não é boleto: vira compra, para entrar na
         // fatura em vez de virar uma segunda conta a pagar.
         if (_boleto == null &&
@@ -632,31 +811,10 @@ class _FormularioBoletoState extends ConsumerState<FormularioBoleto> {
             aoMudar: (anexos) => setState(() => _anexosNovos = anexos),
           ),
       ],
-      // Repetição e conta ficam recolhidas: a maior parte das contas
-      // é só forma de pagamento, nome, valor e data.
+      // A conta fica recolhida: a maior parte das contas é só forma de
+      // pagamento, nome, valor e data.
       avancadosAbertos: _temAvancado,
       avancados: [
-        if (_boleto?.cartaoId == null)
-          DropdownButtonFormField<Frequencia?>(
-            key: ValueKey((_repetir, _frequencia)),
-            initialValue: _repetir ? _frequencia : null,
-            decoration: const InputDecoration(
-              labelText: 'Repetir',
-              helperText: 'As próximas entram sozinhas',
-            ),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Não repete')),
-              for (final frequencia in Frequencia.values)
-                DropdownMenuItem(
-                  value: frequencia,
-                  child: Text(frequencia.rotulo),
-                ),
-            ],
-            onChanged: (frequencia) => setState(() {
-              _repetirEscolhido = frequencia != null;
-              if (frequencia != null) _frequenciaEscolhida = frequencia;
-            }),
-          ),
         if (_meuDinheiro)
           CampoConta(
             id: _contaId,

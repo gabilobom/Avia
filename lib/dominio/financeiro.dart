@@ -126,7 +126,9 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
 
   for (final item in dados.boletos) {
     final boleto = item.boleto;
-    if (!noMes(boleto.vencimento) || boleto.cartaoId != null) continue;
+    if (boleto.cartaoId != null || orcamentoDoBoleto(boleto) != competencia) {
+      continue;
+    }
     // Só pesa no meu saldo o que eu marquei como "sai do meu dinheiro".
     if (boleto.quemArca == QuemArca.familia) {
       financas.boletosDaFamilia += boleto.valorCentavos ?? 0;
@@ -156,17 +158,33 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
 
   // Soma das parcelas do mês por cartão, para comparar com o valor que a
   // pessoa digitou na fatura.
-  final somaPorCartao = <int, int>{};
+  //
+  // A fatura paga com o dinheiro de outro mês leva as compras dela junto. Por
+  // isso a chave tem também o mês da fatura: num mesmo mês podem pesar a de
+  // dezembro e a de janeiro do mesmo cartão.
+  final orcamentoDaFatura = {
+    for (final item in dados.boletos)
+      if (item.boleto case Boleto(
+        :final cartaoId?,
+        competencia: final daFatura?,
+        :final mesDoOrcamento?,
+      ))
+        (cartaoId, daFatura): mesDoOrcamento,
+  };
+  final somaPorCartao = <(int, String), int>{};
   for (final item in dados.parcelas) {
-    if (item.parcela.competencia != competencia) continue;
     final cartao = item.compra.cartaoId;
+    final daFatura = item.parcela.competencia;
+    final pesaEm = orcamentoDaFatura[(cartao, daFatura)] ?? daFatura;
+    if (pesaEm != competencia) continue;
     if (!cartaoMeu(cartao)) continue;
     final cobrado = cobradoPorParcela[item.parcela.id] ?? 0;
     if (cartao == null) {
       financas.comprasSemCartao += item.parcela.valor;
       financas.reembolsavelSemCartao += cobrado;
     } else {
-      somaPorCartao[cartao] = (somaPorCartao[cartao] ?? 0) + item.parcela.valor;
+      final chave = (cartao, daFatura);
+      somaPorCartao[chave] = (somaPorCartao[chave] ?? 0) + item.parcela.valor;
       financas.reembolsavelDoCartao += cobrado;
     }
     somarCategoria(item.compra.categoriaId, item.parcela.valor - cobrado);
@@ -175,12 +193,13 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
   // Quando a fatura foi digitada à mão, ela vale mais que a soma das parcelas:
   // é o que o banco vai cobrar. Senão as duas telas mostrariam números
   // diferentes para a mesma fatura.
-  final digitadas = <int, int>{};
+  final digitadas = <(int, String), int>{};
   for (final item in dados.boletos) {
     final boleto = item.boleto;
     final cartao = boleto.cartaoId;
-    if (cartao == null) continue;
-    if (boleto.competencia != competencia) continue;
+    final daFatura = boleto.competencia;
+    if (cartao == null || daFatura == null) continue;
+    if (orcamentoDoBoleto(boleto) != competencia) continue;
     if (!meusCartoes.contains(cartao)) {
       // Fatura de cartão de outra pessoa conta só se eu marquei que paguei.
       if (boleto.pagoEm != null && boleto.quemArca == QuemArca.eu) {
@@ -192,16 +211,18 @@ Financas financasDoMes(DadosFinanceiros dados, DateTime mes) {
       // Fatura paga vale o que saiu da conta, mesmo que as compras dela não
       // tenham sido lançadas uma a uma: o dinheiro já foi.
       financas.faturaPaga += valorQueSaiu(boleto);
-      digitadas[cartao] = valorQueSaiu(boleto);
+      digitadas[(cartao, daFatura)] = valorQueSaiu(boleto);
       continue;
     }
     if (!boleto.valorDigitado) continue;
-    if (boleto.valorCentavos case final valor?) digitadas[cartao] = valor;
+    if (boleto.valorCentavos case final valor?) {
+      digitadas[(cartao, daFatura)] = valor;
+    }
   }
-  for (final cartao in {...somaPorCartao.keys, ...digitadas.keys}) {
+  for (final chave in {...somaPorCartao.keys, ...digitadas.keys}) {
     // Estorno maior que a fatura não vira fatura negativa: o banco abate o
     // resto da próxima.
-    final valor = digitadas[cartao] ?? somaPorCartao[cartao] ?? 0;
+    final valor = digitadas[chave] ?? somaPorCartao[chave] ?? 0;
     financas.fatura += valor < 0 ? 0 : valor;
   }
 
@@ -260,7 +281,8 @@ String csvDoMes(DadosFinanceiros dados, DateTime mes) {
   final linhas = <List<String>>[
     ['Tipo', 'Descrição', 'Pessoa', 'Categoria', 'Data', 'Valor', 'Situação'],
     for (final item in dados.boletos)
-      if (noMes(item.boleto.vencimento) && item.boleto.cartaoId == null)
+      if (item.boleto.cartaoId == null &&
+          orcamentoDoBoleto(item.boleto) == competencia)
         [
           'Boleto',
           item.boleto.descricao,

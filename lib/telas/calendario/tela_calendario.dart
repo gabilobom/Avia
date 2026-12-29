@@ -8,9 +8,12 @@ import '../comum/larguras.dart';
 import '../../app/tema.dart';
 import '../../core/datas.dart';
 import '../../dominio/contas.dart';
+import '../../dominio/modelos.dart';
+import '../../servicos/parcelas_compartilhadas.dart';
 import '../boletos/item_boleto.dart';
 import '../cobrancas/item_cobranca.dart';
 import '../comum/seletor_de_mes.dart';
+import '../contas/item_compartilhada.dart';
 
 const _diasDaSemana = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
@@ -25,7 +28,25 @@ class TelaCalendario extends StatelessWidget {
 }
 
 class CalendarioDoMes extends ConsumerStatefulWidget {
-  const CalendarioDoMes({super.key});
+  const CalendarioDoMes({super.key})
+    : embutido = false,
+      boletos = null,
+      cobrancas = null,
+      compartilhadas = const [];
+
+  /// Dentro de uma tela que já rola e já tem o seletor de mês, só com as
+  /// contas que ela escolheu mostrar.
+  const CalendarioDoMes.embutido({
+    super.key,
+    required List<BoletoDetalhado> this.boletos,
+    required List<CobrancaDetalhada> this.cobrancas,
+    required this.compartilhadas,
+  }) : embutido = true;
+
+  final bool embutido;
+  final List<BoletoDetalhado>? boletos;
+  final List<CobrancaDetalhada>? cobrancas;
+  final List<ParcelaCompartilhada> compartilhadas;
 
   @override
   ConsumerState<CalendarioDoMes> createState() => _CalendarioDoMesState();
@@ -38,8 +59,14 @@ class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
   Widget build(BuildContext context) {
     final mes = ref.watch(mesProvider);
     final hoje = ref.watch(hojeProvider);
-    final boletos = ref.watch(boletosProvider).value ?? const [];
-    final cobrancas = ref.watch(cobrancasProvider).value ?? const [];
+    final boletos =
+        widget.boletos ??
+        ref.watch(boletosProvider).value ??
+        const <BoletoDetalhado>[];
+    final cobrancas =
+        widget.cobrancas ??
+        ref.watch(cobrancasProvider).value ??
+        const <CobrancaDetalhada>[];
     final cores = Theme.of(context).colorScheme;
     bool doMes(DateTime d) => d.year == mes.year && d.month == mes.month;
     final porDia = <int, ({int valor, bool aberto})>{};
@@ -62,6 +89,9 @@ class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
     for (final c in cobrancas) {
       marcar(c.cobranca.vencimento, c.cobranca.valor, c.saldo > 0);
     }
+    for (final p in widget.compartilhadas) {
+      marcar(p.vencimento, p.valor, !p.quitada);
+    }
     final dias = DateTime(mes.year, mes.month + 1, 0).day;
     final vazios = DateTime(mes.year, mes.month).weekday % 7;
     final escolhido = _dia != null && doMes(_dia!) ? _dia : null;
@@ -72,73 +102,78 @@ class _CalendarioDoMesState extends ConsumerState<CalendarioDoMes> {
               if (b.boleto.vencimento == escolhido) ItemBoleto(b),
             for (final c in cobrancas)
               if (c.cobranca.vencimento == escolhido) ItemCobranca(c),
+            for (final p in widget.compartilhadas)
+              if (p.vencimento == escolhido) ItemCompartilhada(p),
           ];
 
-    return ListView(
-      children: [
-        const SeletorDeMes(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: LarguraMaxima(
-            560,
-            child: GridView.count(
-              crossAxisCount: 7,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 0.8,
-              children: [
-                for (final letra in _diasDaSemana)
-                  Center(
-                    child: Text(
-                      letra,
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
+    final filhos = [
+      if (!widget.embutido) const SeletorDeMes(),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: LarguraMaxima(
+          560,
+          child: GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            childAspectRatio: 0.8,
+            children: [
+              for (final letra in _diasDaSemana)
+                Center(
+                  child: Text(
+                    letra,
+                    style: Theme.of(context).textTheme.labelLarge,
                   ),
-                for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
-                for (var dia = 1; dia <= dias; dia++)
-                  _Dia(
-                    dia: dia,
-                    marca: porDia[dia],
-                    ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
-                    atrasado:
-                        (porDia[dia]?.aberto ?? false) &&
-                        DateTime(mes.year, mes.month, dia).isBefore(hoje),
-                    selecionado: escolhido?.day == dia,
-                    cores: cores,
-                    aoTocar: () => setState(
-                      () => _dia = DateTime(mes.year, mes.month, dia),
-                    ),
-                  ),
-              ],
-            ),
+                ),
+              for (var i = 0; i < vazios; i++) const SizedBox.shrink(),
+              for (var dia = 1; dia <= dias; dia++)
+                _Dia(
+                  dia: dia,
+                  marca: porDia[dia],
+                  ehHoje: DateTime(mes.year, mes.month, dia) == hoje,
+                  atrasado:
+                      (porDia[dia]?.aberto ?? false) &&
+                      DateTime(mes.year, mes.month, dia).isBefore(hoje),
+                  selecionado: escolhido?.day == dia,
+                  cores: cores,
+                  aoTocar: () =>
+                      setState(() => _dia = DateTime(mes.year, mes.month, dia)),
+                ),
+            ],
           ),
         ),
-        if (escolhido == null)
+      ),
+      if (escolhido == null)
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text(
+            'Toque em um dia para ver as contas.',
+            textAlign: TextAlign.center,
+          ),
+        )
+      else ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          child: Text(
+            formatarData(escolhido),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        if (itens.isEmpty)
           const Padding(
             padding: EdgeInsets.all(16),
-            child: Text(
-              'Toque em um dia para ver as contas.',
-              textAlign: TextAlign.center,
-            ),
-          )
-        else ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(
-              formatarData(escolhido),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
+            child: Text('Nada neste dia.'),
           ),
-          if (itens.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('Nada neste dia.'),
-            ),
-          ...itens,
-        ],
-        const SizedBox(height: 24),
+        ...itens,
       ],
-    );
+      const SizedBox(height: 24),
+    ];
+    return widget.embutido
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: filhos,
+          )
+        : ListView(children: filhos);
   }
 }
 

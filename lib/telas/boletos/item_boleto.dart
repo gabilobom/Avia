@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/provedores.dart';
+import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/situacao.dart';
 import '../../servicos/parcelas_compartilhadas.dart';
@@ -33,13 +34,18 @@ class ItemBoleto extends ConsumerWidget {
       if (boleto.valorPago != null && boleto.valorCentavos != null)
         'conta de ${mostrarCentavos(boleto.valorCentavos!)}',
       ?item.responsavel?.nome,
+      if (boleto.mesDoOrcamento case final mes?)
+        'no orçamento de ${nomeDoMes(DateTime.parse('$mes-01'))}',
     ].join(' · ');
 
     Future<void> alternarPagamento() async {
       final repositorio = ref.read(repositorioProvider);
       final mensageiro = ScaffoldMessenger.of(context);
-      final novo = paga ? null : ref.read(hojeProvider);
-      await repositorio.definirPagamento(boleto.id, novo);
+      if (paga) {
+        await repositorio.definirPagamento(boleto.id, null);
+      } else if (!await marcarComoPago(context, ref, boleto)) {
+        return;
+      }
       avisarComDesfazer(
         mensageiro,
         paga ? 'Voltou para pendente' : 'Marcado como pago',

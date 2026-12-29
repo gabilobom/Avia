@@ -417,11 +417,19 @@ void main() {
   });
 
   group('evolução', () {
-    Future<List<PontoDaEvolucao>> evolucao() async => evolucaoDosInvestimentos(
+    Future<List<PeriodoDeRendimento>> evolucao({
+      Passo passo = Passo.mes,
+      int quantos = 12,
+      DateTime? ate,
+      Indices indices = const {},
+    }) async => evolucaoPorPeriodo(
+      passo: passo,
+      quantos: quantos,
+      indices: indices,
       investimentos: await repositorio.observarInvestimentos().first,
       movimentos: await repositorio.observarMovimentosDeInvestimento().first,
       valores: await repositorio.observarValoresDeInvestimento().first,
-      hoje: hoje,
+      hoje: ate ?? hoje,
     );
 
     Future<void> informar(int id, int valor, DateTime dia) =>
@@ -433,23 +441,54 @@ void main() {
           id: id,
         );
 
-    test('cada valor informado vira um ponto, um por dia', () async {
+    test('cada mês mostra o que rendeu, e o acerto vem marcado', () async {
       final id = await cdb(aplicadoEm: DateTime(2026, 6, 1));
       await informar(id, 103000, DateTime(2026, 9, 1));
       await informar(id, 104000, DateTime(2026, 9, 1));
       await informar(id, 110000, DateTime(2026, 12, 1));
-      final pontos = await evolucao();
-      expect(pontos.map((p) => p.dia), [
-        DateTime(2026, 6, 1),
-        DateTime(2026, 9, 1),
-        DateTime(2026, 12, 1),
+      final meses = await evolucao();
+      expect(meses.map((p) => p.fim), [
+        DateTime(2026, 6, 30),
+        DateTime(2026, 7, 31),
+        DateTime(2026, 8, 31),
+        DateTime(2026, 9, 30),
+        DateTime(2026, 10, 31),
+        DateTime(2026, 11, 30),
         hoje,
       ]);
-      // Antes de qualquer valor, vale o que foi aplicado.
-      expect(pontos.first.valor, 100000);
-      expect(pontos[1].valor, 104000);
-      expect(pontos.last.valor, 110000);
-      expect(pontos.last.ganho, 10000);
+      // O aporte não é rendimento, e cada mês conta só o dele.
+      expect(meses.map((p) => p.rendeu), [0, 0, 0, 4000, 0, 0, 6000]);
+      expect(meses.first.movimentado, 100000);
+      expect(meses[3].ajustado, isTrue);
+      expect(meses[4].ajustado, isFalse);
+      expect(meses[3].percentual, closeTo(0.04, 1e-9));
+      expect(meses.last.ganho, 10000);
+      expect((await evolucao(passo: Passo.ano)).single.rendeu, 10000);
+    });
+
+    test('por dia, o que rende na sexta aparece na segunda', () async {
+      await cdb(
+        aplicado: 1000000,
+        taxa: 10000,
+        aplicadoEm: DateTime(2026, 12, 10),
+      );
+      final dias = await evolucao(
+        passo: Passo.dia,
+        quantos: 3,
+        ate: DateTime(2026, 12, 15),
+        indices: {
+          SerieDoBc.cdi: SerieDeTaxas(
+            desde: DateTime(2026),
+            taxas: {
+              DateTime(2026, 12, 10): 1,
+              DateTime(2026, 12, 11): 1,
+              DateTime(2026, 12, 14): 1,
+            },
+          ),
+        },
+      );
+      expect(dias.map((p) => p.fim.day), [11, 14, 15]);
+      expect(dias.map((p) => p.rendeu), [10000, 10100, 10201]);
     });
 
     test('aporte e resgate depois do valor não viram rendimento', () async {
@@ -495,5 +534,73 @@ void main() {
         108000,
       );
     });
+  });
+
+  test('cofrinho rende como o CDB e não para na data da meta', () async {
+    final taxas = {
+      SerieDoBc.cdi: SerieDeTaxas(
+        desde: DateTime(2026),
+        taxas: {
+          DateTime(2026, 12, 11): 1,
+          DateTime(2026, 12, 14): 1,
+          DateTime(2026, 12, 15): 1,
+        },
+      ),
+    };
+    final id = await cdb(
+      taxa: 10000,
+      aplicadoEm: DateTime(2026, 12, 11),
+      vencimento: DateTime(2026, 12, 14),
+    );
+    Future<PosicaoDoInvestimento> agora() async => posicaoDoInvestimento(
+      (await repositorio.observarInvestimentos().first).single,
+      await repositorio.observarMovimentosDeInvestimento().first,
+      hoje,
+      indices: taxas,
+    );
+    expect((await agora()).atual, 101000);
+    expect((await agora()).porDiaUtil, isNull);
+    await repositorio.salvarInvestimento(
+      const InvestimentosCompanion(
+        tipo: Value(TipoDeInvestimento.cofrinho),
+        liquidezDiaria: Value(true),
+      ),
+      id: id,
+    );
+    final cofrinho = await agora();
+    expect(cofrinho.atual, 103030);
+    expect(cofrinho.porDiaUtil, 1030);
+    expect(cofrinho.resgate, Resgate.diario);
+  });
+
+  test('corrigir a data da aplicação leva o aporte junto', () async {
+    final id = await cdb(aplicadoEm: hoje);
+    await repositorio.movimentarInvestimento(
+      investimentoId: id,
+      valor: 5000,
+      data: DateTime(2026, 12, 10),
+    );
+    await repositorio.salvarInvestimento(
+      InvestimentosCompanion(aplicadoEm: Value(DateTime(2026, 11, 3))),
+      id: id,
+    );
+    final movimentos = await repositorio
+        .observarMovimentosDeInvestimento()
+        .first;
+    expect(
+      {for (final m in movimentos) m.valor: m.data},
+      {100000: DateTime(2026, 11, 3), 5000: DateTime(2026, 12, 10)},
+    );
+  });
+
+  test('atualiza o valor de vários de uma vez', () async {
+    final a = await cdb();
+    final b = await cdb();
+    final c = await cdb();
+    await repositorio.informarValores({a: 101000, b: 102000}, hoje);
+    expect((await posicao(a)).atual, 101000);
+    expect((await posicao(b)).atual, 102000);
+    expect((await posicao(c)).atual, 100000);
+    expect(await banco.select(banco.valoresDeInvestimento).get(), hasLength(2));
   });
 }

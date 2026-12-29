@@ -88,6 +88,23 @@ void main() {
     expect(depois[SerieDoBc.cdi]!.taxas, hasLength(2));
   });
 
+  test('taxa do último dia útil ainda não saiu: consulta de novo', () async {
+    expect(
+      taxasEmDia(SerieDoBc.cdi, DateTime(2026, 12, 11), DateTime(2026, 12, 14)),
+      isTrue,
+    );
+    final fonte = _Fonte();
+    final dia = DateTime(2026, 12, 16);
+    await abrir(fonte, dia);
+    fonte.taxas = {DateTime(2026, 12, 15): 0.05};
+    final indices = await abrir(fonte, dia);
+    expect(fonte.pedidos, hasLength(2));
+    expect(indices[SerieDoBc.cdi]!.ultimoDia, DateTime(2026, 12, 15));
+    // Já em dia, não pergunta mais hoje.
+    await abrir(fonte, dia);
+    expect(fonte.pedidos, hasLength(2));
+  });
+
   test('sem internet usa o que já baixou', () async {
     final fonte = _Fonte();
     await abrir(fonte, DateTime(2026, 12, 15));

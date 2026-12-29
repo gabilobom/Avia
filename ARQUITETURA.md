@@ -700,20 +700,17 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
 - Avisos: investimento meu com dinheiro aplicado avisa 7 dias, 1 dia e no dia do vencimento, e no fim da carência (`_linhaDoInvestimento`). Resgatado por inteiro e de outra pessoa não avisam.
 - Evolução: banco na versão 20, com `valores_de_investimento` (um ponto por
   investimento por dia, criado toda vez que o valor atual é informado; entra na
-  sincronização e no backup). `evolucaoDosInvestimentos` parte do último valor
-  informado e soma o que entrou e saiu depois, para aporte não parecer
-  rendimento. O gráfico (`GraficoDeEvolucao`) aparece na tela do investimento e,
-  somando todos, em "Evolução" no resumo do Início.
+  sincronização e no backup). O cálculo e o gráfico estão na seção 3.5.0.
 - Índices: `dominio/indices.dart` calcula o rendimento e `servicos/indices.dart`
   busca CDI (12), Selic (11) e IPCA (433) na API pública do Banco Central (SGS).
-  `indicesProvider` só consulta a série que algum investimento usa, uma vez por
-  dia, e guarda em `SharedPreferences` (fora do backup e da nuvem). Sem internet
+  `indicesProvider` só consulta a série que algum investimento usa, até ter a taxa do
+  último dia útil (nova tentativa a cada hora), e guarda em `SharedPreferences` (fora do backup e da nuvem). Sem internet
   vale o que já foi baixado; sem índice nenhum, nada rende.
 - IPCA de mês ainda não publicado conta como zero até sair. O rendimento para no
-  vencimento. É sempre bruto e aparece marcado como estimativa.
+  vencimento, menos em cofrinho, onde a data é só a meta. É sempre bruto e aparece marcado como estimativa.
 - Telas largas (`telas/comum/larguras.dart`): a partir de 700 px de largura e
   480 de altura o menu vai para o lado, e a partir de 1100 px mostra os nomes.
-  Início e Finanças usam duas colunas quando cabem 860 px. `abrirTela` abre um
+  Finanças usa duas colunas quando cabem 860 px e o Início, 600 px. `abrirTela` abre um
   painel central nessas telas e tela cheia no celular. Celular não muda.
 - Filtro de pessoa do Início: entradas, orçamento e o que devo a outras pessoas
   são só meus e só contam em "Todos" e "Eu" (`inicioMeIncluiProvider`).
@@ -733,3 +730,24 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
   site. Mudou o que o app coleta ou compartilha, a política muda junto.
 - Versão da Play Store: compilar com `--dart-define=LOJA=true`, que esconde a
   busca no Gmail.
+
+## 3.5.0: fatura pelo total, repetição com fim, orçamento de outro mês e widget (esquema 21)
+
+- Esquema 21: `investimentos.cor` e `boletos.mes_do_orcamento` ('AAAA-MM'),
+  os dois opcionais.
+- Fatura do mês (`formulario_fatura.dart`, `lancarFatura`): grava o total com
+  `valorDigitado`, que vale no lugar da soma das compras. Apagar o total volta
+  para a soma.
+- "Quantas vezes" cria todas as contas de uma vez (até 120) e a recorrência já
+  nasce encerrada. Vazio continua sem fim, criado pela rotina.
+- Conta paga em mês diferente do vencimento pergunta de qual orçamento sai.
+  `orcamentoDoBoleto` decide o mês nos totais; o vencimento não muda.
+- Evolução: `evolucaoPorPeriodo` separa rendimento de aporte e resgate, por dia,
+  mês ou ano. `PainelDeEvolucao` mostra isso em barras e numa lista.
+- `TelaInvestimentos` lista todos e grava vários valores numa transação só
+  (`informarValores`). Sem cor escolhida, `corDoInvestimento` tira uma do id.
+- Início: lista ou calendário (`calendarioNoInicioProvider`) e, em tela larga,
+  menu que se esconde (`menuEscondidoProvider`). Valem só para o aparelho.
+- Widget: um layout só, e `AviaWidget.kt` esconde partes conforme o tamanho. As
+  próximas contas chegam em texto, uma por linha (`resumo_da_tela.dart`), e não
+  são enviadas com o bloqueio ligado.

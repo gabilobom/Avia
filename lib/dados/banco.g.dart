@@ -2789,6 +2789,17 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _mesDoOrcamentoMeta = const VerificationMeta(
+    'mesDoOrcamento',
+  );
+  @override
+  late final GeneratedColumn<String> mesDoOrcamento = GeneratedColumn<String>(
+    'mes_do_orcamento',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _contaIdMeta = const VerificationMeta(
     'contaId',
   );
@@ -2823,6 +2834,7 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
     cartaoId,
     valorDigitado,
     valorPago,
+    mesDoOrcamento,
     contaId,
   ];
   @override
@@ -2944,6 +2956,15 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         valorPago.isAcceptableOrUnknown(data['valor_pago']!, _valorPagoMeta),
       );
     }
+    if (data.containsKey('mes_do_orcamento')) {
+      context.handle(
+        _mesDoOrcamentoMeta,
+        mesDoOrcamento.isAcceptableOrUnknown(
+          data['mes_do_orcamento']!,
+          _mesDoOrcamentoMeta,
+        ),
+      );
+    }
     if (data.containsKey('conta_id')) {
       context.handle(
         _contaIdMeta,
@@ -3039,6 +3060,10 @@ class $BoletosTable extends Boletos with TableInfo<$BoletosTable, Boleto> {
         DriftSqlType.int,
         data['${effectivePrefix}valor_pago'],
       ),
+      mesDoOrcamento: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mes_do_orcamento'],
+      ),
       contaId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}conta_id'],
@@ -3087,6 +3112,10 @@ class Boleto extends DataClass implements Insertable<Boleto> {
   /// Quanto saiu de fato da conta. Fica nulo quando é igual ao valor do
   /// boleto; serve para multa, juros, desconto e pagamento parcial.
   final int? valorPago;
+
+  /// Mês (AAAA-MM) em que a conta pesa no orçamento, quando não é o do
+  /// vencimento: a de janeiro paga em dezembro com o dinheiro de dezembro.
+  final String? mesDoOrcamento;
   final int? contaId;
   const Boleto({
     required this.id,
@@ -3107,6 +3136,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     this.cartaoId,
     required this.valorDigitado,
     this.valorPago,
+    this.mesDoOrcamento,
     this.contaId,
   });
   @override
@@ -3168,6 +3198,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     if (!nullToAbsent || valorPago != null) {
       map['valor_pago'] = Variable<int>(valorPago);
     }
+    if (!nullToAbsent || mesDoOrcamento != null) {
+      map['mes_do_orcamento'] = Variable<String>(mesDoOrcamento);
+    }
     if (!nullToAbsent || contaId != null) {
       map['conta_id'] = Variable<int>(contaId);
     }
@@ -3220,6 +3253,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       valorPago: valorPago == null && nullToAbsent
           ? const Value.absent()
           : Value(valorPago),
+      mesDoOrcamento: mesDoOrcamento == null && nullToAbsent
+          ? const Value.absent()
+          : Value(mesDoOrcamento),
       contaId: contaId == null && nullToAbsent
           ? const Value.absent()
           : Value(contaId),
@@ -3252,6 +3288,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       cartaoId: serializer.fromJson<int?>(json['cartaoId']),
       valorDigitado: serializer.fromJson<bool>(json['valorDigitado']),
       valorPago: serializer.fromJson<int?>(json['valorPago']),
+      mesDoOrcamento: serializer.fromJson<String?>(json['mesDoOrcamento']),
       contaId: serializer.fromJson<int?>(json['contaId']),
     );
   }
@@ -3279,6 +3316,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
       'cartaoId': serializer.toJson<int?>(cartaoId),
       'valorDigitado': serializer.toJson<bool>(valorDigitado),
       'valorPago': serializer.toJson<int?>(valorPago),
+      'mesDoOrcamento': serializer.toJson<String?>(mesDoOrcamento),
       'contaId': serializer.toJson<int?>(contaId),
     };
   }
@@ -3302,6 +3340,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     Value<int?> cartaoId = const Value.absent(),
     bool? valorDigitado,
     Value<int?> valorPago = const Value.absent(),
+    Value<String?> mesDoOrcamento = const Value.absent(),
     Value<int?> contaId = const Value.absent(),
   }) => Boleto(
     id: id ?? this.id,
@@ -3330,6 +3369,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     cartaoId: cartaoId.present ? cartaoId.value : this.cartaoId,
     valorDigitado: valorDigitado ?? this.valorDigitado,
     valorPago: valorPago.present ? valorPago.value : this.valorPago,
+    mesDoOrcamento: mesDoOrcamento.present
+        ? mesDoOrcamento.value
+        : this.mesDoOrcamento,
     contaId: contaId.present ? contaId.value : this.contaId,
   );
   Boleto copyWithCompanion(BoletosCompanion data) {
@@ -3370,6 +3412,9 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ? data.valorDigitado.value
           : this.valorDigitado,
       valorPago: data.valorPago.present ? data.valorPago.value : this.valorPago,
+      mesDoOrcamento: data.mesDoOrcamento.present
+          ? data.mesDoOrcamento.value
+          : this.mesDoOrcamento,
       contaId: data.contaId.present ? data.contaId.value : this.contaId,
     );
   }
@@ -3395,6 +3440,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           ..write('cartaoId: $cartaoId, ')
           ..write('valorDigitado: $valorDigitado, ')
           ..write('valorPago: $valorPago, ')
+          ..write('mesDoOrcamento: $mesDoOrcamento, ')
           ..write('contaId: $contaId')
           ..write(')'))
         .toString();
@@ -3420,6 +3466,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
     cartaoId,
     valorDigitado,
     valorPago,
+    mesDoOrcamento,
     contaId,
   );
   @override
@@ -3444,6 +3491,7 @@ class Boleto extends DataClass implements Insertable<Boleto> {
           other.cartaoId == this.cartaoId &&
           other.valorDigitado == this.valorDigitado &&
           other.valorPago == this.valorPago &&
+          other.mesDoOrcamento == this.mesDoOrcamento &&
           other.contaId == this.contaId);
 }
 
@@ -3466,6 +3514,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
   final Value<int?> cartaoId;
   final Value<bool> valorDigitado;
   final Value<int?> valorPago;
+  final Value<String?> mesDoOrcamento;
   final Value<int?> contaId;
   const BoletosCompanion({
     this.id = const Value.absent(),
@@ -3486,6 +3535,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.cartaoId = const Value.absent(),
     this.valorDigitado = const Value.absent(),
     this.valorPago = const Value.absent(),
+    this.mesDoOrcamento = const Value.absent(),
     this.contaId = const Value.absent(),
   });
   BoletosCompanion.insert({
@@ -3507,6 +3557,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     this.cartaoId = const Value.absent(),
     this.valorDigitado = const Value.absent(),
     this.valorPago = const Value.absent(),
+    this.mesDoOrcamento = const Value.absent(),
     this.contaId = const Value.absent(),
   }) : descricao = Value(descricao),
        vencimento = Value(vencimento),
@@ -3530,6 +3581,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Expression<int>? cartaoId,
     Expression<bool>? valorDigitado,
     Expression<int>? valorPago,
+    Expression<String>? mesDoOrcamento,
     Expression<int>? contaId,
   }) {
     return RawValuesInsertable({
@@ -3551,6 +3603,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       if (cartaoId != null) 'cartao_id': cartaoId,
       if (valorDigitado != null) 'valor_digitado': valorDigitado,
       if (valorPago != null) 'valor_pago': valorPago,
+      if (mesDoOrcamento != null) 'mes_do_orcamento': mesDoOrcamento,
       if (contaId != null) 'conta_id': contaId,
     });
   }
@@ -3574,6 +3627,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     Value<int?>? cartaoId,
     Value<bool>? valorDigitado,
     Value<int?>? valorPago,
+    Value<String?>? mesDoOrcamento,
     Value<int?>? contaId,
   }) {
     return BoletosCompanion(
@@ -3595,6 +3649,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
       cartaoId: cartaoId ?? this.cartaoId,
       valorDigitado: valorDigitado ?? this.valorDigitado,
       valorPago: valorPago ?? this.valorPago,
+      mesDoOrcamento: mesDoOrcamento ?? this.mesDoOrcamento,
       contaId: contaId ?? this.contaId,
     );
   }
@@ -3664,6 +3719,9 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
     if (valorPago.present) {
       map['valor_pago'] = Variable<int>(valorPago.value);
     }
+    if (mesDoOrcamento.present) {
+      map['mes_do_orcamento'] = Variable<String>(mesDoOrcamento.value);
+    }
     if (contaId.present) {
       map['conta_id'] = Variable<int>(contaId.value);
     }
@@ -3691,6 +3749,7 @@ class BoletosCompanion extends UpdateCompanion<Boleto> {
           ..write('cartaoId: $cartaoId, ')
           ..write('valorDigitado: $valorDigitado, ')
           ..write('valorPago: $valorPago, ')
+          ..write('mesDoOrcamento: $mesDoOrcamento, ')
           ..write('contaId: $contaId')
           ..write(')'))
         .toString();
@@ -9560,6 +9619,15 @@ class $InvestimentosTable extends Investimentos
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _corMeta = const VerificationMeta('cor');
+  @override
+  late final GeneratedColumn<int> cor = GeneratedColumn<int>(
+    'cor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _pessoaIdMeta = const VerificationMeta(
     'pessoaId',
   );
@@ -9589,6 +9657,7 @@ class $InvestimentosTable extends Investimentos
     valorAtual,
     atualizadoEm,
     observacao,
+    cor,
     pessoaId,
   ];
   @override
@@ -9648,6 +9717,12 @@ class $InvestimentosTable extends Investimentos
       context.handle(
         _observacaoMeta,
         observacao.isAcceptableOrUnknown(data['observacao']!, _observacaoMeta),
+      );
+    }
+    if (data.containsKey('cor')) {
+      context.handle(
+        _corMeta,
+        cor.isAcceptableOrUnknown(data['cor']!, _corMeta),
       );
     }
     if (data.containsKey('pessoa_id')) {
@@ -9729,6 +9804,10 @@ class $InvestimentosTable extends Investimentos
         DriftSqlType.string,
         data['${effectivePrefix}observacao'],
       ),
+      cor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cor'],
+      ),
       pessoaId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}pessoa_id'],
@@ -9783,6 +9862,9 @@ class Investimento extends DataClass implements Insertable<Investimento> {
   final int? valorAtual;
   final DateTime? atualizadoEm;
   final String? observacao;
+
+  /// Cor do cartão na lista, para distinguir um investimento do outro.
+  final int? cor;
   final int? pessoaId;
   const Investimento({
     required this.id,
@@ -9798,6 +9880,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
     this.valorAtual,
     this.atualizadoEm,
     this.observacao,
+    this.cor,
     this.pessoaId,
   });
   @override
@@ -9848,6 +9931,9 @@ class Investimento extends DataClass implements Insertable<Investimento> {
     if (!nullToAbsent || observacao != null) {
       map['observacao'] = Variable<String>(observacao);
     }
+    if (!nullToAbsent || cor != null) {
+      map['cor'] = Variable<int>(cor);
+    }
     if (!nullToAbsent || pessoaId != null) {
       map['pessoa_id'] = Variable<int>(pessoaId);
     }
@@ -9881,6 +9967,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
       observacao: observacao == null && nullToAbsent
           ? const Value.absent()
           : Value(observacao),
+      cor: cor == null && nullToAbsent ? const Value.absent() : Value(cor),
       pessoaId: pessoaId == null && nullToAbsent
           ? const Value.absent()
           : Value(pessoaId),
@@ -9910,6 +9997,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
       valorAtual: serializer.fromJson<int?>(json['valorAtual']),
       atualizadoEm: serializer.fromJson<DateTime?>(json['atualizadoEm']),
       observacao: serializer.fromJson<String?>(json['observacao']),
+      cor: serializer.fromJson<int?>(json['cor']),
       pessoaId: serializer.fromJson<int?>(json['pessoaId']),
     );
   }
@@ -9934,6 +10022,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
       'valorAtual': serializer.toJson<int?>(valorAtual),
       'atualizadoEm': serializer.toJson<DateTime?>(atualizadoEm),
       'observacao': serializer.toJson<String?>(observacao),
+      'cor': serializer.toJson<int?>(cor),
       'pessoaId': serializer.toJson<int?>(pessoaId),
     };
   }
@@ -9952,6 +10041,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
     Value<int?> valorAtual = const Value.absent(),
     Value<DateTime?> atualizadoEm = const Value.absent(),
     Value<String?> observacao = const Value.absent(),
+    Value<int?> cor = const Value.absent(),
     Value<int?> pessoaId = const Value.absent(),
   }) => Investimento(
     id: id ?? this.id,
@@ -9967,6 +10057,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
     valorAtual: valorAtual.present ? valorAtual.value : this.valorAtual,
     atualizadoEm: atualizadoEm.present ? atualizadoEm.value : this.atualizadoEm,
     observacao: observacao.present ? observacao.value : this.observacao,
+    cor: cor.present ? cor.value : this.cor,
     pessoaId: pessoaId.present ? pessoaId.value : this.pessoaId,
   );
   Investimento copyWithCompanion(InvestimentosCompanion data) {
@@ -10000,6 +10091,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
       observacao: data.observacao.present
           ? data.observacao.value
           : this.observacao,
+      cor: data.cor.present ? data.cor.value : this.cor,
       pessoaId: data.pessoaId.present ? data.pessoaId.value : this.pessoaId,
     );
   }
@@ -10020,6 +10112,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
           ..write('valorAtual: $valorAtual, ')
           ..write('atualizadoEm: $atualizadoEm, ')
           ..write('observacao: $observacao, ')
+          ..write('cor: $cor, ')
           ..write('pessoaId: $pessoaId')
           ..write(')'))
         .toString();
@@ -10040,6 +10133,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
     valorAtual,
     atualizadoEm,
     observacao,
+    cor,
     pessoaId,
   );
   @override
@@ -10059,6 +10153,7 @@ class Investimento extends DataClass implements Insertable<Investimento> {
           other.valorAtual == this.valorAtual &&
           other.atualizadoEm == this.atualizadoEm &&
           other.observacao == this.observacao &&
+          other.cor == this.cor &&
           other.pessoaId == this.pessoaId);
 }
 
@@ -10076,6 +10171,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
   final Value<int?> valorAtual;
   final Value<DateTime?> atualizadoEm;
   final Value<String?> observacao;
+  final Value<int?> cor;
   final Value<int?> pessoaId;
   const InvestimentosCompanion({
     this.id = const Value.absent(),
@@ -10091,6 +10187,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
     this.valorAtual = const Value.absent(),
     this.atualizadoEm = const Value.absent(),
     this.observacao = const Value.absent(),
+    this.cor = const Value.absent(),
     this.pessoaId = const Value.absent(),
   });
   InvestimentosCompanion.insert({
@@ -10107,6 +10204,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
     this.valorAtual = const Value.absent(),
     this.atualizadoEm = const Value.absent(),
     this.observacao = const Value.absent(),
+    this.cor = const Value.absent(),
     this.pessoaId = const Value.absent(),
   }) : nome = Value(nome),
        aplicadoEm = Value(aplicadoEm);
@@ -10124,6 +10222,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
     Expression<int>? valorAtual,
     Expression<String>? atualizadoEm,
     Expression<String>? observacao,
+    Expression<int>? cor,
     Expression<int>? pessoaId,
   }) {
     return RawValuesInsertable({
@@ -10140,6 +10239,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
       if (valorAtual != null) 'valor_atual': valorAtual,
       if (atualizadoEm != null) 'atualizado_em': atualizadoEm,
       if (observacao != null) 'observacao': observacao,
+      if (cor != null) 'cor': cor,
       if (pessoaId != null) 'pessoa_id': pessoaId,
     });
   }
@@ -10158,6 +10258,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
     Value<int?>? valorAtual,
     Value<DateTime?>? atualizadoEm,
     Value<String?>? observacao,
+    Value<int?>? cor,
     Value<int?>? pessoaId,
   }) {
     return InvestimentosCompanion(
@@ -10174,6 +10275,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
       valorAtual: valorAtual ?? this.valorAtual,
       atualizadoEm: atualizadoEm ?? this.atualizadoEm,
       observacao: observacao ?? this.observacao,
+      cor: cor ?? this.cor,
       pessoaId: pessoaId ?? this.pessoaId,
     );
   }
@@ -10232,6 +10334,9 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
     if (observacao.present) {
       map['observacao'] = Variable<String>(observacao.value);
     }
+    if (cor.present) {
+      map['cor'] = Variable<int>(cor.value);
+    }
     if (pessoaId.present) {
       map['pessoa_id'] = Variable<int>(pessoaId.value);
     }
@@ -10254,6 +10359,7 @@ class InvestimentosCompanion extends UpdateCompanion<Investimento> {
           ..write('valorAtual: $valorAtual, ')
           ..write('atualizadoEm: $atualizadoEm, ')
           ..write('observacao: $observacao, ')
+          ..write('cor: $cor, ')
           ..write('pessoaId: $pessoaId')
           ..write(')'))
         .toString();
@@ -15211,6 +15317,7 @@ typedef $$BoletosTableCreateCompanionBuilder = BoletosCompanion Function({
   Value<int?> cartaoId,
   Value<bool> valorDigitado,
   Value<int?> valorPago,
+  Value<String?> mesDoOrcamento,
   Value<int?> contaId,
 });
 typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
@@ -15232,6 +15339,7 @@ typedef $$BoletosTableUpdateCompanionBuilder = BoletosCompanion Function({
   Value<int?> cartaoId,
   Value<bool> valorDigitado,
   Value<int?> valorPago,
+  Value<String?> mesDoOrcamento,
   Value<int?> contaId,
 });
 
@@ -15424,6 +15532,11 @@ class $$BoletosTableFilterComposer extends Composer<_$Banco, $BoletosTable> {
 
   ColumnFilters<int> get valorPago => $composableBuilder(
     column: $table.valorPago,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mesDoOrcamento => $composableBuilder(
+    column: $table.mesDoOrcamento,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -15646,6 +15759,11 @@ class $$BoletosTableOrderingComposer extends Composer<_$Banco, $BoletosTable> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get mesDoOrcamento => $composableBuilder(
+    column: $table.mesDoOrcamento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PessoasTableOrderingComposer get responsavelId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15825,6 +15943,11 @@ class $$BoletosTableAnnotationComposer
 
   GeneratedColumn<int> get valorPago =>
       $composableBuilder(column: $table.valorPago, builder: (column) => column);
+
+  GeneratedColumn<String> get mesDoOrcamento => $composableBuilder(
+    column: $table.mesDoOrcamento,
+    builder: (column) => column,
+  );
 
   $$PessoasTableAnnotationComposer get responsavelId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
@@ -16020,6 +16143,7 @@ class $$BoletosTableTableManager
                 Value<int?> cartaoId = const Value.absent(),
                 Value<bool> valorDigitado = const Value.absent(),
                 Value<int?> valorPago = const Value.absent(),
+                Value<String?> mesDoOrcamento = const Value.absent(),
                 Value<int?> contaId = const Value.absent(),
               }) => BoletosCompanion(
                 id: id,
@@ -16040,6 +16164,7 @@ class $$BoletosTableTableManager
                 cartaoId: cartaoId,
                 valorDigitado: valorDigitado,
                 valorPago: valorPago,
+                mesDoOrcamento: mesDoOrcamento,
                 contaId: contaId,
               ),
           createCompanionCallback:
@@ -16062,6 +16187,7 @@ class $$BoletosTableTableManager
                 Value<int?> cartaoId = const Value.absent(),
                 Value<bool> valorDigitado = const Value.absent(),
                 Value<int?> valorPago = const Value.absent(),
+                Value<String?> mesDoOrcamento = const Value.absent(),
                 Value<int?> contaId = const Value.absent(),
               }) => BoletosCompanion.insert(
                 id: id,
@@ -16082,6 +16208,7 @@ class $$BoletosTableTableManager
                 cartaoId: cartaoId,
                 valorDigitado: valorDigitado,
                 valorPago: valorPago,
+                mesDoOrcamento: mesDoOrcamento,
                 contaId: contaId,
               ),
           withReferenceMapper: (p0) => p0
@@ -22361,6 +22488,7 @@ typedef $$InvestimentosTableCreateCompanionBuilder =
       Value<int?> valorAtual,
       Value<DateTime?> atualizadoEm,
       Value<String?> observacao,
+      Value<int?> cor,
       Value<int?> pessoaId,
     });
 typedef $$InvestimentosTableUpdateCompanionBuilder =
@@ -22378,6 +22506,7 @@ typedef $$InvestimentosTableUpdateCompanionBuilder =
       Value<int?> valorAtual,
       Value<DateTime?> atualizadoEm,
       Value<String?> observacao,
+      Value<int?> cor,
       Value<int?> pessoaId,
     });
 
@@ -22537,6 +22666,11 @@ class $$InvestimentosTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get cor => $composableBuilder(
+    column: $table.cor,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$PessoasTableFilterComposer get pessoaId {
     final $$PessoasTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -22688,6 +22822,11 @@ class $$InvestimentosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get cor => $composableBuilder(
+    column: $table.cor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$PessoasTableOrderingComposer get pessoaId {
     final $$PessoasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -22779,6 +22918,9 @@ class $$InvestimentosTableAnnotationComposer
     column: $table.observacao,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get cor =>
+      $composableBuilder(column: $table.cor, builder: (column) => column);
 
   $$PessoasTableAnnotationComposer get pessoaId {
     final $$PessoasTableAnnotationComposer composer = $composerBuilder(
@@ -22902,6 +23044,7 @@ class $$InvestimentosTableTableManager
                 Value<int?> valorAtual = const Value.absent(),
                 Value<DateTime?> atualizadoEm = const Value.absent(),
                 Value<String?> observacao = const Value.absent(),
+                Value<int?> cor = const Value.absent(),
                 Value<int?> pessoaId = const Value.absent(),
               }) => InvestimentosCompanion(
                 id: id,
@@ -22917,6 +23060,7 @@ class $$InvestimentosTableTableManager
                 valorAtual: valorAtual,
                 atualizadoEm: atualizadoEm,
                 observacao: observacao,
+                cor: cor,
                 pessoaId: pessoaId,
               ),
           createCompanionCallback:
@@ -22934,6 +23078,7 @@ class $$InvestimentosTableTableManager
                 Value<int?> valorAtual = const Value.absent(),
                 Value<DateTime?> atualizadoEm = const Value.absent(),
                 Value<String?> observacao = const Value.absent(),
+                Value<int?> cor = const Value.absent(),
                 Value<int?> pessoaId = const Value.absent(),
               }) => InvestimentosCompanion.insert(
                 id: id,
@@ -22949,6 +23094,7 @@ class $$InvestimentosTableTableManager
                 valorAtual: valorAtual,
                 atualizadoEm: atualizadoEm,
                 observacao: observacao,
+                cor: cor,
                 pessoaId: pessoaId,
               ),
           withReferenceMapper: (p0) => p0

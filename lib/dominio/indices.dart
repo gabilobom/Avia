@@ -53,6 +53,39 @@ SerieDoBc? serieDoIndexador(Indexador indexador) => switch (indexador) {
   Indexador.prefixado || Indexador.variavel => null,
 };
 
+/// Quando o dinheiro para de render. No cofrinho a data é uma meta ou o fim da
+/// promoção: ele continua rendendo até ser resgatado.
+DateTime? fimDoRendimento(Investimento investimento) =>
+    investimento.tipo == TipoDeInvestimento.cofrinho
+    ? null
+    : investimento.vencimento;
+
+/// Quanto [valor] rende num dia útil pela última taxa publicada. Nulo quando
+/// não dá para saber: IPCA, rendimento variável, sem taxa ou sem índice.
+int? rendimentoPorDiaUtil(
+  Investimento investimento,
+  Indices indices,
+  int valor,
+) {
+  final taxa = investimento.taxa;
+  if (taxa == null) return null;
+  final fracao = taxa / 10000;
+  final diaria = switch (investimento.indexador) {
+    Indexador.prefixado => math.pow(1 + fracao, 1 / 252) - 1,
+    Indexador.cdi || Indexador.selic => switch (indices[serieDoIndexador(
+          investimento.indexador,
+        )]
+        ?.taxas
+        .values
+        .lastOrNull) {
+      final double ultima => ultima / 100 * fracao,
+      null => null,
+    },
+    Indexador.ipca || Indexador.variavel => null,
+  };
+  return diaria == null ? null : (valor * diaria).round();
+}
+
 /// Por quanto multiplicar um valor aplicado em [de] para saber quanto vale em
 /// [ate]. Nulo quando não dá para estimar: sem taxa contratada, rendimento
 /// variável ou índice que ainda não foi baixado. Para de render no vencimento.
@@ -64,7 +97,7 @@ double? fatorDeRendimento(
 ) {
   final taxa = investimento.taxa;
   if (taxa == null || investimento.indexador == Indexador.variavel) return null;
-  final vence = investimento.vencimento;
+  final vence = fimDoRendimento(investimento);
   final fim = vence != null && vence.isBefore(ate) ? vence : ate;
   final serie = indices[serieDoIndexador(investimento.indexador)];
   if (investimento.indexador != Indexador.prefixado &&

@@ -43,9 +43,21 @@ class TelaInvestimento extends ConsumerWidget {
       botao: aporte ? 'Aplicar' : 'Resgatar',
       comConta: investimento.pessoaId == null,
       opcao: aporte ? null : 'Resgatei tudo',
+      // O rendimento conta do dia do depósito, que nem sempre é hoje.
+      dataInicial: aporte ? ref.read(hojeProvider) : null,
+      ajudaDaData: aporte && investimento.atualizadoEm != null
+          ? 'Antes de ${formatarData(investimento.atualizadoEm!)} o app '
+                'entende que o depósito já está no valor que você informou.'
+          : null,
     );
     final valor = resposta?.valor;
     if (resposta == null || valor == null || valor <= 0) return;
+    if (resposta.data?.isAfter(ref.read(hojeProvider)) ?? false) {
+      mensageiro.showSnackBar(
+        const SnackBar(content: Text('O depósito não pode ser no futuro.')),
+      );
+      return;
+    }
     if (!aporte && !resposta.marcado && valor > posicao.atual) {
       mensageiro.showSnackBar(
         const SnackBar(
@@ -63,7 +75,7 @@ class TelaInvestimento extends ConsumerWidget {
           .movimentarInvestimento(
             investimentoId: investimento.id,
             valor: aporte ? valor : -valor,
-            data: ref.read(hojeProvider),
+            data: resposta.data ?? ref.read(hojeProvider),
             contaId: resposta.contaId,
             tudo: resposta.marcado,
           );
@@ -120,13 +132,6 @@ class TelaInvestimento extends ConsumerWidget {
       investimento,
       movimentos,
       ref.watch(hojeProvider),
-      indices: indices,
-    );
-    final evolucao = evolucaoDosInvestimentos(
-      investimentos: [investimento],
-      movimentos: movimentos,
-      valores: ref.watch(valoresDeInvestimentoProvider).value ?? const [],
-      hoje: posicao.hoje,
       indices: indices,
     );
     final tema = Theme.of(context);
@@ -218,6 +223,12 @@ class TelaInvestimento extends ConsumerWidget {
                         'Você informou o valor em ${formatarData(data)}',
                         style: tema.textTheme.bodySmall,
                       ),
+                    if (posicao.porDiaUtil case final porDia? when porDia > 0)
+                      Text(
+                        'Rende cerca de ${mostrarCentavos(porDia)} por dia '
+                        'útil',
+                        style: tema.textTheme.bodySmall,
+                      ),
                     if (posicao.estimado && !posicao.encerrado)
                       Text(switch ((serie, taxas?.ultimoDia)) {
                         (SerieDoBc.ipca, final DateTime mes) =>
@@ -263,14 +274,7 @@ class TelaInvestimento extends ConsumerWidget {
             const SizedBox(height: 16),
             Text('Evolução', style: tema.textTheme.titleMedium),
             const SizedBox(height: 8),
-            if (evolucao.length < 2)
-              Text(
-                'Atualize quanto vale de tempos em tempos para ver a '
-                'evolução aqui.',
-                style: tema.textTheme.bodySmall,
-              )
-            else
-              GraficoDeEvolucao(pontos: evolucao),
+            PainelDeEvolucao(investimentos: [investimento]),
             const SizedBox(height: 16),
             Text('Detalhes', style: tema.textTheme.titleMedium),
             linha('Tipo', investimento.tipo.rotulo),

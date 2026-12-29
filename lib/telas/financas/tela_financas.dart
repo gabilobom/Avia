@@ -537,7 +537,7 @@ class _FiltroDePessoa extends ConsumerWidget {
       if (pessoa != null)
         for (final item in dados.boletos)
           if (item.boleto.responsavelId == pessoa.id &&
-              noMes(item.boleto.vencimento))
+              orcamentoDoBoleto(item.boleto) == competencia)
             item.boleto,
     ];
     final cobrancas = [
@@ -606,7 +606,7 @@ class _Fechamento extends ConsumerWidget {
     final competencia = competenciaDe(mes);
     final doMes = [
       for (final item in dados.boletos)
-        if (competenciaDe(item.boleto.vencimento) == competencia) item.boleto,
+        if (orcamentoDoBoleto(item.boleto) == competencia) item.boleto,
     ];
     int soma(bool Function(Boleto) filtro) =>
         doMes.where(filtro).fold(0, (s, b) => s + valorQueSaiu(b));

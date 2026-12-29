@@ -191,6 +191,7 @@ class Repositorio {
     bool? repetirTodoMes,
     DateTime? hoje,
     Frequencia frequencia = Frequencia.mensal,
+    int? vezes,
   }) => banco.transaction(() async {
     final int boletoId;
     if (id == null) {
@@ -210,9 +211,100 @@ class Repositorio {
         hoje ?? DateTime.now(),
         frequencia,
       );
+      if (repetirTodoMes && vezes != null) await _repetirVezes(boletoId, vezes);
     }
     return boletoId;
   });
+
+  /// Repetição com fim: cria de uma vez as [vezes] contas (contando esta) e
+  /// encerra a série, para nenhuma outra nascer depois. O que já existia e
+  /// ainda não foi pago além desse número sai.
+  Future<void> _repetirVezes(int boletoId, int vezes) async {
+    final boleto = await (banco.select(
+      banco.boletos,
+    )..where((b) => b.id.equals(boletoId))).getSingle();
+    final serie = await (banco.select(
+      banco.recorrencias,
+    )..where((r) => r.id.equals(boleto.recorrenciaId!))).getSingle();
+    final chaves = proximasOcorrencias(
+      serie.frequencia,
+      boleto.competencia!,
+      vezes - 1,
+    );
+    final ultima = chaves.lastOrNull ?? boleto.competencia!;
+    await banco.customUpdate(
+      'DELETE FROM boletos WHERE recorrencia_id = ? AND pago_em IS NULL '
+      'AND competencia > ? AND id <> ?',
+      variables: [
+        Variable.withInt(serie.id),
+        Variable.withString(ultima),
+        Variable.withInt(boletoId),
+      ],
+      updates: {banco.boletos},
+      updateKind: UpdateKind.delete,
+    );
+    // Os dados vêm da conta que está sendo salva, e não do modelo da série:
+    // editar uma do meio não atualiza o modelo.
+    await _criarOcorrencias(
+      serie.copyWith(
+        nome: boleto.descricao,
+        diaVencimento: boleto.vencimento.day,
+        valorEstimado: Value(boleto.valorCentavos),
+        responsavelId: Value(boleto.responsavelId),
+        quemArca: boleto.quemArca,
+      ),
+      chaves,
+      boleto,
+    );
+    await (banco.update(
+      banco.recorrencias,
+    )..where((r) => r.id.equals(serie.id))).write(
+      RecorrenciasCompanion(
+        ativa: const Value(false),
+        ultimaCompetencia: Value(ultima),
+      ),
+    );
+  }
+
+  /// Leva nome, valor, responsável, categoria e conta para as próximas contas
+  /// da série ainda não pagas. Datas e códigos de cada uma ficam.
+  Future<void> atualizarProximosBoletos(int boletoId) =>
+      banco.transaction(() async {
+        final boleto = await (banco.select(
+          banco.boletos,
+        )..where((b) => b.id.equals(boletoId))).getSingle();
+        final serie = boleto.recorrenciaId;
+        if (serie == null) return;
+        await (banco.update(banco.boletos)..where(
+              (b) =>
+                  b.recorrenciaId.equals(serie) &
+                  b.pagoEm.isNull() &
+                  b.id.equals(boletoId).not() &
+                  b.vencimento.isBiggerThanValue(
+                    dataParaTexto(boleto.vencimento),
+                  ),
+            ))
+            .write(
+              BoletosCompanion(
+                descricao: Value(boleto.descricao),
+                valorCentavos: Value(boleto.valorCentavos),
+                responsavelId: Value(boleto.responsavelId),
+                quemArca: Value(boleto.quemArca),
+                categoriaId: Value(boleto.categoriaId),
+                contaId: Value(boleto.contaId),
+              ),
+            );
+        await (banco.update(
+          banco.recorrencias,
+        )..where((r) => r.id.equals(serie))).write(
+          RecorrenciasCompanion(
+            nome: Value(boleto.descricao),
+            valorEstimado: Value(boleto.valorCentavos),
+            responsavelId: Value(boleto.responsavelId),
+            quemArca: Value(boleto.quemArca),
+          ),
+        );
+      });
 
   Future<void> _ajustarRepeticao(
     int boletoId,
@@ -465,6 +557,53 @@ class Repositorio {
     }
   }
 
+  /// Lança o total da fatura sem as compras uma a uma. O valor digitado vale
+  /// mais que a soma das compras; [valor] nulo volta a usar a soma.
+  Future<void> lancarFatura({
+    required CartaoDeCredito cartao,
+    required String competencia,
+    required int? valor,
+    DateTime? pagoEm,
+  }) async {
+    if (cartao.pessoaId != null) {
+      throw const AlteracaoNaoPermitida(
+        'Este cartão é de outra pessoa: a fatura não é conta sua.',
+      );
+    }
+    final existente =
+        await (banco.select(banco.boletos)..where(
+              (b) =>
+                  b.cartaoId.equals(cartao.id) &
+                  b.competencia.equals(competencia),
+            ))
+            .getSingleOrNull();
+    if (existente?.pagoEm != null) {
+      throw const AlteracaoNaoPermitida(
+        'Esta fatura já está paga. Desmarque o pagamento para mudar o valor.',
+      );
+    }
+    if (existente == null && valor == null) return;
+    final id = await salvarBoleto(
+      existente == null
+          ? BoletosCompanion.insert(
+              descricao: 'Fatura ${cartao.nome}',
+              vencimento: dataNaCompetencia(competencia, cartao.vencimento),
+              quemArca: QuemArca.eu,
+              cartaoId: Value(cartao.id),
+              competencia: Value(competencia),
+              contaId: Value(cartao.contaId),
+              valorCentavos: Value(valor),
+              valorDigitado: const Value(true),
+            )
+          : BoletosCompanion(
+              valorCentavos: Value(valor),
+              valorDigitado: Value(valor != null),
+            ),
+      id: existente?.id,
+    );
+    if (pagoEm != null) await definirPagamento(id, pagoEm);
+  }
+
   Stream<List<CartaoDeCredito>> observarCartoes() => (banco.select(
     banco.cartoesDeCredito,
   )..orderBy([(c) => OrderingTerm.asc(c.nome)])).watch();
@@ -570,44 +709,53 @@ class Repositorio {
         hoje,
       );
       if (pendentes.isEmpty) continue;
-      final anterior = await _ultimoDaSerie(modelo.id);
-      final pix = anterior?.chavePix;
-      for (final competencia in pendentes) {
-        await banco
-            .into(banco.boletos)
-            .insert(
-              BoletosCompanion.insert(
-                id: Value(novoId()),
-                descricao: modelo.nome,
-                valorCentavos: Value(modelo.valorEstimado),
-                vencimento: dataDaOcorrencia(
-                  modelo.frequencia,
-                  competencia,
-                  modelo.diaVencimento,
-                ),
-                responsavelId: Value(modelo.responsavelId),
-                quemArca: modelo.quemArca,
-                recorrenciaId: Value(modelo.id),
-                competencia: Value(competencia),
-                categoriaId: Value(anterior?.categoriaId),
-                // A conta da qual o boleto sai vem do mês anterior, como a
-                // categoria: sem isso pagar a luz do mês seguinte não
-                // descontaria do saldo da conta.
-                contaId: Value(
-                  modelo.quemArca == QuemArca.eu ? anterior?.contaId : null,
-                ),
-                chavePix: Value(
-                  pix == null || ehPixCopiaECola(pix) ? null : pix,
-                ),
-              ),
-              mode: InsertMode.insertOrIgnore,
-            );
-      }
+      await _criarOcorrencias(
+        modelo,
+        pendentes,
+        await _ultimoDaSerie(modelo.id),
+      );
       await (banco.update(
         banco.recorrencias,
       )..where((r) => r.id.equals(modelo.id))).write(
         RecorrenciasCompanion(ultimaCompetencia: Value(pendentes.last)),
       );
+    }
+  }
+
+  Future<void> _criarOcorrencias(
+    Recorrencia modelo,
+    List<String> competencias,
+    Boleto? anterior,
+  ) async {
+    final pix = anterior?.chavePix;
+    for (final competencia in competencias) {
+      await banco
+          .into(banco.boletos)
+          .insert(
+            BoletosCompanion.insert(
+              id: Value(novoId()),
+              descricao: modelo.nome,
+              valorCentavos: Value(modelo.valorEstimado),
+              vencimento: dataDaOcorrencia(
+                modelo.frequencia,
+                competencia,
+                modelo.diaVencimento,
+              ),
+              responsavelId: Value(modelo.responsavelId),
+              quemArca: modelo.quemArca,
+              recorrenciaId: Value(modelo.id),
+              competencia: Value(competencia),
+              categoriaId: Value(anterior?.categoriaId),
+              // A conta da qual o boleto sai vem do mês anterior, como a
+              // categoria: sem isso pagar a luz do mês seguinte não
+              // descontaria do saldo da conta.
+              contaId: Value(
+                modelo.quemArca == QuemArca.eu ? anterior?.contaId : null,
+              ),
+              chavePix: Value(pix == null || ehPixCopiaECola(pix) ? null : pix),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
     }
   }
 
@@ -681,13 +829,15 @@ class Repositorio {
   );
 
   /// Marca (ou desmarca) o pagamento. [valorPago] só é gravado quando saiu
-  /// um valor diferente do boleto; desmarcar limpa os dois. Conta minha sem
+  /// um valor diferente do boleto; desmarcar limpa os dois. [mesDoOrcamento]
+  /// só vai quando a conta pesa num mês que não é o do vencimento. Conta minha sem
   /// conta ganha a padrão ao ser paga; a conta da família não, porque o
   /// dinheiro não sai de mim.
   Future<void> definirPagamento(
     int boletoId,
     DateTime? pagoEm, {
     Value<int?> valorPago = const Value.absent(),
+    String? mesDoOrcamento,
   }) => banco.transaction(() async {
     var conta = const Value<int?>.absent();
     if (pagoEm != null) {
@@ -707,6 +857,7 @@ class Repositorio {
       BoletosCompanion(
         pagoEm: Value(pagoEm),
         valorPago: pagoEm == null ? const Value(null) : valorPago,
+        mesDoOrcamento: Value(pagoEm == null ? null : mesDoOrcamento),
         contaId: conta,
       ),
     );
@@ -720,6 +871,7 @@ class Repositorio {
         BoletosCompanion(
           pagoEm: Value(antes.pagoEm),
           valorPago: Value(antes.valorPago),
+          mesDoOrcamento: Value(antes.mesDoOrcamento),
         ),
       );
 
@@ -1809,6 +1961,9 @@ class Repositorio {
             );
       }
     } else {
+      if (dados.aplicadoEm.present) {
+        await _moverPrimeiroAporte(id, dados.aplicadoEm.value);
+      }
       await (banco.update(
         banco.investimentos,
       )..where((i) => i.id.equals(id))).write(dados);
@@ -1822,6 +1977,30 @@ class Repositorio {
     }
     return investimentoId;
   });
+
+  /// Corrigir a data da aplicação leva junto o aporte daquele dia: é da data
+  /// dele que o rendimento conta. Aportes de outros dias ficam.
+  Future<void> _moverPrimeiroAporte(int id, DateTime data) async {
+    final antes = await (banco.select(
+      banco.investimentos,
+    )..where((i) => i.id.equals(id))).getSingleOrNull();
+    if (antes == null || antes.aplicadoEm == data) return;
+    final aporte =
+        await (banco.select(banco.movimentosDeInvestimento)
+              ..where(
+                (m) =>
+                    m.investimentoId.equals(id) &
+                    m.valor.isBiggerThanValue(0) &
+                    m.data.equals(dataParaTexto(antes.aplicadoEm)),
+              )
+              ..orderBy([(m) => OrderingTerm.asc(m.id)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (aporte == null) return;
+    await (banco.update(banco.movimentosDeInvestimento)
+          ..where((m) => m.id.equals(aporte.id)))
+        .write(MovimentosDeInvestimentoCompanion(data: Value(data)));
+  }
 
   /// Guarda o ponto da evolução daquele dia, trocando o que já houver.
   Future<void> _marcarValor(int investimentoId, DateTime dia, int valor) async {
@@ -1878,6 +2057,14 @@ class Repositorio {
     );
     await _marcarValor(investimentoId, dia, valor);
   }
+
+  /// Informa de uma vez quanto cada investimento vale em [dia].
+  Future<void> informarValores(Map<int, int> valores, DateTime dia) =>
+      banco.transaction(() async {
+        for (final MapEntry(key: id, value: valor) in valores.entries) {
+          await _definirValor(id, dia, valor);
+        }
+      });
 
   /// Aporte (valor positivo) ou resgate (negativo). O resgate pode passar do
   /// aplicado, porque leva o rendimento junto. Com [tudo], não sobra nada

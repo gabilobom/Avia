@@ -80,6 +80,78 @@ void main() {
     ]);
   });
 
+  Future<List<DateTime>> vencimentos() async =>
+      (await banco.select(banco.boletos).get())
+          .map((b) => b.vencimento)
+          .toList()
+        ..sort();
+
+  test('semanal com fim cria todas de uma vez e para', () async {
+    final id = await repositorio.salvarBoleto(
+      BoletosCompanion(
+        descricao: const Value('Liliane'),
+        valorCentavos: const Value(15000),
+        vencimento: Value(DateTime(2027, 1, 3)),
+        quemArca: const Value(QuemArca.eu),
+      ),
+      repetirTodoMes: true,
+      hoje: hoje,
+      frequencia: Frequencia.semanal,
+      vezes: 6,
+    );
+    await repositorio.gerarRecorrencias(hoje);
+    final esperado = [for (var i = 0; i < 6; i++) DateTime(2027, 1, 3 + 7 * i)];
+    expect(await vencimentos(), esperado);
+    // Meses depois nenhuma outra nasce.
+    await repositorio.gerarRecorrencias(DateTime(2027, 6, 1));
+    expect(await vencimentos(), esperado);
+
+    // Mudar o valor numa pode valer para as seguintes, menos a já paga.
+    final todos = await banco.select(banco.boletos).get();
+    final paga = todos.singleWhere((b) => b.vencimento.day == 10);
+    await repositorio.definirPagamento(paga.id, hoje);
+    await repositorio.salvarBoleto(
+      const BoletosCompanion(valorCentavos: Value(18000)),
+      id: id,
+    );
+    await repositorio.atualizarProximosBoletos(id);
+    final depois = await banco.select(banco.boletos).get();
+    expect(depois.where((b) => b.valorCentavos == 15000).single.id, paga.id);
+  });
+
+  test('pôr fim numa repetição que já andava tira só o que sobra', () async {
+    final id = await boletoQueRepete(Frequencia.semanal);
+    await repositorio.gerarRecorrencias(hoje);
+    await repositorio.salvarBoleto(
+      const BoletosCompanion(descricao: Value('Diarista')),
+      id: id,
+      repetirTodoMes: true,
+      hoje: hoje,
+      frequencia: Frequencia.semanal,
+      vezes: 2,
+    );
+    await repositorio.gerarRecorrencias(DateTime(2027, 3, 1));
+    expect(await vencimentos(), [DateTime(2027, 1, 8), DateTime(2027, 1, 15)]);
+  });
+
+  test('mensal no dia 31 com fim respeita os meses curtos', () async {
+    await repositorio.salvarBoleto(
+      BoletosCompanion(
+        descricao: const Value('Aluguel'),
+        vencimento: Value(DateTime(2027, 1, 31)),
+        quemArca: const Value(QuemArca.eu),
+      ),
+      repetirTodoMes: true,
+      hoje: hoje,
+      vezes: 3,
+    );
+    expect(await vencimentos(), [
+      DateTime(2027, 1, 31),
+      DateTime(2027, 2, 28),
+      DateTime(2027, 3, 31),
+    ]);
+  });
+
   test('trocar a frequência refaz as próximas', () async {
     final id = await boletoQueRepete(Frequencia.mensal);
     await repositorio.gerarRecorrencias(hoje);

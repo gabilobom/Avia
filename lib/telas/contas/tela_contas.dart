@@ -501,7 +501,10 @@ class _Fatura extends ConsumerWidget {
               boleto.valorPago == null
                   ? 'paga'
                   : 'paga ${mostrarCentavos(boleto.valorPago!)}',
-            '${compras.length} compra(s)',
+            if (compras.isEmpty && boleto.valorDigitado)
+              'só o total'
+            else
+              '${compras.length} compra(s)',
           ].join(' · '),
         ),
         children: [
@@ -517,7 +520,10 @@ class _Fatura extends ConsumerWidget {
               trailing: Text(mostrarCentavos(p.parcela.valor)),
               onTap: () => abrirAcoesDaCompra(context, ref, p.compra),
             ),
-          if (boleto.valorDigitado && valor != null && valor != soma)
+          if (boleto.valorDigitado &&
+              compras.isNotEmpty &&
+              valor != null &&
+              valor != soma)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(

@@ -13,6 +13,7 @@ import '../comum/componentes.dart';
 import '../comum/campo_cartao.dart';
 import '../comum/campo_conta.dart';
 import '../comum/larguras.dart';
+import 'formulario_fatura.dart';
 
 class FormularioCompra extends ConsumerStatefulWidget {
   const FormularioCompra({
@@ -208,6 +209,17 @@ class _FormularioCompraState extends ConsumerState<FormularioCompra> {
       chave: _chave,
       aoSalvar: _salvar,
       campos: [
+        if (widget.modelo == null &&
+            (ref.watch(cartoesProvider).value ?? const []).any(
+              (c) => c.pessoaId == null,
+            ))
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).pushReplacement(
+              rotaDaTela(context, FormularioFatura(cartaoId: widget.cartaoId)),
+            ),
+            icon: const Icon(Icons.request_quote),
+            label: const Text('Lançar só o total da fatura'),
+          ),
         TextFormField(
           controller: _descricao,
           maxLength: 120,

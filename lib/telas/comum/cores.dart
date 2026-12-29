@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../dados/banco.dart';
+
 const coresDisponiveis = [
   Color(0xFFD16022),
   Color(0xFFEFA831),
@@ -24,6 +26,16 @@ const coresDisponiveis = [
 ];
 
 Color? corDe(int? valor) => valor == null ? null : Color(valor);
+
+/// A cor escolhida ou, sem escolha, uma da paleta tirada do id: assim os
+/// investimentos já nascem diferentes e cada um mantém a sua.
+Color corDoInvestimento(Investimento investimento) =>
+    corDe(investimento.cor) ??
+    coresDisponiveis[investimento.id % coresDisponiveis.length];
+
+/// Letra legível sobre um fundo colorido.
+Color corDoTextoSobre(Color fundo) =>
+    fundo.computeLuminance() > 0.45 ? Colors.black87 : Colors.white;
 
 class SeletorDeCor extends StatelessWidget {
   const SeletorDeCor({super.key, required this.cor, required this.aoMudar});

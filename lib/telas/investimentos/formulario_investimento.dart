@@ -10,6 +10,7 @@ import '../comum/escolher_data.dart';
 import '../comum/campo_conta.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
+import '../comum/cores.dart';
 import '../pessoas/meios_da_pessoa.dart';
 
 class FormularioInvestimento extends ConsumerStatefulWidget {
@@ -54,6 +55,7 @@ class _FormularioInvestimentoState
   late DateTime? _vencimento = widget.investimento?.vencimento;
   late DateTime? _carencia = widget.investimento?.carenciaAte;
   late bool _liquidezDiaria = widget.investimento?.liquidezDiaria ?? false;
+  late int? _cor = widget.investimento?.cor;
   int? _contaId;
   late int? _pessoaId = widget.investimento?.pessoaId ?? widget.pessoaId;
 
@@ -100,6 +102,7 @@ class _FormularioInvestimentoState
             ),
             observacao: Value(_opcional(_observacao)),
             pessoaId: Value(_pessoaId),
+            cor: Value(_cor),
           ),
           id: widget.investimento?.id,
           aporteInicial: novo ? lerCentavos(_aplicado.text) : null,
@@ -234,8 +237,12 @@ class _FormularioInvestimentoState
           aoMudar: (data) => setState(() => _aplicadoEm = data),
         ),
         _DataOpcional(
-          rotulo: 'Vencimento (opcional)',
-          ajuda: 'Quando o dinheiro volta de vez',
+          rotulo: _tipo == TipoDeInvestimento.cofrinho
+              ? 'Data da meta (opcional)'
+              : 'Vencimento (opcional)',
+          ajuda: _tipo == TipoDeInvestimento.cofrinho
+              ? 'O cofrinho continua rendendo depois dela'
+              : 'Quando o dinheiro volta de vez',
           data: _vencimento,
           aoMudar: (data) => setState(() => _vencimento = data),
           validator: (data) => data != null && data.isBefore(_aplicadoEm)
@@ -270,6 +277,7 @@ class _FormularioInvestimentoState
               ? 'Valor inválido'
               : null,
         ),
+        SeletorDeCor(cor: _cor, aoMudar: (cor) => setState(() => _cor = cor)),
         SeletorDeDono(
           pessoaId: _pessoaId,
           aoMudar: (id) => setState(() => _pessoaId = id),

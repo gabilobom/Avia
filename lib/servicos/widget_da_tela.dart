@@ -1,7 +1,9 @@
 import 'package:home_widget/home_widget.dart';
 
+import '../dominio/resumo_da_tela.dart';
+
 abstract interface class WidgetDaTela {
-  Future<void> atualizar({required String titulo, required String detalhe});
+  Future<void> atualizar(ResumoDaTela resumo);
 
   /// Um evento a cada toque em "+ Gasto", inclusive o que abriu o app.
   Stream<void> get pedidosDeGasto;
@@ -33,12 +35,10 @@ class WidgetDoAndroid implements WidgetDaTela {
   }
 
   @override
-  Future<void> atualizar({
-    required String titulo,
-    required String detalhe,
-  }) async {
-    await HomeWidget.saveWidgetData<String>('titulo', titulo);
-    await HomeWidget.saveWidgetData<String>('detalhe', detalhe);
+  Future<void> atualizar(ResumoDaTela resumo) async {
+    await HomeWidget.saveWidgetData<String>('titulo', resumo.titulo);
+    await HomeWidget.saveWidgetData<String>('detalhe', resumo.detalhe);
+    await HomeWidget.saveWidgetData<String>('proximas', resumo.proximas);
     await HomeWidget.updateWidget(qualifiedAndroidName: _provedor);
   }
 

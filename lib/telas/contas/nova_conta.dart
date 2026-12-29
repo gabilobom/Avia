@@ -6,6 +6,7 @@ import '../ajustes/tela_cartoes.dart';
 import '../boletos/formulario_boleto.dart';
 import '../captura/tela_leitor.dart';
 import '../cobrancas/formulario_compra.dart';
+import '../cobrancas/formulario_fatura.dart';
 import '../comum/componentes.dart';
 import '../comum/larguras.dart';
 import '../financas/formulario_entrada.dart';
@@ -186,6 +187,12 @@ class _Adicionar extends ConsumerWidget {
                   'Compra no cartão',
                   'Sua, parcelada, assinatura ou dividida para cobrar',
                   () => fecharEAbrir(const FormularioCompra()),
+                ),
+                opcao(
+                  Icons.request_quote,
+                  'Fatura do mês',
+                  'Só o total do cartão, sem lançar compra por compra',
+                  () => fecharEAbrir(const FormularioFatura()),
                 ),
                 opcao(
                   Icons.savings,

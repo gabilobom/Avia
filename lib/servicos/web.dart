@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../dominio/avisos.dart';
+import '../dominio/resumo_da_tela.dart';
 import 'aparelho.dart';
 import 'arquivos.dart';
 import 'autenticacao.dart';
@@ -91,10 +92,7 @@ class WidgetDaWeb implements WidgetDaTela {
   Future<bool> fixar() async => false;
 
   @override
-  Future<void> atualizar({
-    required String titulo,
-    required String detalhe,
-  }) async {}
+  Future<void> atualizar(ResumoDaTela resumo) async {}
 }
 
 const _tamanhoMaximo = 80 * 1024 * 1024;

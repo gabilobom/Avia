@@ -28,6 +28,7 @@ class SeletorDeMes extends ConsumerWidget {
     final hoje = ref.watch(hojeProvider);
     final ehAtual = mes.year == hoje.year && mes.month == hoje.month;
     final controle = ref.read(mesProvider.notifier);
+    final larga = telaLarga(context);
     final seletor = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -55,20 +56,27 @@ class SeletorDeMes extends ConsumerWidget {
                   controle.escolher(DateTime(mes.year, mes.month + 1)),
               icon: const Icon(Icons.chevron_right),
             ),
+            // Numa tela larga cabe na mesma linha; embaixo, abria um vão.
+            if (!ehAtual && larga)
+              IconButton(
+                tooltip: 'Voltar para o mês atual',
+                onPressed: () => controle.escolher(hoje),
+                icon: const Icon(Icons.today),
+              ),
           ],
         ),
-        if (!ehAtual)
+        if (!ehAtual && !larga)
           TextButton(
             onPressed: () => controle.escolher(hoje),
             child: const Text('Voltar para o mês atual'),
           ),
       ],
     );
-    if (!telaLarga(context)) return seletor;
+    if (!larga) return seletor;
     // Esticado, as setas iam parar cada uma numa ponta da tela.
     return Align(
       alignment: Alignment.centerLeft,
-      child: SizedBox(width: 320, child: seletor),
+      child: SizedBox(width: ehAtual ? 320 : 368, child: seletor),
     );
   }
 }

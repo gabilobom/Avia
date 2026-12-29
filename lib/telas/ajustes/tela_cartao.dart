@@ -13,6 +13,7 @@ import '../../dominio/estratificacao.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../cobrancas/formulario_compra.dart';
+import '../cobrancas/formulario_fatura.dart';
 import '../comum/componentes.dart';
 import '../comum/cores.dart';
 import 'tela_cartoes.dart';
@@ -47,11 +48,31 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
         .where((p) => p.id == (cartao.pessoaId ?? -1))
         .firstOrNull;
     final eu = dono ?? pessoas.where((p) => p.ehEu).firstOrNull;
-    final faturas = estratificarFaturas(
+    final digitadas = <String, Boleto>{
+      for (final item
+          in ref.watch(boletosProvider).value ?? const <BoletoDetalhado>[])
+        if (item.boleto
+            case Boleto(
+              :final cartaoId,
+              :final competencia?,
+              valorDigitado: true,
+              valorCentavos: _?,
+            )
+            when cartaoId == cartao.id)
+          competencia: item.boleto,
+    };
+    final comCompras = estratificarFaturas(
       parcelas: parcelas,
       cobrancas: cobrancas,
       eu: eu,
     );
+    // Fatura lançada só pelo total não tem compras, mas também é um mês.
+    final faturas = [
+      ...comCompras,
+      for (final competencia in digitadas.keys)
+        if (!comCompras.any((f) => f.competencia == competencia))
+          FaturaEstratificada(competencia: competencia, partes: const []),
+    ]..sort((a, b) => a.competencia.compareTo(b.competencia));
     final hoje = ref.watch(hojeProvider);
     final atual = faturas
         .where((f) => f.competencia == (_competencia ?? _padrao(faturas, hoje)))
@@ -81,6 +102,10 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
             atual: competenciaDe(hoje),
             competenciasPagas: pagas,
             competenciasEmAberto: emAberto,
+            faturasDigitadas: {
+              for (final MapEntry(:key, value: fatura) in digitadas.entries)
+                if (fatura.pagoEm == null) key: fatura.valorCentavos!,
+            },
           );
     final futuro = comprometidoNoCartao(
       parcelas: parcelas,
@@ -173,6 +198,21 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                                   '${mostrarCentavos(futuro.minhaParte)}',
                       ),
               ),
+            if (cartao.pessoaId == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: OutlinedButton.icon(
+                  onPressed: () => abrirTela(
+                    context,
+                    FormularioFatura(
+                      cartaoId: cartao.id,
+                      competencia: atual?.competencia ?? competenciaDe(hoje),
+                    ),
+                  ),
+                  icon: const Icon(Icons.request_quote),
+                  label: const Text('Lançar o total da fatura'),
+                ),
+              ),
             if (faturas.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -203,9 +243,21 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                           style: tema.textTheme.labelLarge,
                         ),
                         Text(
-                          mostrarCentavos(atual.total),
+                          mostrarCentavos(
+                            digitadas[atual.competencia]?.valorCentavos ??
+                                atual.total,
+                          ),
                           style: tema.textTheme.headlineMedium,
                         ),
+                        if (digitadas.containsKey(atual.competencia))
+                          Text(
+                            atual.partes.isEmpty
+                                ? 'Só o total foi lançado, sem as compras.'
+                                : 'Total digitado por você. As compras '
+                                      'lançadas somam '
+                                      '${mostrarCentavos(atual.total)}.',
+                            style: tema.textTheme.bodySmall,
+                          ),
                         for (final parte in atual.partes)
                           _LinhaDaParte(
                             parte: parte,

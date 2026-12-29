@@ -70,13 +70,21 @@ class Preferencia extends AsyncNotifier<bool> {
   }
 }
 
+/// Se o Início mostra o calendário no lugar da lista de contas.
+final calendarioNoInicioProvider = AsyncNotifierProvider<Preferencia, bool>(
+  () => Preferencia('inicio_calendario'),
+);
+
+/// Se o menu do lado está recolhido.
+final menuEscondidoProvider = AsyncNotifierProvider<Preferencia, bool>(
+  () => Preferencia('menu_escondido'),
+);
+
 final widgetDaTelaProvider = Provider<WidgetDaTela>(
   (ref) => kIsWeb ? WidgetDaWeb() : WidgetDoAndroid(),
 );
 
-final resumoDaTelaProvider = Provider<({String titulo, String detalhe})?>((
-  ref,
-) {
+final resumoDaTelaProvider = Provider<ResumoDaTela?>((ref) {
   final boletos = ref.watch(boletosProvider).value;
   final cobrancas = ref.watch(cobrancasProvider).value;
   final bloqueio = ref.watch(bloqueioLigadoProvider).value;

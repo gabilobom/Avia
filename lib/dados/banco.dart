@@ -60,7 +60,7 @@ class Banco extends _$Banco {
       );
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -181,6 +181,10 @@ class Banco extends _$Banco {
         await m.createTable(movimentosDeInvestimento);
       }
       if (de < 20) await m.createTable(valoresDeInvestimento);
+      if (de < 21) await m.addColumn(boletos, boletos.mesDoOrcamento);
+      if (de >= 19 && de < 21) {
+        await m.addColumn(investimentos, investimentos.cor);
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');

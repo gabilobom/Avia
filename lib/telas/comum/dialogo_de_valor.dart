@@ -3,13 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dinheiro.dart';
 import 'campo_conta.dart';
 import 'campo_de_valor.dart';
+import 'componentes.dart';
 
 class ValorEConta {
   const ValorEConta({
     required this.valor,
     required this.contaId,
     this.marcado = false,
+    this.data,
   });
+
+  /// O dia do movimento, quando o diálogo pergunta por ele.
+  final DateTime? data;
 
   final int? valor;
   final int? contaId;
@@ -30,6 +35,8 @@ Future<ValorEConta?> pedirValorEConta(
   bool comConta = true,
   int? valorInicial,
   String? opcao,
+  DateTime? dataInicial,
+  String? ajudaDaData,
 }) async {
   // O controlador fica fora do `builder`: se nascesse dentro, cada troca de
   // conta recriaria o campo e apagaria o que a pessoa já digitou.
@@ -38,6 +45,7 @@ Future<ValorEConta?> pedirValorEConta(
   );
   var contaId = contaInicial;
   var marcado = false;
+  var data = dataInicial;
   final confirmado = await showDialog<bool>(
     context: context,
     builder: (dialogo) => StatefulBuilder(
@@ -57,6 +65,17 @@ Future<ValorEConta?> pedirValorEConta(
                 inputFormatters: formatoDeValor,
                 decoration: const InputDecoration(prefixText: 'R\$ '),
               ),
+              if (data != null)
+                CampoData(
+                  rotulo: 'Quando',
+                  data: data,
+                  aoMudar: (dia) => mudar(() => data = dia),
+                ),
+              if (ajudaDaData != null)
+                Text(
+                  ajudaDaData,
+                  style: Theme.of(contexto).textTheme.bodySmall,
+                ),
               if (comConta)
                 CampoConta(
                   id: contaId,
@@ -94,5 +113,6 @@ Future<ValorEConta?> pedirValorEConta(
     valor: lerCentavos(texto),
     contaId: contaId,
     marcado: marcado,
+    data: data,
   );
 }

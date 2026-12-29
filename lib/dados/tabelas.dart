@@ -93,6 +93,9 @@ class Investimentos extends Table {
   IntColumn get valorAtual => integer().nullable()();
   TextColumn get atualizadoEm => text().map(const ConversorDia()).nullable()();
   TextColumn get observacao => text().withLength(max: 200).nullable()();
+
+  /// Cor do cartão na lista, para distinguir um investimento do outro.
+  IntColumn get cor => integer().nullable()();
   IntColumn get pessoaId => integer().nullable().references(
     Pessoas,
     #id,
@@ -319,6 +322,10 @@ class Boletos extends Table {
   /// Quanto saiu de fato da conta. Fica nulo quando é igual ao valor do
   /// boleto; serve para multa, juros, desconto e pagamento parcial.
   IntColumn get valorPago => integer().nullable()();
+
+  /// Mês (AAAA-MM) em que a conta pesa no orçamento, quando não é o do
+  /// vencimento: a de janeiro paga em dezembro com o dinheiro de dezembro.
+  TextColumn get mesDoOrcamento => text().nullable()();
   IntColumn get contaId => integer().nullable().references(
     ContasBancarias,
     #id,

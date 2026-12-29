@@ -95,7 +95,10 @@ class MeiosDaPessoa extends ConsumerWidget {
           const _Nenhum('Nenhum investimento ou cofrinho.'),
         for (final posicao in posicoes)
           ListTile(
-            leading: Icon(iconeDoInvestimento(posicao.investimento.tipo)),
+            leading: Icon(
+              iconeDoInvestimento(posicao.investimento.tipo),
+              color: corDoInvestimento(posicao.investimento),
+            ),
             title: Text(posicao.investimento.nome),
             subtitle: Text(
               [

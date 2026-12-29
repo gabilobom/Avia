@@ -2,4 +2,11 @@
 <resources>
     <color name="icone_fundo">#FCF2E5</color>
     <color name="abertura_fundo">#FCF2E5</color>
+    <color name="widget_fundo">#FCF2E5</color>
+    <color name="widget_marca">#A85F14</color>
+    <color name="widget_texto">#3B1D0E</color>
+    <color name="widget_apagado">#75523C</color>
+    <color name="widget_divisoria">#E6D3BC</color>
+    <color name="widget_botao">#5F2D15</color>
+    <color name="widget_no_botao">#FCF2E5</color>
 </resources>

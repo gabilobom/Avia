@@ -751,3 +751,16 @@ sem isso o saldo da conta mentia no primeiro reembolso ou resgate.
 - Widget: um layout só, e `AviaWidget.kt` esconde partes conforme o tamanho. As
   próximas contas chegam em texto, uma por linha (`resumo_da_tela.dart`), e não
   são enviadas com o bloqueio ligado.
+
+## Cartões com a mesma visão dos investimentos
+
+- `TelaFaturas` lista os cartões com a fatura do mês e lança o total de vários
+  numa transação só (`lancarFaturas`). Cartão de outra pessoa aparece, mas não
+  tem fatura para lançar.
+- `TelaGastosNosCartoes` mostra as faturas por mês ou ano, um cartão por cor, e
+  até 3 meses à frente com o que já foi parcelado (`dominio/faturas.dart`).
+- O valor de cada mês vem da conta a pagar; sem ela, da soma das parcelas.
+- `GraficoDeBarras` é o mesmo dos investimentos. Cartão sem cor escolhida usa
+  `corDoCartao`, tirada do id.
+- O boleto da fatura é um anexo da conta a pagar dela: entra ao lançar o total,
+  na lista de vários ou na tela do cartão. Como todo anexo, fica só no aparelho.

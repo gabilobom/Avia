@@ -43,7 +43,7 @@ class CampoCartao extends ConsumerWidget {
             child: Row(
               spacing: 8,
               children: [
-                Icon(Icons.credit_card, color: corDe(cartao.cor)),
+                Icon(Icons.credit_card, color: corDoCartao(cartao)),
                 Text(cartao.nome),
               ],
             ),

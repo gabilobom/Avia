@@ -564,7 +564,8 @@ class Repositorio {
     required String competencia,
     required int? valor,
     DateTime? pagoEm,
-  }) async {
+    List<({TipoDeAnexo tipo, String nome, Uint8List dados})> anexos = const [],
+  }) => banco.transaction(() async {
     if (cartao.pessoaId != null) {
       throw const AlteracaoNaoPermitida(
         'Este cartão é de outra pessoa: a fatura não é conta sua.',
@@ -601,8 +602,34 @@ class Repositorio {
             ),
       id: existente?.id,
     );
+    for (final anexo in anexos) {
+      await anexar(
+        boletoId: id,
+        tipo: anexo.tipo,
+        nome: anexo.nome,
+        dados: anexo.dados,
+      );
+    }
     if (pagoEm != null) await definirPagamento(id, pagoEm);
-  }
+  });
+
+  /// O total da fatura de vários cartões no mesmo mês, tudo ou nada. Os
+  /// [anexos] vêm pelo id do cartão.
+  Future<void> lancarFaturas(
+    Map<CartaoDeCredito, int> valores,
+    String competencia, {
+    Map<int, List<({TipoDeAnexo tipo, String nome, Uint8List dados})>> anexos =
+        const {},
+  }) => banco.transaction(() async {
+    for (final MapEntry(key: cartao, value: valor) in valores.entries) {
+      await lancarFatura(
+        cartao: cartao,
+        competencia: competencia,
+        valor: valor,
+        anexos: anexos[cartao.id] ?? const [],
+      );
+    }
+  });
 
   Stream<List<CartaoDeCredito>> observarCartoes() => (banco.select(
     banco.cartoesDeCredito,

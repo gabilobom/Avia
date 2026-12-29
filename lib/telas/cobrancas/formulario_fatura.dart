@@ -10,6 +10,7 @@ import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
 import '../../dominio/recorrencia.dart';
 import '../ajustes/tela_cartoes.dart';
+import '../captura/secao_de_anexos.dart';
 import '../comum/campo_de_valor.dart';
 import '../comum/componentes.dart';
 
@@ -35,6 +36,7 @@ class _FormularioFaturaState extends ConsumerState<FormularioFatura> {
       ? ref.read(mesProvider)
       : DateTime.parse('${widget.competencia}-01');
   bool _paga = false;
+  List<AnexoEscolhido> _anexos = const [];
 
   String get _competencia => competenciaDe(_mes);
 
@@ -94,6 +96,7 @@ class _FormularioFaturaState extends ConsumerState<FormularioFatura> {
       competencia: _competencia,
       valor: valor,
       pagoEm: paga ? hoje : null,
+      anexos: valor == null ? const [] : _anexos,
     );
     await repositorio.gerarRecorrencias(hoje);
   }
@@ -225,6 +228,15 @@ class _FormularioFaturaState extends ConsumerState<FormularioFatura> {
           value: _paga || jaPaga,
           onChanged: jaPaga ? null : (valor) => setState(() => _paga = valor),
         ),
+        // Fatura que já existe guarda o anexo na hora; a nova, ao salvar.
+        if (fatura != null)
+          SecaoDeAnexos(boletoId: fatura.id, rotulo: rotuloDoBoletoDaFatura),
+        if (fatura == null || _anexos.isNotEmpty)
+          AnexosDaContaNova(
+            anexos: _anexos,
+            aoMudar: (anexos) => setState(() => _anexos = anexos),
+            rotulo: rotuloDoBoletoDaFatura,
+          ),
         if (fatura != null && fatura.valorDigitado && !jaPaga)
           OutlinedButton.icon(
             onPressed: _voltarParaASoma,

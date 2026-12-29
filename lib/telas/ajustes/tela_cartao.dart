@@ -12,6 +12,8 @@ import '../../dominio/comprometido.dart';
 import '../../dominio/estratificacao.dart';
 import '../../dominio/mensagens.dart';
 import '../../dominio/modelos.dart';
+import '../captura/secao_de_anexos.dart';
+import '../cartoes/gastos_nos_cartoes.dart';
 import '../cobrancas/formulario_compra.dart';
 import '../cobrancas/formulario_fatura.dart';
 import '../comum/componentes.dart';
@@ -77,6 +79,16 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
     final atual = faturas
         .where((f) => f.competencia == (_competencia ?? _padrao(faturas, hoje)))
         .firstOrNull;
+    final boletoDoMes =
+        (ref.watch(boletosProvider).value ?? const <BoletoDetalhado>[])
+            .map((b) => b.boleto)
+            .where(
+              (b) =>
+                  b.cartaoId == cartao.id &&
+                  b.competencia != null &&
+                  b.competencia == atual?.competencia,
+            )
+            .firstOrNull;
     final tema = Theme.of(context);
     final pagas = <String>{
       for (final item
@@ -118,6 +130,12 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
         title: Text(cartao.nome),
         actions: [
           IconButton(
+            tooltip: 'Gastos por mês',
+            onPressed: () =>
+                abrirTela(context, TelaGastosNosCartoes(cartaoId: cartao.id)),
+            icon: const Icon(Icons.bar_chart),
+          ),
+          IconButton(
             tooltip: 'Editar cartão',
             onPressed: () =>
                 abrirTela(context, FormularioCartao(cartao: cartao)),
@@ -136,7 +154,7 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
           padding: const EdgeInsets.only(bottom: 96),
           children: [
             ListTile(
-              leading: Icon(Icons.credit_card, color: corDe(cartao.cor)),
+              leading: Icon(Icons.credit_card, color: corDoCartao(cartao)),
               title: Text(
                 'Fecha dia ${cartao.fechamento}, vence dia ${cartao.vencimento}',
               ),
@@ -265,6 +283,11 @@ class _TelaCartaoState extends ConsumerState<TelaCartao> {
                             rotuloProprio: cartao.pessoaId == null
                                 ? 'Eu'
                                 : dono?.nome ?? 'Dono do cartão',
+                          ),
+                        if (boletoDoMes != null)
+                          SecaoDeAnexos(
+                            boletoId: boletoDoMes.id,
+                            rotulo: rotuloDoBoletoDaFatura,
                           ),
                       ],
                     ),
